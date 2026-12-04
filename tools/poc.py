@@ -1,5 +1,7 @@
 """Replace one ASCII marker in a locally authored Creation Kit ESP."""
 import argparse
+import hashlib
+import mmap
 from pathlib import Path
 import struct
 import tempfile
@@ -36,7 +38,7 @@ def fields(payload):
         pos = end
 
 
-def build(template):
+def probe_record(template):
     header, metadata, pos = record(template, 0, b"TES4")
     flags, = struct.unpack_from("<I", header)
     masters = [value for tag, value in fields(metadata) if tag == b"MAST"]
@@ -49,6 +51,10 @@ def build(template):
     flags, form_id = struct.unpack_from("<II", detail)
     if end != len(children) or form_id != TARGET or flags & 0x20:
         raise ValueError("expected one live BobbyPin override")
+    return pos, group, detail, decoded_fields(flags, payload)
+
+
+def decoded_fields(flags, payload):
     compressed = flags & 0x40000
     if compressed:
         if len(payload) < 4:
@@ -57,9 +63,17 @@ def build(template):
         payload = zlib.decompress(payload[4:])
         if len(payload) != expected_size:
             raise ValueError("compressed record size mismatch")
-    parts = list(fields(payload))
+    return list(fields(payload))
+
+
+def check_identity(parts):
     if [v for t, v in parts if t == b"EDID"] != [b"BobbyPin\0"]:
         raise ValueError("unexpected editor ID")
+
+
+def build(template):
+    pos, group, detail, parts = probe_record(template)
+    check_identity(parts)
     if [v for t, v in parts if t == b"FULL"] != [MARKER]:
         raise ValueError("set the single FULL field to F4UA_PROBE")
     result = bytearray()
@@ -67,19 +81,107 @@ def build(template):
         if tag == b"FULL":
             value = LABEL.encode("utf-8") + b"\0"
         result.extend(struct.pack("<4sH", tag, len(value)) + value)
-    if compressed:
+    if int.from_bytes(detail[:4], "little") & 0x40000:
         result = struct.pack("<I", len(result)) + zlib.compress(result)
     item = HEADER.pack(b"MISC", len(result), detail) + result
     return template[:pos] + HEADER.pack(b"GRUP", HEADER.size + len(item), group) + item
 
 
+def members(data, start, end, *, groups=False):
+    """Iterate bounded master headers without copying the contents of skipped records."""
+    while start < end:
+        payload = start + HEADER.size
+        if payload > end:
+            raise ValueError("truncated master header")
+        tag, size, detail = HEADER.unpack_from(data, start)
+        stop = start + size if groups else payload + size
+        if not payload <= stop <= end:
+            raise ValueError("master record or group exceeds its container")
+        yield tag, detail, payload, stop
+        start = stop
+
+
+def master_record(path):
+    """Read the master-relative BobbyPin MISC from the installed base game."""
+    if path.name.lower() != "fallout4.esm":
+        raise ValueError("expected the installed Fallout4.esm")
+    with path.open("rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        header, metadata, pos = record(data, 0, b"TES4")
+        if (int.from_bytes(header[:4], "little") & 0x81) != 0x81:
+            raise ValueError("expected a localized ESM")
+        if any(tag == b"MAST" for tag, _ in fields(metadata)):
+            raise ValueError("expected the base game master with no parent masters")
+        found = None
+        for tag, group, start, end in members(data, pos, len(data), groups=True):
+            if tag != b"GRUP":
+                raise ValueError("invalid top-level master group")
+            if group[:8] != b"MISC\0\0\0\0":
+                continue
+            for sig, detail, offset, stop in members(data, start, end):
+                if sig != b"MISC":
+                    raise ValueError("invalid record in master MISC group")
+                flags, form = struct.unpack_from("<II", detail)
+                if form != TARGET:
+                    continue
+                if found is not None or flags & 0x20:
+                    raise ValueError("duplicate or deleted master BobbyPin")
+                parts = decoded_fields(flags, data[offset:stop])
+                check_identity(parts)
+                names = [v for t, v in parts if t == b"FULL"]
+                if len(names) != 1 or len(names[0]) != 4:
+                    raise ValueError("expected one localized FULL string ID in the master")
+                found = detail, parts
+    if found is None:
+        raise ValueError("master BobbyPin is missing")
+    return found
+
+
+def verify_against_master(plugin, original, expected):
+    _, _, detail, parts = probe_record(plugin)
+    check_identity(parts)
+    original_detail, original_parts = original
+    flag_delta = int.from_bytes(detail[:4], "little") ^ int.from_bytes(original_detail[:4], "little")
+    # Bytes 8..11 contain edit tracking. Preserve all flags except storage compression.
+    if flag_delta & ~0x40000 or detail[4:8] != original_detail[4:8] or detail[12:] != original_detail[12:]:
+        raise ValueError("record flags, FormID or record version metadata differ from master")
+    if [t for t, _ in parts] != [t for t, _ in original_parts]:
+        raise ValueError("subrecord count, order or type differs from master")
+    for (tag, actual), (_, source) in zip(parts, original_parts):
+        if actual != (expected if tag == b"FULL" else source):
+            raise ValueError(f"unexpected {tag.decode('ascii')} payload")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("template", type=Path)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("template", type=Path, nargs="?", help="CK-authored marker ESP to build")
+    inputs.add_argument("--check-candidate", type=Path, help="reopen a built ESP and compare it to the master")
+    parser.add_argument("--master", type=Path, help="installed Fallout4.esm, read only")
     args = parser.parse_args()
+    if args.check_candidate and not args.master:
+        parser.error("--check-candidate requires --master")
+    if not args.template and not args.master:
+        parser.error("supply a template or --master")
+    original = master_record(args.master) if args.master else None
+    if original:
+        parts = original[1]
+        string_id = next(int.from_bytes(value, "little") for tag, value in parts if tag == b"FULL")
+        print(f"Fallout4.esm MISC {TARGET:08X} BobbyPin: {len(parts)} subrecords, FULL ID {string_id:08X}")
+    label = LABEL.encode("utf-8") + b"\0"
+    if args.check_candidate:
+        candidate = args.check_candidate.read_bytes()
+        verify_against_master(candidate, original, label)
+        print(f"Verified candidate SHA-256 {hashlib.sha256(candidate).hexdigest()}")
+    if not args.template:
+        raise SystemExit(0)
     if args.template.resolve() == OUTPUT.resolve():
         parser.error("use a separate CK template")
-    plugin = build(args.template.read_bytes())
+    template = args.template.read_bytes()
+    if original:
+        verify_against_master(template, original, MARKER)
+    plugin = build(template)
+    if original:
+        verify_against_master(plugin, original, label)
     OUTPUT.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=OUTPUT.parent, delete=False) as out:
         temporary = Path(out.name)
@@ -88,4 +190,5 @@ if __name__ == "__main__":
         temporary.replace(OUTPUT)
     finally:
         temporary.unlink(missing_ok=True)
+    print(f"Template SHA-256 {hashlib.sha256(template).hexdigest()}")
     print(OUTPUT)

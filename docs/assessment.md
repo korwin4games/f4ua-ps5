@@ -35,4 +35,6 @@ On 18 August 2026 Bethesda added PlayStation archive support and named NIF, DDS,
 | Can the installed UI font display Ґґ, Єє, Іі, Її and ’? | Inspect the stock Pip-Boy on a retail PS5 with the target game language and region recorded. Additional UI surfaces require their own tests. |
 | Can the full translation use external tables or fonts? | Confirm the CK platform validator, supported paths, language slot and actual runtime loading with original test assets. Establish author permissions for F4UA and any bundled third-party resources before redistribution. |
 
+This was the 4 December baseline. For the installation and master verified on 5 December, see the [Phase 1.1 results](../README.md).
+
 The inspected CK executable reports 1.11.246.0. Its local Data directory lacks Fallout4.esm. A real template, an official account test route and retail console observations are outstanding. The project includes no console-side code or runtime dependencies.

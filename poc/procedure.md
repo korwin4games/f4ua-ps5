@@ -4,17 +4,29 @@
 
 ## Author the template locally
 
-1. Open the Fallout 4 Creation Kit against a licensed PC installation compatible with the target build. Load only `Fallout4.esm` and save edits to a new plugin. Record the CK version, game build and master SHA-256 in the [test record](retail-test.md).
-2. In the Object Window, find the existing miscellaneous item `BobbyPin`. Confirm `MISC`, master-relative FormID `0000000A`, and owner `Fallout4.esm`. Edit its display name to the exact ASCII marker `F4UA_PROBE`. Keep the Editor ID. Save as a regular, non-localized `F4UAProbeTemplate.esp` and place a copy in `local/` under this repository.
-3. Inspect the template beside the master in a Fallout 4 record viewer on the authoring PC. Confirm its only override is this item, its sole master is Fallout4.esm, and the name is the only semantic change. Check the model, value, weight, keywords and references. If the editor has introduced other changes, correct the template before building. Keep game records private.
-4. From the repository root run the commands below. The builder expects the single MISC group, matching FormID, Editor ID, master and inline marker. It preserves the CK headers, field order and other subrecord payloads, recalculating lengths and compression as needed. The output path is `build/F4UAProbe.esp`.
+1. In Steam open **Library → Fallout 4: Creation Kit → Launch**. Start with no active plugin or unsaved edits. Open **File → Data…**, double-click only `Fallout4.esm` to check it, leave the active file unset and click **OK**. Wait for the objects to load. If CK reports a missing dependency or incompatible format, record the exact message and stop.
+2. Open **View → Object Window** if it is hidden. Expand **Items → MiscItem**, type `BobbyPin` in the filter and double-click the existing row. Confirm ID `BobbyPin` and FormID `0000000A` in the object list. In the item dialog, change only **Name** to `F4UA_PROBE` and click **OK**. If CK asks to create a new form after an ID change, cancel the edit and repeat with the original ID.
+3. Choose **File → Save** (Ctrl+S). In the new plugin dialog, enter `F4UAProbeTemplate.esp` and save it in Data or the repository's `local` directory. If that filename already exists, inspect it before replacing it. For the compatibility check, close the editor after saving, reopen the template through **File → Data…** in a fresh session, and confirm the sole parent master and marker name. Record the result in the test record, then close without resaving.
+4. Run the commands below in PowerShell from the repository root. They also accept the template directly from Data. The builder compares the input with the installed master before writing `build/F4UAProbe.esp`. The last command reopens the result and prints its SHA-256.
 
-```console
-python -m unittest discover -s tests -v
-python tools/poc.py local/F4UAProbeTemplate.esp
+```powershell
+$python = 'D:\Programs\Python3.10\python.exe'
+$data = 'D:\Games\Steam\steamapps\common\Fallout 4\Data'
+$env:F4UA_MASTER = Join-Path $data 'Fallout4.esm'
+$template = 'local\F4UAProbeTemplate.esp'
+if (!(Test-Path -LiteralPath $template)) { $template = Join-Path $data 'F4UAProbeTemplate.esp' }
+& $python -m unittest discover -s tests -v
+if ($LASTEXITCODE) { throw 'Tests failed' }
+& $python tools/poc.py $template --master $env:F4UA_MASTER
+if ($LASTEXITCODE) { throw 'Build failed' }
+& $python tools/poc.py --check-candidate build/F4UAProbe.esp --master $env:F4UA_MASTER
 ```
 
-5. Reopen the output for inspection, with UTF-8 decoding selected for inline localizable strings. Check the full label, the terminating zero and the unchanged identity and dependencies. Record the ESP hash. If CK resaves or converts the candidate, inspect the final accessible artifact again. No string tables, fonts, scripts or BA2 files are needed for this probe.
+## Prepare the PlayStation payload
+
+This probe needs one regular ESP with `Fallout4.esm` as its sole master. It uses the original FormID, installed fonts and inline text. The installed CK's dialog resources include **PlayStation**, **Plug-in → Browse…**, **Include Archives**, **Include Extra Files** and **Upload as Light Master (*.ESL)**. After explicit upload approval, select the verified `F4UAProbe.esp` for PlayStation, leave archives, extra files and ESL conversion off, and inspect the final file list. If CK produces a locally accessible converted ESP, run `--check-candidate` on it and record its hash.
+
+**For this phase, stop before File → Upload Plugin and Archive(s) to Bethesda.net.** Bethesda's workflow can begin transmission when a new Creation and its platform are selected. Publication requires separate explicit approval. Bethesda documents an after-upload preview page; this account's private installation route on the native PS5 still needs confirmation. [Bethesda Support](https://help.bethesda.net/app/answers/detail/a_id/33438/)
 
 ## Verify on a retail PS5
 
