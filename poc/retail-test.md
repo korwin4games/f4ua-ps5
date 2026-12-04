@@ -17,6 +17,9 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | Reopened ESP vs installed master / Повторне читання ESP і звірка з майстер-файлом | One MISC `0000000A`, sole master `Fallout4.esm`, exact UTF-8 `FULL`, 9/9 other fields byte-identical. Base value 1, weight 0. / Один запис MISC, один майстер-файл, решта дев’ять полів збігаються побайтово. Базова вартість 1, вага 0. |
 | CK display on PC / Відображення в CK на ПК | 2026-12-05 · Name · `РЁРїРёР»СЊРєР° ТђТ‘ Р„С” Р†С– Р‡С— РївЂ™СЏС‚СЊ` |
 | Encoding check / Перевірка кодування | Windows uk-UA, ANSI 1251. Reading the installed ESP’s UTF-8 name as Windows-1251 reproduces the reported text exactly. / Читання байтів UTF-8 як Windows-1251 посимвольно відтворює напис із CK. |
+| PC Pip-Boy baseline / Початковий стан на ПК | `ScreenShot0.png` · INV → MISC · `Bobby Pin` · Weight 0 · Value 1 |
+| PC Pip-Boy with probe enabled / Pip-Boy на ПК з увімкненим плагіном | 2026-12-05 · `ScreenShot1.png` · `Шпилька Ґґ Єє Іі Її п’ять` · Weight 0 · Value 1. Full label visible / Видно весь напис. |
+| PC evidence / Дані перевірки на ПК | `plugins.txt` listed `*F4UAProbe.esp` and an inactive template. / Активний лише тестовий ESP із цієї пари. `ScreenShot1.png` SHA-256 `d98e0dee109e8dc466c49b0147d683aa18ab82ab4dc816470028e69eca04bf24`. |
 | PlayStation package selection and local validator result / Вибір пакунка PlayStation і результат локальної перевірки в CK | Pending / Очікує перевірки |
 | ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
 | Creation version and private test route / Версія модифікації та спосіб приватного тестування | Pending / Очікує перевірки |
