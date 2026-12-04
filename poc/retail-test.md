@@ -15,7 +15,8 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | CK template / Шаблон із CK | Save reported and file inspected / Збереження підтверджено користувачем, файл перевірено. 178 B, `BobbyPin`, `F4UA_PROBE`, 0 parent masters. |
 | Template SHA-256 / SHA-256 шаблону | `2426c8e6e8897e9d567a4e60cbdd13bab6e47b823751eee2089f3f7f5e648bae` |
 | Reopened ESP vs installed master / Повторне читання ESP і звірка з майстер-файлом | One MISC `0000000A`, sole master `Fallout4.esm`, exact UTF-8 `FULL`, 9/9 other fields byte-identical. Base value 1, weight 0. / Один запис MISC, один майстер-файл, решта дев’ять полів збігаються побайтово. Базова вартість 1, вага 0. |
-| Final candidate loaded in CK / Відкриття готового кандидата в CK | Pending / Очікує перевірки |
+| CK display on PC / Відображення в CK на ПК | 2026-12-05 · Name · `РЁРїРёР»СЊРєР° ТђТ‘ Р„С” Р†С– Р‡С— РївЂ™СЏС‚СЊ` |
+| Encoding check / Перевірка кодування | Windows uk-UA, ANSI 1251. Reading the installed ESP’s UTF-8 name as Windows-1251 reproduces the reported text exactly. / Читання байтів UTF-8 як Windows-1251 посимвольно відтворює напис із CK. |
 | PlayStation package selection and local validator result / Вибір пакунка PlayStation і результат локальної перевірки в CK | Pending / Очікує перевірки |
 | ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
 | Creation version and private test route / Версія модифікації та спосіб приватного тестування | Pending / Очікує перевірки |
