@@ -2,7 +2,7 @@
 
 [Українська версія](README.uk.md)
 
-Phase 1 tests whether the native PS5 game can display Ukrainian in one existing inventory item using its installed fonts. **Retail test pending.** The archive audit and host-side tests are complete. Building the candidate requires a CK-authored template from a licensed copy of the base game. No Creation has been uploaded or published.
+Phase 1 tests whether the native PS5 game can display Ukrainian in one existing inventory item using its installed fonts. **Retail test pending.** The archive audit and host-side tests are complete. The local candidate uses a CK-authored template and the installed base-game master. No Creation has been uploaded or published.
 
 ## Phase 1.1 · 5 December 2026
 
@@ -10,7 +10,7 @@ Steam installed Fallout 4 **1.11.240.0** (build **24564252**) and Creation Kit *
 
 The master contains `MISC:0000000A`, Editor ID `BobbyPin`, form version 131. Its `FULL` points to string ID `0001DB6B`. Its nine other subrecords are `EDID OBND PTRN MODL MODT YNAM KSIZ KWDA DATA`. An installed-master integration test ran this record through the builder in memory, compared the order and bytes of all nine and rejected a deliberate `DATA` change. To reproduce, set `F4UA_MASTER` before running the tests as shown in the procedure.
 
-**Compatibility and build status.** Both Steam manifests identify the same install directory. Bethesda released a CK-specific update in October. Functional compatibility for this pair requires opening the master, saving the template and reopening it in CK. The CK-authored `F4UAProbeTemplate.esp` is pending. Final ESP verification, PlayStation package acceptance and retail PS5 execution remain open. [Procedure](poc/procedure.md) · [Bethesda's Steam announcements](https://steamcommunity.com/app/377160/announcements/)
+**Candidate built and verified against the master.** CK saved a 178-byte template with the intended ID and marker, no parent master, and zero-filled `OBND` and `DATA` fields. For this specific layout the builder uses the CK plugin header and group, adds the `Fallout4.esm` dependency, and takes the complete item record from the installed master. In `build/F4UAProbe.esp` (398 bytes), only the item's `FULL` payload differs. Reopening the file confirmed its sole master, FormID, all nine unrelated fields and exact label. SHA-256 is `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a`. Loading the final candidate in CK, PlayStation package acceptance and retail PS5 execution remain open. [Procedure](poc/procedure.md) · [Test record](poc/retail-test.md)
 
 ## Reproduce the audit
 

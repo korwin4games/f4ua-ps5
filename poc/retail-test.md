@@ -12,10 +12,13 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | Retail console model, native PS5 application version / Модель консолі, версія нативного застосунку PS5 | — |
 | Region, game language, console language / Регіон, мова гри та консолі | — |
 | Authoring CK version, PC game build, Fallout4.esm SHA-256 / Версії CK і гри на ПК, SHA-256 майстер-файлу | CK 1.11.246.0 (Steam 25654420), PC 1.11.240.0 (Steam 24564252), `a3fa1e66d75f80f33f864bf471d25b27f48c1cdbb97acb55c4df83b64ccee1d9` |
-| CK master load, template save and reopen / Відкриття майстер-файлу, збереження й повторне відкриття шаблону | Pending / Очікує перевірки |
-| Template SHA-256 and final ESP comparison with master / SHA-256 шаблону й порівняння готового ESP з майстер-файлом | Pending / Очікує перевірки |
+| CK template / Шаблон із CK | Save reported and file inspected / Збереження підтверджено користувачем, файл перевірено. 178 B, `BobbyPin`, `F4UA_PROBE`, 0 parent masters. |
+| Template SHA-256 / SHA-256 шаблону | `2426c8e6e8897e9d567a4e60cbdd13bab6e47b823751eee2089f3f7f5e648bae` |
+| Reopened ESP vs installed master / Повторне читання ESP і звірка з майстер-файлом | One MISC `0000000A`, sole master `Fallout4.esm`, exact UTF-8 `FULL`, 9/9 other fields byte-identical. Base value 1, weight 0. / Один запис MISC, один майстер-файл, решта дев’ять полів збігаються побайтово. Базова вартість 1, вага 0. |
+| Final candidate loaded in CK / Відкриття готового кандидата в CK | Pending / Очікує перевірки |
 | PlayStation package selection and local validator result / Вибір пакунка PlayStation і результат локальної перевірки в CK | Pending / Очікує перевірки |
-| ESP SHA-256, Creation version and private test route / SHA-256 плагіна, версія модифікації та спосіб приватного тестування | — |
+| ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
+| Creation version and private test route / Версія модифікації та спосіб приватного тестування | Pending / Очікує перевірки |
 | Save, load order, baseline label, weight and value / Збереження, порядок завантаження, початкові назва, вага й вартість | — |
 | Enabled, observed label including punctuation / Після ввімкнення, фактична назва з розділовими знаками | — |
 | Glyphs, clipping, weight and value / Гліфи, обрізання тексту, вага й вартість | — |

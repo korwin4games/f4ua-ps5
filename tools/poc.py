@@ -44,6 +44,10 @@ def probe_record(template):
     masters = [value for tag, value in fields(metadata) if tag == b"MAST"]
     if flags & (0x01 | 0x80 | 0x200) or masters != [b"Fallout4.esm\0"]:
         raise ValueError("expected a regular inline ESP with only Fallout4.esm as master")
+    return (pos, *item_record(template, pos))
+
+
+def item_record(template, pos):
     group, children, end = record(template, pos, b"GRUP", group=True)
     if end != len(template) or group[:8] != b"MISC\0\0\0\0":
         raise ValueError("expected only the top-level MISC group")
@@ -51,7 +55,7 @@ def probe_record(template):
     flags, form_id = struct.unpack_from("<II", detail)
     if end != len(children) or form_id != TARGET or flags & 0x20:
         raise ValueError("expected one live BobbyPin override")
-    return pos, group, detail, decoded_fields(flags, payload)
+    return group, detail, decoded_fields(flags, payload)
 
 
 def decoded_fields(flags, payload):
@@ -71,20 +75,56 @@ def check_identity(parts):
         raise ValueError("unexpected editor ID")
 
 
-def build(template):
+def pack_field(tag, value):
+    return struct.pack("<4sH", tag, len(value)) + value
+
+
+def write_probe(prefix, group, detail, parts, name):
+    payload = b"".join(pack_field(tag, name if tag == b"FULL" else value) for tag, value in parts)
+    if int.from_bytes(detail[:4], "little") & 0x40000:
+        payload = struct.pack("<I", len(payload)) + zlib.compress(payload)
+    item = HEADER.pack(b"MISC", len(payload), detail) + payload
+    return prefix + HEADER.pack(b"GRUP", HEADER.size + len(item), group) + item
+
+
+def restore_ck_stub(template, original):
+    """Expand the observed masterless CK BobbyPin stub using the installed base record."""
+    header, metadata, pos = record(template, 0, b"TES4")
+    contents = list(fields(metadata))
+    if any(tag == b"MAST" for tag, _ in contents):
+        return template
+    if header[:8] != bytes(8) or [tag for tag, _ in contents] != [b"HEDR", b"CNAM", b"INTV"]:
+        raise ValueError("unrecognized masterless CK header")
+    if contents[0][1] != struct.pack("<fII", 1.0, 2, 0x800) or len(contents[2][1]) != 4:
+        raise ValueError("unexpected header data in masterless CK template")
+    group, detail, parts = item_record(template, pos)
+    if detail[:4] != bytes(4) or parts != [(b"EDID", b"BobbyPin\0"), (b"OBND", bytes(12)),
+                                            (b"FULL", MARKER), (b"DATA", bytes(8))]:
+        raise ValueError("masterless template must be the single unmodified CK BobbyPin stub and marker")
+    master_detail, master_parts = original
+    # FULL is the sole localized subrecord in this observed schema.
+    if [t for t, _ in master_parts] != b"EDID OBND PTRN FULL MODL MODT YNAM KSIZ KWDA DATA".split():
+        raise ValueError("unsupported installed BobbyPin schema for stub recovery")
+    # Keep the CK file header and group; insert the base dependency before INTV.
+    contents[2:2] = [(b"MAST", b"Fallout4.esm\0"), (b"DATA", bytes(8))]
+    metadata = b"".join(pack_field(tag, value) for tag, value in contents)
+    prefix = HEADER.pack(b"TES4", len(metadata), header) + metadata
+    return write_probe(prefix, group, master_detail, master_parts, MARKER)
+
+
+def build(template, original=None):
+    if original is not None:
+        template = restore_ck_stub(template, original)
+        verify_against_master(template, original, MARKER)
     pos, group, detail, parts = probe_record(template)
     check_identity(parts)
     if [v for t, v in parts if t == b"FULL"] != [MARKER]:
         raise ValueError("set the single FULL field to F4UA_PROBE")
-    result = bytearray()
-    for tag, value in parts:
-        if tag == b"FULL":
-            value = LABEL.encode("utf-8") + b"\0"
-        result.extend(struct.pack("<4sH", tag, len(value)) + value)
-    if int.from_bytes(detail[:4], "little") & 0x40000:
-        result = struct.pack("<I", len(result)) + zlib.compress(result)
-    item = HEADER.pack(b"MISC", len(result), detail) + result
-    return template[:pos] + HEADER.pack(b"GRUP", HEADER.size + len(item), group) + item
+    name = LABEL.encode("utf-8") + b"\0"
+    plugin = write_probe(template[:pos], group, detail, parts, name)
+    if original is not None:
+        verify_against_master(plugin, original, name)
+    return plugin
 
 
 def members(data, start, end, *, groups=False):
@@ -177,11 +217,7 @@ if __name__ == "__main__":
     if args.template.resolve() == OUTPUT.resolve():
         parser.error("use a separate CK template")
     template = args.template.read_bytes()
-    if original:
-        verify_against_master(template, original, MARKER)
-    plugin = build(template)
-    if original:
-        verify_against_master(plugin, original, label)
+    plugin = build(template, original)
     OUTPUT.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=OUTPUT.parent, delete=False) as out:
         temporary = Path(out.name)

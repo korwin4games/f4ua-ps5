@@ -6,7 +6,7 @@
 
 1. In Steam open **Library → Fallout 4: Creation Kit → Launch**. Start with no active plugin or unsaved edits. Open **File → Data…**, double-click only `Fallout4.esm` to check it, leave the active file unset and click **OK**. Wait for the objects to load. If CK reports a missing dependency or incompatible format, record the exact message and stop.
 2. Open **View → Object Window** if it is hidden. Expand **Items → MiscItem**, type `BobbyPin` in the filter and double-click the existing row. Confirm ID `BobbyPin` and FormID `0000000A` in the object list. In the item dialog, change only **Name** to `F4UA_PROBE` and click **OK**. If CK asks to create a new form after an ID change, cancel the edit and repeat with the original ID.
-3. Choose **File → Save** (Ctrl+S). In the new plugin dialog, enter `F4UAProbeTemplate.esp` and save it in Data or the repository's `local` directory. If that filename already exists, inspect it before replacing it. For the compatibility check, close the editor after saving, reopen the template through **File → Data…** in a fresh session, and confirm the sole parent master and marker name. Record the result in the test record, then close without resaving.
+3. Choose **File → Save** (Ctrl+S). In the new plugin dialog, enter `F4UAProbeTemplate.esp` and save it in Data or the repository's `local` directory. If that filename already exists, inspect it before replacing it. Inspect the Parent Masters list. If it is empty and the item has the intended marker, the builder with `--master` recognizes the observed four-field CK stub and restores the item from `Fallout4.esm`. Other masterless layouts are rejected.
 4. Run the commands below in PowerShell from the repository root. They also accept the template directly from Data. The builder compares the input with the installed master before writing `build/F4UAProbe.esp`. The last command reopens the result and prints its SHA-256.
 
 ```powershell
@@ -15,12 +15,15 @@ $data = 'D:\Games\Steam\steamapps\common\Fallout 4\Data'
 $env:F4UA_MASTER = Join-Path $data 'Fallout4.esm'
 $template = 'local\F4UAProbeTemplate.esp'
 if (!(Test-Path -LiteralPath $template)) { $template = Join-Path $data 'F4UAProbeTemplate.esp' }
+$env:F4UA_TEMPLATE = (Resolve-Path -LiteralPath $template -ErrorAction Stop).Path
 & $python -m unittest discover -s tests -v
 if ($LASTEXITCODE) { throw 'Tests failed' }
 & $python tools/poc.py $template --master $env:F4UA_MASTER
 if ($LASTEXITCODE) { throw 'Build failed' }
 & $python tools/poc.py --check-candidate build/F4UAProbe.esp --master $env:F4UA_MASTER
 ```
+
+To check the final ESP in CK, copy `build/F4UAProbe.esp` into Data as a new file. In **File → Data…**, select only this ESP, leave the template unchecked, and confirm **Parent Masters** lists only `Fallout4.esm`. Click **OK**, inspect `BobbyPin`, and enter the load result and displayed text in the [test record](retail-test.md). Close without resaving. PS5 text rendering requires a separate observation.
 
 ## Prepare the PlayStation payload
 

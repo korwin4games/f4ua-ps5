@@ -29,6 +29,36 @@ class MasterComparisonTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "order"):
             poc.verify_against_master(candidate, (detail, list(reversed(parts))), poc.MARKER)
 
+    def test_build_from_masterless_ck_stub(self):
+        meta = field(b"HEDR", struct.pack("<fII", 1.0, 2, 0x800)) + field(b"CNAM", b"Test\0")
+        meta += field(b"INTV", struct.pack("<I", 1))
+        prefix = poc.HEADER.pack(b"TES4", len(meta), bytes(16)) + meta
+        _, group, detail, _ = poc.probe_record(fixture())
+        stub_parts = [(b"EDID", b"BobbyPin\0"), (b"OBND", bytes(12)),
+                      (b"FULL", poc.MARKER), (b"DATA", bytes(8))]
+        stub = poc.write_probe(prefix, group, detail, stub_parts, poc.MARKER)
+        tags = b"EDID OBND PTRN FULL MODL MODT YNAM KSIZ KWDA DATA".split()
+        values = [b"BobbyPin\0", bytes(range(12)), bytes(4), struct.pack("<I", 91),
+                  b"test.nif\0", bytes(80), bytes(4), bytes(4), bytes(4), struct.pack("<if", 3, 1.0)]
+        original = (detail, list(zip(tags, values)))
+        candidate = poc.build(stub, original)
+        _, header, _ = poc.record(candidate, 0, b"TES4")
+        self.assertEqual(list(poc.fields(header))[2:4], [(b"MAST", b"Fallout4.esm\0"), (b"DATA", bytes(8))])
+        poc.verify_against_master(candidate, original, poc.LABEL.encode() + b"\0")
+        for bad in [stub[:-1] + b"x", stub.replace(b"F4UA_PROBE", b"WRONG_NAME"),
+                    stub.replace(b"BobbyPin", b"OtherPin"), stub + stub]:
+            with self.assertRaises(ValueError):
+                poc.build(bad, original)
+        with self.assertRaises(ValueError):
+            poc.build(stub)
+
+    @unittest.skipUnless(os.environ.get("F4UA_MASTER") and os.environ.get("F4UA_TEMPLATE"),
+                         "set F4UA_MASTER and F4UA_TEMPLATE for the CK-file test")
+    def test_installed_master_and_ck_template(self):
+        original = poc.master_record(Path(os.environ["F4UA_MASTER"]))
+        candidate = poc.build(Path(os.environ["F4UA_TEMPLATE"]).read_bytes(), original)
+        poc.verify_against_master(candidate, original, poc.LABEL.encode() + b"\0")
+
     @unittest.skipUnless(os.environ.get("F4UA_MASTER"), "set F4UA_MASTER for the installed-master test")
     def test_builder_with_installed_master_record_in_memory(self):
         original = poc.master_record(Path(os.environ["F4UA_MASTER"]))
