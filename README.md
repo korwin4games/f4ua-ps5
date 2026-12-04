@@ -2,7 +2,7 @@
 
 [Українська версія](README.uk.md)
 
-Phase 1 tests whether the native PS5 game can display Ukrainian in one existing inventory item using its installed fonts. **Retail test pending.** The archive audit and host-side tests are complete. The local candidate uses a CK-authored template and the installed base-game master. No Creation has been uploaded or published.
+Phase 1 tests whether the native PS5 game can display Ukrainian in one existing inventory item using its installed fonts. **Retail test pending.** The archive audit and host-side tests are complete. The local candidate uses a CK-authored template and the installed base-game master. Creation Kit reported a completed Bethesda.net upload for F4UA Ukrainian Glyph Test. Publication status and availability on a retail PS5 are awaiting verification.
 
 ## Phase 1.1 · 5 December 2026
 
