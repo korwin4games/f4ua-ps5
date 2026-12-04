@@ -1,0 +1,16 @@
+# Track project sources and reviewed metadata only. Private inputs stay outside Git.
+*
+!/.gitignore
+!/AGENTS.md
+!/README.md
+!/README.uk.md
+!/docs/
+!/docs/*.md
+!/poc/
+!/poc/*.md
+!/tools/
+!/tools/*.py
+!/tests/
+!/tests/*.py
+!/reports/
+!/reports/inventory.csv
