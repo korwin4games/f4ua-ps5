@@ -22,7 +22,7 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | PC evidence / Дані перевірки на ПК | `plugins.txt` listed `*F4UAProbe.esp` and an inactive template. / Активний лише тестовий ESP із цієї пари. `ScreenShot1.png` SHA-256 `d98e0dee109e8dc466c49b0147d683aa18ab82ab4dc816470028e69eca04bf24`. |
 | CK platform and file selection / Вибір платформи й файлу в CK | `f1.png` · PlayStation only · `F4UAProbe.esp` · ESL, archives and extra files unchecked. / Лише PlayStation, перетворення в ESL, архіви й додаткові файли вимкнено. |
 | Bethesda.net upload / Завантаження на Bethesda.net | 2026-12-05 · `f3.png` · F4UA Ukrainian Glyph Test · Miscellaneous · CK displayed “Creation Upload Complete” and issued a Content ID. / CK підтвердив завантаження й показав Content ID. |
-| Creation visibility / Видимість модифікації | Awaiting the Status and Platforms values in Creations Admin. / Очікуємо значення Status і Platforms у Creations Admin. |
+| Creation visibility / Видимість модифікації | Tester reports in Creations Admin / За даними тестувальника в Creations Admin: **Status** `Unpublished`, **Platforms** `PlayStation`. |
 | ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
 | Creation version and private test route / Версія модифікації та спосіб приватного тестування | Pending / Очікує перевірки |
 | Save, load order, baseline label, weight and value / Збереження, порядок завантаження, початкові назва, вага й вартість | — |
