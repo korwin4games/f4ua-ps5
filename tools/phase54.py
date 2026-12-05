@@ -19,13 +19,13 @@ from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-GENERAL_SHA = "a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa"
-XBOX_SHA = "07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9"
+GENERAL_SHA = "13b1d0426ea9a16072c72aaaff0a3240f38608b4de132a1cfee7cd46b584e4d7"
+XBOX_SHA = "4b6336928d60a947ab580062710931d4c8ab64b884fddafd536606bef4640e99"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
 OUT = BUILD / "phase54"
-NEWS_HEADING = "Оновлення Fallout UA"
+NEWS_HEADING = "Оновлення Fallout 4"
 
 
 def localize_news_heading(general):

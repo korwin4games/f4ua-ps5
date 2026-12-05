@@ -21,7 +21,7 @@
    sResourceStartUpArchiveList=Fallout4 - Startup.ba2, Fallout4 - Shaders.ba2, Fallout4 - Interface.ba2, F4UABase - Main.ba2
    ```
 
-3. Cold-launch. Look for **Оновлення Fallout UA** in the upper right. The news body is supplied by the service and appeared in English. Activating the ESP alone on this Steam build left the title menu in English.
+3. Cold-launch. Look for **Оновлення Fallout 4** in the upper right. The news body is supplied by the service and appeared in English. Activating the ESP alone on this Steam build left the title menu in English.
 4. To disable, close the game, remove the F4UA entry from the startup list and disable the ESP. Remove the two managed files if uninstalling. Relaunch with the pre-test load order and a pre-test save. The startup mount is independent of the plugin checkbox.
 
 ## Build, stage and verify
@@ -49,9 +49,9 @@ The development branch starts at main `a7ba459`. The integration worktree at `9c
 | Phase 5.4 artifact | SHA-256 |
 | --- | --- |
 | `F4UABase.esp`, all three targets | `5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28` |
-| `F4UABase - Main.ba2` on PC/PS5 and `F4UABase - Main_ps.ba2` on PS5 | `a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa` |
-| `F4UABase - Main_xbox.ba2` | `07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9` |
-| `pc/F4UA-PC.zip` | `4a92b21fb83f8e021d13a2a54bd0f527ae69bf48f46f6acc1746590ef324b71c` |
+| `F4UABase - Main.ba2` on PC/PS5 and `F4UABase - Main_ps.ba2` on PS5 | `13b1d0426ea9a16072c72aaaff0a3240f38608b4de132a1cfee7cd46b584e4d7` |
+| `F4UABase - Main_xbox.ba2` | `4b6336928d60a947ab580062710931d4c8ab64b884fddafd536606bef4640e99` |
+| `pc/F4UA-PC.zip` | `5b6a1a81898fbb0cbd3be0713b8645ee953be97c381611a3eaaf12f1af7628c5` |
 
 The only changed members relative to Phase 5.3 are the English-slot UI dictionary and main-menu SWF. The new title belongs to `$CREATION CLUB NEWS` and text field 141. The shared ESP retains the 103 approved changes, 118,056 overrides and the master-owned MQ101 workaround. The three delivered tables contain 123,645 values. Readback checks the five F4UA face/weight definitions, native button outlines, terminal ActionScript and printed and handwritten book styling. The archive has 67 members and carries no audio. See the per-target SHA256SUMS for individual manifest digests.
 
@@ -80,4 +80,6 @@ Record game and Creation versions, artifact hashes, device, aspect ratio, load o
 | PS5 | Use the existing listing and the [consolidated PS5 route](phase53.md#retail-ps5-checklist). Add the revised news title and native button prompts. Record existing saves, enable, cold relaunch and disable on retail. |
 | Xbox, once each on Series X and S | Record CK processing, private delivery, version and download size. Start disabled, enable, cold-launch and confirm Ukrainian archive-only strings plus inline text. Check startup, Xbox account/storage messages, quality and frame-rate settings, controller prompts/rebinding, all five font faces, terminal, books, subtitles and English audio. Run Vault 111, MQ207 and the 103 repair checks. Restart, disable, remove and compare using a pre-test save. Repeat independently on Xbox One before claiming that model. [Repair routes](../reports/phase511-game-corrections.csv) |
 
-Steam's title menu was legible at **1280×720, 1680×720 and 2560×720**. Wide windows retained a centered title view with side bars. Before the heading-only revision, Settings and Controls opened by mouse at 1280×720. The keyboard binding next to **Вперед** changed from W to F10 and back to W. The service news body remained English. The final package loaded an isolated copy of a Sanctuary Hills save at 1280×720. The game displayed the mod warning about disabled achievements, a Ukrainian loading-screen description and **Захід** on the in-game compass. Physical controller input, wide-screen gameplay, audio/subtitle synchronization and console delivery remain open. Immediately after the gameplay test, the five original saves, the original player profile and all three Phase 5.3 authoring files matched their pre-test hashes.
+Steam's title menu was legible at **1280×720, 1680×720 and 2560×720**. Wide windows retained a centered title view with side bars. Before the heading-only revision, Settings and Controls opened by mouse at 1280×720. The keyboard binding next to **Вперед** changed from W to F10 and back to W. The service news body remained English. The build at tag `v0.6.0` loaded an isolated copy of a Sanctuary Hills save at 1280×720. The game displayed the mod warning about disabled achievements, a Ukrainian loading-screen description and **Захід** on the in-game compass. Physical controller input, wide-screen gameplay, audio/subtitle synchronization and console delivery remain open. Immediately after the gameplay test, the five original saves, the original player profile and all three Phase 5.3 authoring files matched their pre-test hashes.
+
+A fresh Steam launch at 1280×720 confirmed **Оновлення Fallout 4** in the upper-right corner. The screenshot for this revision is `build/phase54/evidence/fallout4-news-heading-steam.png`.

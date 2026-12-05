@@ -191,7 +191,7 @@ class PlatformInterface(unittest.TestCase):
             stock = phase52.extract(stream, rows[MAIN])
             en = ui_lines(phase52.extract(stream, rows[UI]))[1]
         ua = ui_lines(overlay[UI])[1]
-        self.assertEqual(ua["$CREATION CLUB NEWS"], "Оновлення Fallout UA")
+        self.assertEqual(ua["$CREATION CLUB NEWS"], "Оновлення Fallout 4")
         old_dict = ui_lines(before[UI])[1]
         self.assertEqual({k for k in ua if ua[k] != old_dict[k]}, {"$CREATION CLUB NEWS"})
         for key in ("$Mouse Move", "$Quickload", "$Quicksave", "$StrafeLeft", "$Quit to desktop?",

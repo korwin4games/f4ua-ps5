@@ -47,7 +47,9 @@ KNOWN_ARCHIVE_HASHES = UI_ARCHIVE_HASHES | frozenset((PREVIOUS_ARCHIVE_SHA, DICT
                                  PHASE51_ARCHIVE_SHA, PHASE511_ARCHIVE_SHA,
                                  "6f10964c605601fe7f9e4798dc9209867f1ea878a8fbbcca2b89afd004a0efdf",
                                  "631a3ebd2fcae32ad282baaafa40f21e478e4b521af521cf6a8c15b77a590f42",
-                                 "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900"))
+                                 "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900",
+                                 "a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa",
+                                 "13b1d0426ea9a16072c72aaaff0a3240f38608b4de132a1cfee7cd46b584e4d7"))
 KNOWN_INSTALLS = {
     PLUGIN: {"86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
              "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612",
@@ -60,10 +62,11 @@ KNOWN_INSTALLS = {
              "5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28",
              "22ebae17d6b707000ff06015475cb7c22f3e86adfc82d07ede7c80fa6ef92e81",
              "bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a"},
-    ARCHIVE: KNOWN_ARCHIVE_HASHES | {"a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa"},
-    PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES | {"a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa"},
+    ARCHIVE: KNOWN_ARCHIVE_HASHES,
+    PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES,
     "F4UABase - Main_xbox.ba2": {"6d05390d22c5548718791726d2b55293d29c3e9c69bf785e5ebf4d273a7c55b0",
-                                 "07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9"},
+                                 "07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9",
+                                 "4b6336928d60a947ab580062710931d4c8ab64b884fddafd536606bef4640e99"},
 }
 
 
