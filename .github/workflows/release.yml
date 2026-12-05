@@ -3,7 +3,10 @@ name: Versioned release
 on:
   push:
     branches: [main]
-    paths: [VERSION]
+    paths:
+      - VERSION
+      - tools/release.py
+      - .github/workflows/release.yml
 
 permissions:
   contents: write

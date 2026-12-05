@@ -74,7 +74,7 @@ class InstallerTests(unittest.TestCase):
         old = {PLUGIN: b"old esp", ARCHIVE: b"same ba2"}
         new = {PLUGIN: b"new esp", ARCHIVE: old[ARCHIVE]}
         with tempfile.TemporaryDirectory() as tmp, patch.dict(KNOWN_INSTALLS, {PLUGIN: {sha(old[PLUGIN])}}):
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             stage = root / "staging Data"
             backups = root / "private backups"
             stage.mkdir()
@@ -102,7 +102,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_install_rejects_corrupted_output_and_developer_build_is_isolated(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             stage = root / "Data"
             stage.mkdir()
 

@@ -14,7 +14,7 @@ from tools.project_build import ROOT
 class LauncherTests(unittest.TestCase):
     def test_build_checkout_selection_and_opt_in_install(self):
         with tempfile.TemporaryDirectory() as temp:
-            parent = Path(temp)
+            parent = Path(temp).resolve()
             main = parent / "main checkout"
             other = parent / "other checkout"
             for checkout in (main, other):
