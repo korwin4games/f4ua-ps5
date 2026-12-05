@@ -9,18 +9,50 @@ import tempfile
 import zipfile
 
 from tools import pc_profile, phase52, phase53, phase53_readback
+from tools.base_assets import UI, pack, ui_lines
+from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
 from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ROOT, write_atomic
 from tools.phase12_inputs import file_sha, sha
+from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-XBOX_SHA = "6d05390d22c5548718791726d2b55293d29c3e9c69bf785e5ebf4d273a7c55b0"
+GENERAL_SHA = "a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa"
+XBOX_SHA = "07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
 OUT = BUILD / "phase54"
+NEWS_HEADING = "Оновлення Fallout UA"
+
+
+def localize_news_heading(general):
+    stream = io.BytesIO(general)
+    rows = list(phase52.ba2_directory(stream))
+    stream.seek(0)
+    members = phase52.members(stream)
+    key = "$CREATION CLUB NEWS"
+    before = ui_lines(members[UI])[1][key]
+    original = (key + "\t" + before).encode("utf-16le")
+    if members[UI].count(original) != 1:
+        raise ValueError("ambiguous news dictionary entry")
+    members[UI] = members[UI].replace(original, (key + "\t" + NEWS_HEADING).encode("utf-16le"))
+    changed = []
+
+    def title(kind, body, parent):
+        if kind == 37 and parent is None and int.from_bytes(body[:2], "little") == 141:
+            if body.count(before.encode()) != 1:
+                raise ValueError("unexpected text in main-menu news heading")
+            changed.append(141)
+            return body.replace(before.encode(), NEWS_HEADING.encode())
+        return body
+
+    members[MAIN] = transform(members[MAIN], title)
+    if changed != [141]:
+        raise ValueError("missing or duplicate main-menu news heading")
+    return pack(stream, list(enumerate(rows)), members)
 
 
 def build_xbox_archive(general, archive2):
@@ -135,6 +167,9 @@ def run(args, out):
         else:
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
+        archive = localize_news_heading(archive)
+        if sha(archive) != GENERAL_SHA:
+            raise ValueError("news caption render differs from the reviewed general archive")
     else:
         esp = phase53.checked(source / PLUGIN, phase53.ESP_B)
 
@@ -146,7 +181,7 @@ def run(args, out):
                               if target == "xbox" else archive)
         else:
             target_archive = phase53.checked(directory / "Data" / NAMES[target][1],
-                                             XBOX_SHA if target == "xbox" else phase53.PRODUCTION_BA2)
+                                             XBOX_SHA if target == "xbox" else GENERAL_SHA)
         files = products(target, esp, target_archive)
         if args.action == "build":
             write_products(directory, files, shared)

@@ -71,7 +71,7 @@ class PlatformPackages(unittest.TestCase):
             phase54.write_products(out / "pc", phase54.products("pc", b"p", b"a"), {})
             (out / "pc/manifest.json").write_bytes(b"{}")
             args = argparse.Namespace(action="install", platform="pc", install_to=dest)
-            with patch.object(phase53, "ESP_B", sha(b"p")), patch.object(phase53, "PRODUCTION_BA2", sha(b"a")):
+            with patch.object(phase53, "ESP_B", sha(b"p")), patch.object(phase54, "GENERAL_SHA", sha(b"a")):
                 with self.assertRaisesRegex(ValueError, "manifest.json"):
                     phase54.run(args, out)
             self.assertEqual(list(dest.iterdir()), [])
@@ -95,7 +95,7 @@ class PlatformInterface(unittest.TestCase):
             self.skipTest("requires the installed Fallout 4 Creation Kit")
         baseline, font = phase53.defaults()
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)), font, "java")
-        general = rendered[ARCHIVE]
+        general = phase54.localize_news_heading(rendered[ARCHIVE])
         xbox = phase54.build_xbox_archive(general, tool)
         self.assertEqual(xbox[:12], b"BTDX\x08\0\0\0GNRL")
         self.assertEqual(sha(xbox), phase54.XBOX_SHA)
@@ -106,12 +106,22 @@ class PlatformInterface(unittest.TestCase):
         data = Path(os.environ["F4UA_DATA"])
         baseline, font = phase53.defaults()
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)), font, "java")
-        overlay = phase52.members(io.BytesIO(rendered[ARCHIVE]))
+        before = phase52.members(io.BytesIO(rendered[ARCHIVE]))
+        overlay = phase52.members(io.BytesIO(phase54.localize_news_heading(rendered[ARCHIVE])))
+        self.assertEqual(overlay.keys(), before.keys())
+        self.assertEqual({n for n in overlay if overlay[n] != before[n]}, {UI, MAIN})
+        old_title = ui_lines(before[UI])[1]["$CREATION CLUB NEWS"]
+        self.assertEqual(movie_data(before[MAIN]).count(old_title.encode()), 1)
+        self.assertIn(phase54.NEWS_HEADING.encode(), movie_data(overlay[MAIN]))
+        self.assertNotIn(old_title.encode(), movie_data(overlay[MAIN]))
         with (data / "Fallout4 - Interface.ba2").open("rb") as stream:
             rows = {r[0]: r for r in phase52.ba2_directory(stream)}
             stock = phase52.extract(stream, rows[MAIN])
             en = ui_lines(phase52.extract(stream, rows[UI]))[1]
         ua = ui_lines(overlay[UI])[1]
+        self.assertEqual(ua["$CREATION CLUB NEWS"], "Оновлення Fallout UA")
+        old_dict = ui_lines(before[UI])[1]
+        self.assertEqual({k for k in ua if ua[k] != old_dict[k]}, {"$CREATION CLUB NEWS"})
         for key in ("$Mouse Move", "$Quickload", "$Quicksave", "$StrafeLeft", "$Quit to desktop?",
                     "$Settings_VisualFidelity", "$CreateAcct_BNET_XB1_USER_ERROR",
                     "$LoginError_BNET_XBOX_ONE_USER_ERROR", "$Creations_CC_Content_LoadOrder_Description_PC_XB"):
