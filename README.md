@@ -2,6 +2,18 @@
 
 [Українська версія](README.uk.md)
 
+## Base-game build for the next PS5 test
+
+Select **F4UABase.esp** in Creation Kit. The separate build contains 120,158 changed strings inline. Its companion archive supplies more map and interface text. The retail test is pending. [Installation, archive options and test route](docs/base-port.md)
+
+## Phase 1.2 · Extended PoC
+
+The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Its retail PS5 test is pending. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.
+
+[Install on PS5](poc/phase12-retail.md#installation) · [Build, validation and Phase 2 blockers](docs/phase12.md) · [StringID mapping](reports/phase12-mapping.csv) · [Coverage](reports/phase12-coverage.csv) · [Retail PS5 checklist](poc/phase12-retail.md) · [Achievement Friendly research](docs/achievement-friendly.md)
+
+## Phase 1.1 scope
+
 Phase 1 tests whether the native PS5 game can display Ukrainian in one existing inventory item using its installed fonts. **Phase 1.1 passed on retail PS5.** The archive audit and host-side tests are complete. The local candidate uses a CK-authored template and the installed base-game master. Creation Kit reported a completed Bethesda.net upload for F4UA Ukrainian Glyph Test. The tester confirmed Unpublished status and the PlayStation target in Creations Admin. After an initial download error (`052`), the tester supplied a PS5 screenshot of the full item name in the Pip-Boy.
 
 ## Phase 1.1 · 5 December 2026

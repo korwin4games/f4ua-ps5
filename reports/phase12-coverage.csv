@@ -1,0 +1,4 @@
+kind,english,f4ua,shared,missing,extra,changed,identical,newly_blank,invalid_utf8_pairs,replacement_targets,token_differences
+dlstrings,4759,4745,4745,14,0,4719,26,0,0,0,148
+ilstrings,74953,74955,74953,0,2,74472,481,0,14,0,18
+strings,43933,43919,43919,14,0,41606,2313,0,61,0,137
