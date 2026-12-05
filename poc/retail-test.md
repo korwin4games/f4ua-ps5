@@ -1,6 +1,6 @@
 # Retail PS5 test record / Журнал перевірки на роздрібній PS5
 
-**Status / Стан** — Ukrainian label verified in the retail PS5 Pip-Boy. Cold relaunch and disable checks pending. / Українську назву підтверджено в Pip-Boy на роздрібній PS5. Залишилися перевірки після перезапуску й вимкнення модифікації.
+**Status / Стан** — **Pass / Пройдено** · Phase 1.1 · One-item Pip-Boy probe / Тест одного предмета в Pip-Boy.
 
 **Expected / Зразок** — `Шпилька Ґґ Єє Іі Її п’ять`
 
@@ -29,8 +29,8 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | Save, load order, baseline label, weight and value / Збереження, порядок завантаження, початкові назва, вага й вартість | — |
 | Enabled, observed label including punctuation / Після ввімкнення, фактична назва з розділовими знаками | `f4.jpg` · INV → MISC · `Шпилька Ґґ Єє Іі Її п’ять (217)` · Stack count / Кількість у стосі: 217. |
 | Glyphs, clipping, weight and value / Гліфи, обрізання тексту, вага й вартість | Entire label visible, including Ґґ, Єє, Іі, Її and the apostrophe. Weight 0, Value 1. / Видно весь напис, обидва регістри літер та апостроф. Вага 0, вартість 1. |
-| Cold relaunch and reload / Після повного перезапуску й завантаження | — |
-| Disabled, baseline restored / Після вимкнення, відновлення початкової назви | — |
+| Cold relaunch and reload / Після повного перезапуску й завантаження | Tester confirmed the Ukrainian label persisted. / За підтвердженням тестувальника українська назва збереглася. |
+| Disabled, baseline restored / Після вимкнення, відновлення початкової назви | Tester confirmed the original name (`Bobby Pin`) returned. / За підтвердженням тестувальника початкова назва відновилася. |
 | Result, defects, private evidence reference / Результат, дефекти, посилання на приватні матеріали | Enabled-state evidence / Знімок із увімкненим плагіном: `f4.jpg` · SHA-256 `0a252536029fe6c685fdf1ef3c9c0156aa9605f56b9328a801b922cbbd95097b`. |
 
 Mark **Pass / Пройдено** when the official Creation installs on retail PS5, the entire expected label is legible in the Pip-Boy before and after relaunch, value and weight match baseline, and disabling the plugin restores the baseline label. Record a failure at the step where it occurs. Leave unexecuted checks pending.
