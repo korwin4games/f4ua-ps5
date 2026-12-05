@@ -1,0 +1,557 @@
+"""Reviewed pairs of display-token fingerprints, keyed by table and StringID."""
+
+# Substitutions, escapes, page breaks and structural validity are always checked independently.
+DISPLAY_CONTRACTS = {
+    (".dlstrings", 0x1352E): (
+        "278978215292ae064ff73f4e3a4ea367a12a0368613e45da2ae1cf5bbef941f2",
+        "669bb0205c60ebc69b433a7c63f0fde4bfb95290f48e1f4912e98b0ab3a4c8a7"),
+    (".dlstrings", 0x13625): (
+        "2cc5fa514d3948613955565cbef99a777aef4c7cb1dd331f45570d2c6e8b02ca",
+        "8550d6d2b252d73e968cca0a8e8354a6ed0c42ad010ae8d9957d3d0990033ce0"),
+    (".dlstrings", 0x13DCC): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x14639): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x14758): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x14A47): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1595F): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x16963): (
+        "9faf67352c1f5f79c099daa4ed07050a487261bcbd2052eeea8a8a36247ce4e9",
+        "5be729bac57b8dbad0f9ef7887f48517d734236297b5e064bef2d107f6ebd805"),
+    (".dlstrings", 0x1750D): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x17549): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x187BA): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x18CA5): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x194A6): (
+        "9faf67352c1f5f79c099daa4ed07050a487261bcbd2052eeea8a8a36247ce4e9",
+        "5be729bac57b8dbad0f9ef7887f48517d734236297b5e064bef2d107f6ebd805"),
+    (".dlstrings", 0x19A45): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1A80F): (
+        "11f434c58f468e0d66aa035fc7e4ff233f41ec089ffcaad4a9cb48874ba0de9f",
+        "2aeb8bad3dad6edddf88082d3a71cacd4a25a445965cd011cb69a0ff140d38d2"),
+    (".dlstrings", 0x1ACA3): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x1AE4A): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1AF91): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1C218): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1C3ED): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "7f6526bf762210197846c4a98f41511e07ee44ad69e58e883fa6f2d7886a5e4b"),
+    (".dlstrings", 0x1D02F): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x1D1CA): (
+        "6fba77720640b6fcbd9fc8adfa32e04a29272525c0272f5ee5cf1bde1d730820",
+        "3a103e267d2babab87e342a94398c80f195e82e1e6171859e84a333640f92c5e"),
+    (".dlstrings", 0x1D729): (
+        "2a6c4f1b9845da72ff751cf93b8eaf46d03595a87b65f8c99b2c82a2e537f082",
+        "5be729bac57b8dbad0f9ef7887f48517d734236297b5e064bef2d107f6ebd805"),
+    (".dlstrings", 0x1EB03): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1ECAD): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x1FBAB): (
+        "efc8a3ebc3ac34a65181bfe7b2d4cd77de9d9960c9cb47a3146e9f5259abdef4",
+        "16cb7e16f1af908c35027b58448c52c298cbb5d07ed79cf8ae4d464cb7847e03"),
+    (".dlstrings", 0x21024): (
+        "2a6c4f1b9845da72ff751cf93b8eaf46d03595a87b65f8c99b2c82a2e537f082",
+        "5be729bac57b8dbad0f9ef7887f48517d734236297b5e064bef2d107f6ebd805"),
+    (".dlstrings", 0x22AA8): (
+        "406efad32a3c184afa7a403891bad218bddbb2b084d1e077289cabaabbd3da55",
+        "361076a233f5d17acdfcd97b54e99dcf09cc5d22f1d871694235c9ef6492198b"),
+    (".dlstrings", 0x22D58): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x23131): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x23A7D): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x23BCC): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x23F1F): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x24BB1): (
+        "9ec7895e6779f89ef2d8a11434c149bdd8909a61169abe51e33ead320ab5eef2",
+        "05ecbef50d35e072358c3166b40ee2a3dd95608b0a46a2e6c691e90cedc9cb67"),
+    (".dlstrings", 0x25193): (
+        "7a94fde8bb3ebdce711b4b52e7337d1690fa1a9d55db9240a1ca72b6ad57c7e2",
+        "431bc62f8eb0912e0ff9612a4d9cbf87c847a217aded30e5e2fc1dfc12acbf99"),
+    (".dlstrings", 0x25533): (
+        "c66b58c0b7e6dae09cda93187618ea8cd4c7fb9053db874f85e11a5d746bbec0",
+        "88e862b78fc571e9ae62099f7ad25aa2d77cee6e33b93ca70702653405c829bd"),
+    (".dlstrings", 0x2722D): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x28CDE): (
+        "4394e1acbaaaa8171a878e55ad342535dd5ce1506be942c47503d6a773347709",
+        "7cb593b70b07222174671b23c17de16e29591f960fb2456b14f2da10fc38fa2d"),
+    (".dlstrings", 0x28E45): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x28E70): (
+        "4394e1acbaaaa8171a878e55ad342535dd5ce1506be942c47503d6a773347709",
+        "7cb593b70b07222174671b23c17de16e29591f960fb2456b14f2da10fc38fa2d"),
+    (".dlstrings", 0x2973B): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x297D9): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x298C0): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x29C5E): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x29DBB): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x2A165): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x2AE81): (
+        "6f56fefba816711b7d167dc24706c5dec4938b2002d542ec0ceef523d97b2e4f",
+        "8ec9d069eb52be49acd901f0c1f9c2d63a38f7fbdec0a2d093392cfc7e36c292"),
+    (".dlstrings", 0x2B64D): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x2B924): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x2C735): (
+        "091b95f13a3d262719ce9bf2f9ed57ec2077ac9a2deb45044b323ea09044f1ec",
+        "eb95a8cdf6a18626dfa1e31eb1f8ff719e8b733264184c35de02ad531bfeb13c"),
+    (".dlstrings", 0x2CD5B): (
+        "c66b58c0b7e6dae09cda93187618ea8cd4c7fb9053db874f85e11a5d746bbec0",
+        "88e862b78fc571e9ae62099f7ad25aa2d77cee6e33b93ca70702653405c829bd"),
+    (".dlstrings", 0x2D3EB): (
+        "377ce399e5e2a2fcd964a88912151874e599ecd481f59c7fde97bc86abb51ba7",
+        "c25166d7dcc986dcd324f1746f43d2cc2ae330b9678a409c929200e9dba8047d"),
+    (".dlstrings", 0x2E990): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x30919): (
+        "c9f9238a0c6558614bad844b22955d63c60276cf1870ade08a84a9cdae8ac48a",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x30ECF): (
+        "794500af24f4b8c713bbc4bb471382f3f33e1a1c7c573c8c5a71024556b51d4f",
+        "64ad4eb29ce61966a12c6058bca607493531fa5b7597aed71bfae981e60c5b91"),
+    (".dlstrings", 0x312FF): (
+        "c9f9238a0c6558614bad844b22955d63c60276cf1870ade08a84a9cdae8ac48a",
+        "2a6c4f1b9845da72ff751cf93b8eaf46d03595a87b65f8c99b2c82a2e537f082"),
+    (".dlstrings", 0x31719): (
+        "7b1b291d0d11ace7e9dd62ac294ff31417711e68d4de2275934e838e8f821c4c",
+        "12485c461f17e2387e92c696a3ac0fe7a520e6589ea17ebca718a56cda968c4a"),
+    (".dlstrings", 0x31B6D): (
+        "a88dd7e5bff3da814f756601efb08c6eee35201127e5da29eef886eabe1a1772",
+        "608948c8d6847e82b4525f51b1348ec53c920bfc68f88a01d6e6bca40dbef19f"),
+    (".dlstrings", 0x31F9A): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x322D9): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "6f56fefba816711b7d167dc24706c5dec4938b2002d542ec0ceef523d97b2e4f"),
+    (".dlstrings", 0x32E5E): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".dlstrings", 0x34117): (
+        "c66b58c0b7e6dae09cda93187618ea8cd4c7fb9053db874f85e11a5d746bbec0",
+        "88e862b78fc571e9ae62099f7ad25aa2d77cee6e33b93ca70702653405c829bd"),
+    (".dlstrings", 0x34289): (
+        "c66b58c0b7e6dae09cda93187618ea8cd4c7fb9053db874f85e11a5d746bbec0",
+        "88e862b78fc571e9ae62099f7ad25aa2d77cee6e33b93ca70702653405c829bd"),
+    (".dlstrings", 0x3477D): (
+        "547680e81a0238bf6b4d918697a180288544f37c41741c22d1eaeea9b614c8ef",
+        "170c4121b52bf26d12348b9b1421e3aa9041e8a07bbd8729ef8a2298feb5f8da"),
+    (".dlstrings", 0x34ECE): (
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "0f208901f59a13fa956483bf398333d657116169fa16ebbe74b75d3e569c9b80"),
+    (".dlstrings", 0x35AFF): (
+        "b4173d0bdd6a752d44864ae35479fa7f9438b813b534efc69f629d9db82b1e62",
+        "706ca24f0bdc4fc7951b852ad172bce79d7c7b6531b4a7fc120e2ff56f67e96d"),
+    (".ilstrings", 0x16DE7): (
+        "62929fbc8f7f41cbb38a503ba16e1472c30d8cd3d654ac4365c58a47dffd2262",
+        "37ec1bfebc78b89a8851fbee36f5565c970a5148e27662a50146356d90c0d35b"),
+    (".ilstrings", 0x174A0): (
+        "ee027c37a4f1cda85e66f20b66b87ef54103e3909e8dc8f123e22bb09143eef7",
+        "f7b21735f9741a7e20de7eec785a6d58cf1c09c2584d2a9da0bb01c7b72ef7a1"),
+    (".ilstrings", 0x174A3): (
+        "d7e0ef057e0f84b893ec6301acd6fb69eb909e6ea0dd7daf47edb973f802aeec",
+        "97b016e1583033a7b7468d06d2198d9b608a04563d6dbade286b9a5eb220fc9f"),
+    (".ilstrings", 0x18CA7): (
+        "0db4cdce7d9dfed399db4551fc59dd5da98e242b35d7a0bc9f21e1b791f4cc94",
+        "a6cfdd6de4232a46858441cbe1a4ca234039885705b8c34117a3a54f8767bc66"),
+    (".ilstrings", 0x194A4): (
+        "0db4cdce7d9dfed399db4551fc59dd5da98e242b35d7a0bc9f21e1b791f4cc94",
+        "a6cfdd6de4232a46858441cbe1a4ca234039885705b8c34117a3a54f8767bc66"),
+    (".ilstrings", 0x1BA3A): (
+        "ce450d14f0802179e6b3748ff0df867a64194cc92e3caeaf9a693c9e1d2de994",
+        "e491ef0e8bf7806fc979884f40423882ad3d299095ff375f7cd9ecea9d6b22ea"),
+    (".ilstrings", 0x1CED9): (
+        "21f013c5e8bd3f683e0577b823cccbe8a9fb4c42c0d91be9328803a506b64ae0",
+        "71d35cd4d93aeb715c3d4fdbac2280ba9dd2bed14bf917c9556ee1fb8934c529"),
+    (".ilstrings", 0x1D519): (
+        "30f4144fb5fcceeb262c791869404140da495199ea8ff708bfb8eb0cbfe8cf26",
+        "ad230249644402ad34300e7cb9111df41adb5d99317f8033d6d101c1c8a1b70e"),
+    (".ilstrings", 0x21A84): (
+        "cf84373deef5248ab7c1417f7fd3d4f1f65d46876d5e8440d52db3b32ac3c491",
+        "62aebc5b0db973371d0ad72494a22aa36ad566ad9446f94fa53c38fe71ccefd0"),
+    (".ilstrings", 0x21F4F): (
+        "ce450d14f0802179e6b3748ff0df867a64194cc92e3caeaf9a693c9e1d2de994",
+        "e491ef0e8bf7806fc979884f40423882ad3d299095ff375f7cd9ecea9d6b22ea"),
+    (".ilstrings", 0x272E8): (
+        "5a1420c7f265ea39b782b02e8e42100fde0439547ddae036a1f761d14a270465",
+        "01b8de023f4bfab7a93ae8ef0e1cb5d61c0f281793c365a24a49bea457a53b88"),
+    (".ilstrings", 0x28019): (
+        "f092b0bcb69e0be2987ef75134eae886f51058417e75a6d296f7c820d7d4adf1",
+        "75d571c95a587f9adf24cc50306c33daf69a9832363b52575c328b1d7a93a9bb"),
+    (".ilstrings", 0x29B31): (
+        "5daa8d17f3f4d98d7f191cc283fd3bb1ed0ad418d0045324f33401203129c633",
+        "d568efc4b56077e434f67b4bc877100a72b24210cea2994b3f2a078b3817e249"),
+    (".ilstrings", 0x2B3A1): (
+        "e371b68f601f74fb903b57a5066ac8ddbc416bdcde4dd77cc1052a88be6fe755",
+        "6bf6fd90f8d9f010b7ffc797412473fc4f24a0f777fee254e04e400f0002ba58"),
+    (".ilstrings", 0x2FFA2): (
+        "44721463769773444c9f2ae61c555b3e6817cdaf3e97bb2668b1ee1c03f41cf2",
+        "84fe5e9ca8059f633645d9a5da739fb41dea0a85e024e90663cfad001de49dd3"),
+    (".strings", 0x12942): (
+        "8afcd9f67cfa9ef6e98f1bb12c23ba70d1d9041b3a6fc085acde20461c67b94e",
+        "1f2feb85c2334e6aa078d2cf72ff80bb3b01154707a38858c0e3c619a3ab2735"),
+    (".strings", 0x12D9E): (
+        "059fbb91730bee3d6d55aac7cb37e31803ef0b99033139e3595f3acb5d51d14d",
+        "d284d2a0390ef49c3c865c269fbe44cf916bc960b0143e4007c586b36dd25443"),
+    (".strings", 0x14FE8): (
+        "7b5c801454013243c27f401945282be5fc324b7cc03fc835a9d861bb65a6fa5b",
+        "6239e85696ef84e99535ffb5e97617305dd2ac2082d444cfaab9d99c7d34e23c"),
+    (".strings", 0x152C9): (
+        "a8408283d7023afd07288807f625010b070d48549a60ffedaaebb0e4a8890efa",
+        "8e2ed3ef24c7b322f367c409e4f2d7dae63cc105df81826405c5b9c2f147a959"),
+    (".strings", 0x1618A): (
+        "b65b3de593a11e2c674e9b8d52c8aafe319fe82b516d67bb9edbdecd267317f1",
+        "6dee182f0f627e28a8e23f5ae9457c10a4fe5471497bfe1c20a518e5a99685cb"),
+    (".strings", 0x17816): (
+        "f46ad9338e8f41d42f5fc4581b0a5a46985f4d6632b13421d5d1aaff853afe97",
+        "26faca19889d9304190ffd720083345cf41058b0c9a6b4be300eb047820b34ed"),
+    (".strings", 0x182B7): (
+        "f6c3bbd26355f75698fe33e288435d1a83bcd8546419e4118ccd42628e54a82e",
+        "49fa9951706b00807db01ccd2038f2d6fe728c1addbdfe10102baca20b2efae0"),
+    (".strings", 0x190E0): (
+        "dd2a74b0ecc8dee3d22b33aa2a28c956d4fd7e709d026645d5bedf4ad259d835",
+        "aceaadd0bea24fa43b020db587a4e47b817e1f0a9b0005baed612693ef423eb1"),
+    (".strings", 0x1B92E): (
+        "e20603ae137e0710a1a50d75e222a632d91fd6faa8510d0cf3d771b339e1c5e4",
+        "aa25962cc741c0448ac91df25747b8ef6147d24356911cc4f5bd68b15fd1fdb2"),
+    (".strings", 0x1CBA1): (
+        "ac21b8c2369ca0e3d5380bb950c0bbf6a8f7890fc8450c049af27fe8877cc23e",
+        "5fba8175e732672e6048b6e7f0e97bc82fc564ee53d4cef2ce756d373d663f83"),
+    (".strings", 0x1EF27): (
+        "2f038ac127b99e83fb4903b43ae0052e24b4e15a9b153ac3761242fbfa6e6bc7",
+        "a548421b6f6859c02284a9e93ecc1fa91c988fbbc8c4af42c1778959db75e14d"),
+    (".strings", 0x1FDB0): (
+        "f46ad9338e8f41d42f5fc4581b0a5a46985f4d6632b13421d5d1aaff853afe97",
+        "26faca19889d9304190ffd720083345cf41058b0c9a6b4be300eb047820b34ed"),
+    (".strings", 0x236CE): (
+        "f46ad9338e8f41d42f5fc4581b0a5a46985f4d6632b13421d5d1aaff853afe97",
+        "26faca19889d9304190ffd720083345cf41058b0c9a6b4be300eb047820b34ed"),
+    (".strings", 0x24FCF): (
+        "c74ca998cf51e24b2bd5c959b50d2b900be3db552f8afbb6aeeb5da5aa55aaa1",
+        "f38aaac30ea1509672f94c4e49558a1f0af0a4b1ec2074302ab775bac87f4c4d"),
+    (".strings", 0x253DC): (
+        "f46ad9338e8f41d42f5fc4581b0a5a46985f4d6632b13421d5d1aaff853afe97",
+        "26faca19889d9304190ffd720083345cf41058b0c9a6b4be300eb047820b34ed"),
+    (".strings", 0x2634A): (
+        "f46ad9338e8f41d42f5fc4581b0a5a46985f4d6632b13421d5d1aaff853afe97",
+        "26faca19889d9304190ffd720083345cf41058b0c9a6b4be300eb047820b34ed"),
+    (".strings", 0x28AC5): (
+        "462a4561953aa551650357ffdc2fdb653b3d9f463d4cbd3ae9cb4cc8c6926443",
+        "41cdfe9934ddda0d235f8e677dd75cfc15625785851d6023947db80e37c83ce3"),
+    (".strings", 0x28FC5): (
+        "b79127fee5394a7eaa2450b76d90ded1c492056341d263a495375908937a50f5",
+        "69dd21aa23beceb350bf9fdb1e84d1d2965d1c94c146d2983a719ec2d740092d"),
+    (".strings", 0x28FD9): (
+        "c33ef707013a4216c52d3140017a0e4aee1314642951fec196c2006fd828066b",
+        "d25ebcca47b9a06aecd784b87b61fcc33f4b76ead7193dddc0fd0690a7d9551e"),
+    (".strings", 0x29088): (
+        "f57f237f6add7423024d80a340aefece14ded7b43032c86a54c52219b4a25d40",
+        "d4a611333854814dc56aec4b920120d00006d1aefdf96706a85d804b3180fc47"),
+    (".strings", 0x290B0): (
+        "c33ef707013a4216c52d3140017a0e4aee1314642951fec196c2006fd828066b",
+        "d25ebcca47b9a06aecd784b87b61fcc33f4b76ead7193dddc0fd0690a7d9551e"),
+    (".strings", 0x292D6): (
+        "a08af1334f5459cf822ae3a34176ee61021e5e34c12a654727305b2ba5f816f5",
+        "cec17a71159b9bd410f68f2b2bd47b37f253138c5b0e133044c31b3bb6a16d92"),
+    (".strings", 0x29307): (
+        "0505cfca6ce3d0df9e65f30f3297233e524fdbdd0c71f51a70be1c2c76013329",
+        "17ae3d112997079579f431ce541fd0a1303d85175bc66050fa7a63a7b5b68575"),
+    (".strings", 0x29330): (
+        "4dad1b54d3e16b3bab898a73099c9ed1c0106591f0818edb9a7c2c66dba4e54e",
+        "ca4194452fab14d24234a684bb83a6392a3df9d40420d0a3cf6e1757846f8f9b"),
+    (".strings", 0x29380): (
+        "359ce7a672911e8e8857e4cd16510375c6b2dccea1bd605cd921efdea9a57248",
+        "9fb3389df6107ae132caa99f8dfcbf49da2215c55da48820ba318770175488b1"),
+    (".strings", 0x29414): (
+        "a08af1334f5459cf822ae3a34176ee61021e5e34c12a654727305b2ba5f816f5",
+        "cec17a71159b9bd410f68f2b2bd47b37f253138c5b0e133044c31b3bb6a16d92"),
+    (".strings", 0x29447): (
+        "001147e3b492c205fd265604b6a2f702e45074eff01f24d6c96fd6c7ac4eeac7",
+        "e6470c371b76c3101716de67235cac11a07cfe14018d5f3c7eb3b0350854199d"),
+    (".strings", 0x29469): (
+        "41e8d414760fc0b0da7fb55eaad32255f2f4de10be1f666053a55895760ba342",
+        "9dbecc389c6104fab0267bb19c0ca358ba6f17d4c597eeeaab836e158adf525c"),
+    (".strings", 0x2946C): (
+        "001147e3b492c205fd265604b6a2f702e45074eff01f24d6c96fd6c7ac4eeac7",
+        "e6470c371b76c3101716de67235cac11a07cfe14018d5f3c7eb3b0350854199d"),
+    (".strings", 0x2953C): (
+        "0dd9780ddeb33463915c05bfeec063dc3c57de326db11d97ce5b78255c165029",
+        "29d957ef0407cdbfac3d5879945f5dfbdbc567d4a460806e3118f3068a1f8a91"),
+    (".strings", 0x2954E): (
+        "e06cf323afb238bf5ba029eca3ee1786c46adb495c2a104f8adc8d41dd4f4791",
+        "30fd4a058f6e934b382a44ff29510d70a1b85159770b0e79d452a4f4c4e8e362"),
+    (".strings", 0x29551): (
+        "a546bc6dcecdff29737ac9d614e8a531bf1d2f6b9eff6652d03e29afc18faba7",
+        "3b9865711e4c2fb5ff2636f07f0398822906de9a4c2be962f3898f70723af45c"),
+    (".strings", 0x29571): (
+        "f36ba2e801460a38a1eb37af3097cca7c9c5fadf18dbaf631bded19e80fd56fd",
+        "1ad7964393ebf6a4cbb0bd2d28e9af16a543dd3da720bac5d96668c11793edc6"),
+    (".strings", 0x29740): (
+        "f36ba2e801460a38a1eb37af3097cca7c9c5fadf18dbaf631bded19e80fd56fd",
+        "1ad7964393ebf6a4cbb0bd2d28e9af16a543dd3da720bac5d96668c11793edc6"),
+    (".strings", 0x297AC): (
+        "7ba5982dba6f1f0d4423c2e93d5bc5d94e0699843fdbe5263c0dc08fa83e7a3a",
+        "0ff3447064d3c569fd952e11d3d1fac8e4a05e4f141e96fa59d92f84bea388ed"),
+    (".strings", 0x297F7): (
+        "edecdce24b056342b495c8c631d538a6faf4ccf299e51ecf862e4c4ce66defe4",
+        "905c0964a042873c1d165f9700194d9745325294ceacb620a2c9860b53feada3"),
+    (".strings", 0x29932): (
+        "7d99891cc3bc023390df8f7bc410355741cd5fd117240fd89536a9cd2583b0cc",
+        "2a298d5d82587c155640a98cd0043eca2e0c323366bf8598c21ab1c2c79c4e67"),
+    (".strings", 0x29934): (
+        "aeb663768fa7fab84892f71b9f745d7d6eeb44689694fbf64020f78d9b6dab7e",
+        "2f0631004ae90a8580d69750dbd9f5ffff8af33e0d47e1bd8f0f0d23f79b35ab"),
+    (".strings", 0x29938): (
+        "016b88637f498f6770b407c821795b5c74a4750dc12c86180c315e22486ef1d8",
+        "db533049ed9d4ac923c4f25bb8e3524d47f8e5e97828be225e115045658d7066"),
+    (".strings", 0x29984): (
+        "a9398248692bf15cdd0d2581abed196f35a678d89ff136e4ad603c146b2180b5",
+        "a4be01166ac3c8c9cc7bfcc7d46803ec9b3fe87927a420ce2251921da15d2298"),
+    (".strings", 0x29B80): (
+        "edecdce24b056342b495c8c631d538a6faf4ccf299e51ecf862e4c4ce66defe4",
+        "905c0964a042873c1d165f9700194d9745325294ceacb620a2c9860b53feada3"),
+    (".strings", 0x29C0D): (
+        "2c02ada4705577090121e61dc330f30096a709b4d565ac599102286760417360",
+        "535296aa7c5002ecc8fef08e46f7fa55229ddb891a2d453735aa6ae2da2a2f2f"),
+    (".strings", 0x29C26): (
+        "a9398248692bf15cdd0d2581abed196f35a678d89ff136e4ad603c146b2180b5",
+        "a4be01166ac3c8c9cc7bfcc7d46803ec9b3fe87927a420ce2251921da15d2298"),
+    (".strings", 0x29E1A): (
+        "29824821771c8f39cb710e1a34a116b416a369dd2b6531b3e557b671bda4a9b9",
+        "8d4f09e84205a491efb3d830105e67891e0f250fb4367fb8a2f085483f17214e"),
+    (".strings", 0x2A686): (
+        "7db213f31fa2b8d3daa8b669e0e675c06703ddbb1fb6cb7ac4c883fef5da89ff",
+        "4190a9cbeb1f5a0bd9b88d75a2afd49373083f30b6aec971d21eac5fbdbeee86"),
+    (".strings", 0x2A9BC): (
+        "4e6dc1dfd8b2102f72e406afe7602bb268848d74a95b867f953ae29c013f7ea9",
+        "6d95f21824d2264ade1097bb82d1eeb7ec2867e1eb905bbad795a603ce0cdfc0"),
+    (".strings", 0x2AB63): (
+        "8d61c0d82f9132794867b6aff5cf593d38876f5b73e24d14e85a0e8d7618ba9a",
+        "8d20f317ae8a7e1226549963ad07fdf16640374909e1b08757ae00dde29a31db"),
+    (".strings", 0x2C082): (
+        "8d74c84f5fa7090f583d00a7301ff6b15582ba65101410e371ae2b082ffba8cb",
+        "70a39c57ea73505b774d4b121c2aeb271d9706aa8f44a308eeec0bc9d5fe56e6"),
+    (".strings", 0x2C0CA): (
+        "172685e5ece87fde3f2056e2178ac469d7adc295d51e42ddb2600d74dd07f555",
+        "d3095b84f37ec040815334d92cc393cba1e499aabe12667f88b8b829101f5c92"),
+    (".strings", 0x2C0E5): (
+        "f3ce225eabaa231738745664f99e844f34a880ea49ed43730ca8a6f5ddbb6ea0",
+        "e7170c1a1b7c116e267c9d971fa5e2d4d19cbb8fe9b7d2f7dfd2cc0f070018ed"),
+    (".strings", 0x2C120): (
+        "010d87da9f643f87ed5231ceb2522b1d36bda47e32c705015190e89b5c068253",
+        "e93221021e07c019f1fe7a2f5ad4330996386d5adc140b33c57b7874fe26d371"),
+    (".strings", 0x2C121): (
+        "99c2864295082edce5f69c80f78e9d1c231124139023389baee414788148a50f",
+        "b983057c87c58e22c3bf78c351fa375abf6e1b95c2aa26e6d1fb941d3eb27175"),
+    (".strings", 0x2C12B): (
+        "d7ee4ac7d415259e75a8a93e891dfbbb5af0e055b33285018fdfab5bd3742cca",
+        "d3095b84f37ec040815334d92cc393cba1e499aabe12667f88b8b829101f5c92"),
+    (".strings", 0x2C141): (
+        "c26ac274256fe9ae94c5c2b9c8c8b2c51d2588085029799b793dd55ec5322952",
+        "eb48cfd5a044841512b048f8a850c1318f7c0564bffc5af603108c5133662c32"),
+    (".strings", 0x2C15F): (
+        "1a042f9bdb946caa7608f73719db7c0b58963544883415cea6be1029a7ba9d80",
+        "aecde51a122a5d6574fc60054555cd50fb2f1c9fef85e8c0efcfe020c4eaf761"),
+    (".strings", 0x2C179): (
+        "2d7156fd52366f3310c199daa3970d259d9fd428a4d0412808239da56076903f",
+        "d3095b84f37ec040815334d92cc393cba1e499aabe12667f88b8b829101f5c92"),
+    (".strings", 0x2C197): (
+        "e1481a799977162864c686eed4fce51a71f3e4f1978ade76d737137592f67cc1",
+        "47a0a856818ee971cf5af5f58874b7ea41142362b9a095846d7677de3ed7d60c"),
+    (".strings", 0x2D962): (
+        "f00a48d10ed08a909706e9b8cd549a8d7602f3821493ec28c9b9be2791cb244d",
+        "67c858a7548ceba31d6dc0b52c8cce95ca85f8549e3895a956bfd1d31c4faa79"),
+    (".strings", 0x2F654): (
+        "021203dd6091752c85e2efd9b1a47ccf87e7d23f64d6b9e99480d0a0d8a4f058",
+        "a96e2bd69dfb4cf0512e3a4c5f50491090409f9483a84f3d507f184030d49fdb"),
+    (".strings", 0x2F6E2): (
+        "9e4e0273f2403c09ebd550bc7e2a75065f1f69468beeda8e4d50ef3f4381185a",
+        "9d42bddeac044da1cf5f5c3cdb39ff181aed1030346cb73d25ae4cd7a06e882c"),
+    (".strings", 0x2F708): (
+        "5cf3d7b478f5e4bbea7589944fe19b9f4390929c8b2517c3d4c49436f3d03c40",
+        "0d7be43c79a40c5e5b61327c909e97fe81602491fdf746bdcc19e7583947e18a"),
+    (".strings", 0x2F8CA): (
+        "42d8bf0ee0322b8778b490ba09901b6c0a91bbfb9b02f0c72cb1f9fd7bf6ad04",
+        "0ec9a388d19f16532dae5ea1bf57f7b2ef8740fd983bdb6f08e3110e361a2295"),
+    (".strings", 0x2FB62): (
+        "9984c85eb3c5eefab83b7c19b072650e4a53e281529d654a04556c5a3ade1aa2",
+        "fe5e7e787ef3cadb8d041469023575cda2893a97c9a6e9a28b2f17a8449dcc02"),
+    (".strings", 0x2FCF9): (
+        "2c7ec3bb7b9cb89418d88312362909caef5527147813b7a6f991f7d5ac19d5d4",
+        "30c643ad3c0fd8fd6b838f5f942a725da20107079e1d8591561a452eb743be51"),
+    (".strings", 0x3007A): (
+        "c766f256af19f73e56772ff183bdaa3f1de937dc832ded0d03a8c3c94b3fe760",
+        "12fbfbeafc09c13b7295df7a1d998a1ec096dc69330ec6839053f54b2ec3d256"),
+    (".strings", 0x301B1): (
+        "098dc862c4e666214075d31924d78e2a2bc3faaee813ed0a3143377b2907aaf7",
+        "6c91d2ca1c9bad5c96f849a3a2f322cfca366beca1f0ce7835f7a6987fdf50b1"),
+    (".strings", 0x30292): (
+        "90776c9e5678e1653a27e84f1aaf0b07174bae77f89bb1fc9d854ae3728c134b",
+        "85ada027d5ad4208e6472ddf7b2079e8c8f42a44da92e66966dc5a072ec2df03"),
+    (".strings", 0x304EE): (
+        "86448f110fea2d90d372f17bd3eb64dbac951dd7241e8f24cbcce46f5708a805",
+        "0044e9637408b6d53aec8e0a9fc81bfdcca25ee9fe455636b9a47810f5d9951e"),
+    (".strings", 0x3066D): (
+        "5cf3d7b478f5e4bbea7589944fe19b9f4390929c8b2517c3d4c49436f3d03c40",
+        "0d7be43c79a40c5e5b61327c909e97fe81602491fdf746bdcc19e7583947e18a"),
+    (".strings", 0x30734): (
+        "2c7ec3bb7b9cb89418d88312362909caef5527147813b7a6f991f7d5ac19d5d4",
+        "30c643ad3c0fd8fd6b838f5f942a725da20107079e1d8591561a452eb743be51"),
+    (".strings", 0x3135F): (
+        "6e07ceadc5de1aec196ddd583939d84ec7f73744bb5fc6727119cb57e4a75c17",
+        "1a0ae235a817c884929a55abe53a2ab00dbdba4998b8bdba65c950953fffee8e"),
+    (".strings", 0x319B6): (
+        "87abfb0e4e17d50f1748156e6be5857b88195f805dd805b131bfce017a3e3025",
+        "dd587bf45c9ded0391fd32f08f0fca003ae5fd88cc48393c32dad730c618a873"),
+    (".strings", 0x31A24): (
+        "46b48c26e0f4253ac83e56ceef2451a082605137d4636cbcfaace4075d2c32e0",
+        "52e9c1a96710ec0766368ffccf4445d21f2bda9923a2a6a505ab5653bf269fe9"),
+    (".strings", 0x3244D): (
+        "6a921cb75eea80cb3de3ca4a378a019927e1147da161ab129ab93805c2ab8d0f",
+        "50ba02ee1f3e89689fd5af3aee2ffed0f15a9e38f512c0259afe93276009923b"),
+    (".strings", 0x324BB): (
+        "a122b94aebb2d92d32452d27e1c1e50bba5cd849e3d7908b0ff6f27b5fd3af27",
+        "2722402ff11c949c95871674b1042351572444da13b0454a7232c1e19ee39026"),
+    (".strings", 0x3255B): (
+        "62b68369e51bde7dd0f5b81c5941911885b4c4907258a07472b2270afdafa0eb",
+        "ebcbac27c0998a29bb32a04576567ce0dbd033564f4bacc9340e4b6aeb2aa413"),
+    (".strings", 0x32663): (
+        "be93335bad970008efce5f004ed769f59a7f05b019734637120a5196131d3fc4",
+        "41f7283faf01ccb4f0416697efbfdb47cd6f15f69aae26b3392ca265a4ddd48e"),
+    (".strings", 0x3267A): (
+        "a989c49f4dd2b4cea152fc98308e7bb7de9c5ff76d6edc62933c6f316d679b22",
+        "b964d65498945668b2c341c1dc004b25c07cb9eb506e8ac339033a33e46de285"),
+    (".strings", 0x326B9): (
+        "4bb2009670dd58367fc22dc8e3f8fedf051f8d0f4a9d61a5049d448e138188de",
+        "5f27688a7d2d3dc81932d092de25448003272b02718caba8d1130be1f5548dfb"),
+    (".strings", 0x326E8): (
+        "c4d14ecf595db9472c1789aeb731eebbbc73ebb9ff9bb5628c18be39ce162800",
+        "13df847827a75455a682cff84bd84200ba8e16701f72de2f603a4b4984bf174b"),
+    (".strings", 0x32721): (
+        "bc25f19992782ab2886546a3a61293057124da23f878942463d40ee70b7b9efb",
+        "ebf6a603a7f3e3ccd84b7bbecfc420c5b5e0ce8ec49bb52424e1767e506961a5"),
+    (".strings", 0x32783): (
+        "b7fc68d208961e1bde471f1c80c38b03157ae18d3248bd8339d3b649a470f0ec",
+        "4701798127463f5191b0cbfbcf1d0da8e3035960348e2024acab3fd7078c3ec9"),
+    (".strings", 0x327E1): (
+        "172685e5ece87fde3f2056e2178ac469d7adc295d51e42ddb2600d74dd07f555",
+        "d3095b84f37ec040815334d92cc393cba1e499aabe12667f88b8b829101f5c92"),
+    (".strings", 0x328C1): (
+        "655d91374a1a87a376144599e2b7b380b59295ba53c60cb8c4920f1ce4281ef7",
+        "4d1f8e07a48c843498a67004483369bc13f6afe721896054ef4fc89de5a05e31"),
+    (".strings", 0x32979): (
+        "6012ed14ddef2da79df3b069b948586f96dd84830d3737dad1e5008dd2c742d9",
+        "1cd2cbf373aa60fb173fbd17d773d9bf531d10196ec1e69faee468c577f49e52"),
+    (".strings", 0x32A11): (
+        "462a4561953aa551650357ffdc2fdb653b3d9f463d4cbd3ae9cb4cc8c6926443",
+        "41cdfe9934ddda0d235f8e677dd75cfc15625785851d6023947db80e37c83ce3"),
+    (".strings", 0x32AAB): (
+        "0dee53be420650ec77eef2dbedd0cc85c22d72e15ff90ab558c343a52f5a3284",
+        "8385364ac43aabc024e6e7a5fa50292e419cdf570d7d21fee7a8702ead33250e"),
+    (".strings", 0x32B23): (
+        "703eb3dce5e63d162bc667ef881bf8c56899495c63be634367525f8b386a89db",
+        "8a0e064abe46e623c83b847ffd9965b201ab0e7a2c00ea9738de4c51b4de2d25"),
+    (".strings", 0x32BE8): (
+        "9864e788bfc8354acf21d87bdd005b1825f0a2458df4ed108409f62e820574f0",
+        "d1b7c05cdba368b3c80ddab36c074db6ccfffaa55a22440ec49aa80ddd1b25ed"),
+    (".strings", 0x32C81): (
+        "4bb2009670dd58367fc22dc8e3f8fedf051f8d0f4a9d61a5049d448e138188de",
+        "5f27688a7d2d3dc81932d092de25448003272b02718caba8d1130be1f5548dfb"),
+    (".strings", 0x32D82): (
+        "3201b8dade82784e5877359bffd34a515cb233e13ed74cead39ab5a409438abc",
+        "865c5250a8dd9605a6d3f6d07207c0096aa63a71e69df3d5a70b239810c82b52"),
+    (".strings", 0x32E62): (
+        "86448f110fea2d90d372f17bd3eb64dbac951dd7241e8f24cbcce46f5708a805",
+        "0044e9637408b6d53aec8e0a9fc81bfdcca25ee9fe455636b9a47810f5d9951e"),
+    (".strings", 0x32E94): (
+        "34d07aa308fe932917258db345554527f5b6ec95631db485f4ba103ef1f4bd2b",
+        "9855a04b735a2eafd492bd384bf8317d202f3907db2c768ec1dd7ee3242ed407"),
+    (".strings", 0x32EB7): (
+        "4bb2009670dd58367fc22dc8e3f8fedf051f8d0f4a9d61a5049d448e138188de",
+        "a60b6d62863a76a791a2f8dae1bccdeefede4021095a0b375c90068d69034bc4"),
+    (".strings", 0x32F46): (
+        "ce7ef9e61efc241c7ef548c2c50591d1f80f22c00cbf6e6bff97cc9dc3999679",
+        "420a9e19d0f798978e5c8fb541005130c23c8e8e9fa7bf4179c63e7e73bcceea"),
+    (".strings", 0x32FD9): (
+        "72c18ad025442e228095098f98ae3520f73ee83460dcad849665563bb274cf8d",
+        "66332f5d28ee3a05cf67b473219b3c96d2f6785fd09839b329a6882f559023ad"),
+    (".strings", 0x3301C): (
+        "82b014e6232352e53452e21fd74cc6b1ce25627360477e5cc83c0a2890361ec7",
+        "82332a644eec8ebcd85ca16e7ba2f905eca28d362c010b92154574b96169a792"),
+    (".strings", 0x3303F): (
+        "703eb3dce5e63d162bc667ef881bf8c56899495c63be634367525f8b386a89db",
+        "8a0e064abe46e623c83b847ffd9965b201ab0e7a2c00ea9738de4c51b4de2d25"),
+    (".strings", 0x33097): (
+        "4bb2009670dd58367fc22dc8e3f8fedf051f8d0f4a9d61a5049d448e138188de",
+        "a60b6d62863a76a791a2f8dae1bccdeefede4021095a0b375c90068d69034bc4"),
+    (".strings", 0x3383C): (
+        "c766f256af19f73e56772ff183bdaa3f1de937dc832ded0d03a8c3c94b3fe760",
+        "12fbfbeafc09c13b7295df7a1d998a1ec096dc69330ec6839053f54b2ec3d256"),
+    (".strings", 0x350CC): (
+        "717d838bc7e0445154b498e30d11e1ee77104183b6ddd42e8ae7302405d1877b",
+        "44d4b220f0ae71f0dab9e1ae489b13162b4f6e5d0f3a5a194ed3446e77050cf1"),
+    (".strings", 0x350DA): (
+        "66f057af619ce8ffba1bc12a810907570d54efcb1d32b19abec2797189591f40",
+        "824b59ce23fd21b4f14fc2fe0f38a84a33f37db3d155b2c4239386d3bc4d0b26"),
+    (".strings", 0x35419): (
+        "dff864617347a4cc95f548b407b01460fdf73ef6786ffd5d35bff2cfc40378d1",
+        "504888e4a7465ee114b17e347e1433ab2137d2a887259b471a030f3ba39d2f0b"),
+}

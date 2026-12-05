@@ -61,10 +61,22 @@ def ui_lines(blob):
     return lines, values
 
 
-def merge_ui(source, translated):
+def merge_ui(source, translated, additional=None):
     lines, original = ui_lines(source)
     _, targets = ui_lines(translated)
     shared = original.keys() & targets.keys()
+    if additional:
+        if additional.keys() - (original.keys() - targets.keys()):
+            raise ValueError("supplemental caption does not identify an English-only dictionary key")
+        targets = targets.copy()
+        for key, text in additional.items():
+            value = original[key]
+            if text != text.strip() or any(c in text for c in "\0\ufffd\r\n\t"):
+                raise ValueError(f"invalid supplemental caption for {key!r}")
+            prefix = value[:len(value) - len(value.lstrip())]
+            suffix = value[len(value.rstrip()):]
+            targets[key] = prefix + text + suffix
+        shared = original.keys() & targets.keys()
     for key in shared:
         a, b = original[key], targets[key]
         if (a.strip() and not b.strip()) or PRINTF.findall(a.encode()) != PRINTF.findall(b.encode()):
@@ -88,7 +100,7 @@ def extract(stream, item):
     return data
 
 
-def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_stats=None):
+def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_stats=None, additional_ui=None):
     names = {("strings/fallout4_en" + kind).encode(): encode_table(kind, values)
              for kind, values in merged.items()}
     names[UI] = None
@@ -120,25 +132,31 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_
             stats["embedded_menu_labels"] = sum(map(len, base_menus.LABELS.values())) + len(base_menus.FORM)
             if phase51_stats is not None:
                 stats["label_sources"] = phase51_ui.provenance(english, values, phase51_stats)
-        # Reuse exact Bethesda path hashes, four-byte extension, flags and sentinel.
-        # GNRL v1 stores offsets and sizes in the same 36-byte directory as GNRL v8.
-        out_dir, body, name_table = bytearray(), bytearray(), bytearray()
-        base = 24 + ENTRY.size * len(names)
-        for index, (name, *_) in stock_entries:
-            stream.seek(24 + index * ENTRY.size)
-            name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
-            data = names[name]
-            # CK seeks backwards within localized tables when resolving StringIDs.
-            # Store the companion resources without BA2-level compression.
-            out_dir.extend(ENTRY.pack(name_hash, ext, folder_hash, flags, base + len(body),
-                                      0, len(data), sentinel))
-            body.extend(data)
-            disk_name = name.replace(b"/", b"\\")
-            name_table.extend(struct.pack("<H", len(disk_name)) + disk_name)
+        if additional_ui:
+            # The reviewed dictionary additions are independent of the embedded Phase 5.1 movies.
+            additions = additional_ui(ui_lines(ui)[1])
+            names[UI], _ = merge_ui(ui, translated_ui, additions)
+            stats["supplemental_keys"] = sorted(additions)
+        return pack(stream, stock_entries, names), stats
+
+
+def pack(stream, stock_entries, names):
+    # Reuse Bethesda path hashes, extension, flags, sentinel and directory order.
+    out_dir, body, name_table = bytearray(), bytearray(), bytearray()
+    base = 24 + ENTRY.size * len(names)
+    for index, (name, *_) in stock_entries:
+        stream.seek(24 + index * ENTRY.size)
+        name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
+        data = names[name]
+        # CK seeks backwards in string tables. Store every member uncompressed.
+        out_dir.extend(ENTRY.pack(name_hash, ext, folder_hash, flags, base + len(body), 0, len(data), sentinel))
+        body.extend(data)
+        disk_name = name.replace(b"/", b"\\")
+        name_table.extend(struct.pack("<H", len(disk_name)) + disk_name)
     header = struct.pack("<4sI4sIQ", b"BTDX", 1, b"GNRL", len(names), base + len(body))
     archive = header + out_dir + body + name_table
     f = io.BytesIO(archive)
     items = list(ba2_directory(f))
     if {r[0]: extract(f, r) for r in items} != names:
         raise ValueError("BA2 resource mismatch")
-    return archive, stats
+    return archive

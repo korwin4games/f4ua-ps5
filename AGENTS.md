@@ -6,6 +6,8 @@ Keep only original source, original test text, documentation and metadata in Git
 
 After each completed change, verify it, commit your own edits and push the working branch to `origin`. Leave unrelated local edits for their author.
 
+Keep the main project folder’s `install.cmd` pointed at the worktree containing the current retail fixes. Verify that entry point after each fix.
+
 Use stock game assets and official Bethesda Creations for console delivery. Tools on the authoring machine may use Python's standard library and the Creation Kit. The console must run independently of those tools, F4SE, scripts supplied by PC mods and modified system software.
 
 Resolve translations against the exact owning master, table kind, string ID, record and field. Preserve master order, record identity, references and other field values. Stop a conversion on an ambiguous match. The initial probe contains only the BobbyPin override from Fallout4.esm and original diagnostic text.

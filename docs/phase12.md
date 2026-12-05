@@ -2,7 +2,7 @@
 
 [Українська версія](phase12.uk.md)
 
-**Host build verified on 5 December 2026. Retail PS5 test pending.** The candidate is `build/F4UAExtended.esp`, 18,695 bytes, SHA-256 `f69047bd9a1ddefa9bf78dc88e92df7eca968a68177c4266e7453536be234b2e`. It contains 11 complete overrides in a regular inline ESP with one dependency, `Fallout4.esm`. The separate Phase 1.1 glyph probe retains its confirmed retail result and unpublished Creation. [Retail checklist](../poc/phase12-retail.md) · [Phase 1.1 evidence](../poc/retail-test.md)
+**Host build verified on 5 December 2026. Phase 3 supersedes this probe. Its retail scenarios continue in the base-game regression checklist.** The candidate is `build/F4UAExtended.esp`, 18,695 bytes, SHA-256 `f69047bd9a1ddefa9bf78dc88e92df7eca968a68177c4266e7453536be234b2e`. It contains 11 complete overrides in a regular inline ESP with one dependency, `Fallout4.esm`. The separate Phase 1.1 glyph probe retains its confirmed retail result and unpublished Creation. [Retail checklist](../poc/phase12-retail.md) · [Phase 1.1 evidence](../poc/retail-test.md)
 
 ## Reproduce from the installed game
 

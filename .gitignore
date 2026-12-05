@@ -11,6 +11,7 @@
 !/poc/*.md
 !/tools/
 !/tools/*.py
+!/tools/TerminalOutlines.java
 !/tests/
 !/tests/*.py
 !/reports/
@@ -18,3 +19,12 @@
 !/reports/phase12-mapping.csv
 !/reports/phase12-coverage.csv
 !/reports/phase12-id-gaps.csv
+!/reports/phase511-warning-summary.csv
+!/reports/phase511-cell-decisions.csv
+!/reports/phase511-game-corrections.csv
+!/reports/phase511-continuation.csv
+!/reports/phase511-contextual-decisions.csv
+!/reports/phase52-ui-coverage.csv
+!/install.cmd
+!/rebuild-phase53.cmd
+!/reports/phase53-dictionary-decisions.csv

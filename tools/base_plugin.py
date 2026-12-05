@@ -78,7 +78,11 @@ def verify_overrides(plugin, master, sources, texts, count):
     return intact
 
 
-def build_plugin(master, english, ukrainian, texts, held, corrections=None, *, stock_mq101=False):
+def build_plugin(master, english, ukrainian, texts, held, corrections=None, *, stock_mq101=False,
+                 selection_texts=None):
+    # Keep the exact Phase 5.1 override set when the optional table layer is active.
+    if selection_texts is None:
+        selection_texts = texts
     sources, wanted = {}, set()
     parents, stats = {}, Counter()
     mapped, inlined = defaultdict(set), defaultdict(set)
@@ -104,7 +108,7 @@ def build_plugin(master, english, ukrainian, texts, held, corrections=None, *, s
             if form == MQ101 or (len(path) > 1 and group_kind(path[1]) == 10
                                  and int.from_bytes(path[1][:4], "little") == MQ101):
                 eligible = False
-        changed = any(key and texts[kind][key] != english[kind][key] for _, _, _, _, kind, key in slots)
+        changed = any(key and selection_texts[kind][key] != english[kind][key] for _, _, _, _, kind, key in slots)
         parent = sig in (b"QUST", b"DIAL")
         if eligible and (changed or parent):
             if form in sources or not 0 < form < 0x01000000:

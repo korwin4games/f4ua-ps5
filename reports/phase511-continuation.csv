@@ -1,0 +1,42 @@
+tool,category,baseline,final,cleared_identity,new_identity,removed_log_messages,added_log_messages,exact_repeats,primary,summary,informational,schema
+CK,NPC tint,2,2,0,0,0,0,0,2,0,0,0
+CK,coordinate,1,1,0,0,0,0,0,1,0,0,0
+CK,default object,4,4,0,0,0,0,0,4,0,0,0
+CK,dialogue quest stage,2,2,0,0,0,0,0,2,0,0,0
+CK,door marker,3,3,0,0,0,0,0,3,0,0,0
+CK,dummy leveled list,20,20,0,0,0,0,0,20,0,0,0
+CK,duplicate Editor ID,1,1,0,0,0,0,0,1,0,0,0
+CK,empty effect list,2,2,0,0,0,0,0,2,0,0,0
+CK,instance initialization,6,6,0,0,0,0,0,0,6,0,0
+CK,interior initialization,66,24,42,0,42,0,0,0,24,0,0
+CK,interior name,66,24,42,0,49,7,0,24,0,0,0
+CK,linked reference,2,2,0,0,0,0,0,2,0,0,0
+CK,location precedence,2,2,0,0,0,0,0,2,0,0,0
+CK,log summary,1,1,0,0,0,0,0,0,1,0,0
+CK,logger notice,2,2,0,0,0,0,0,0,0,2,0
+CK,material swap,7,7,0,0,0,0,0,7,0,0,0
+CK,missing location,1,1,0,0,0,0,0,1,0,0,0
+CK,missing scene,1,1,0,0,0,0,0,1,0,0,0
+CK,navmesh cover,233,233,0,0,0,0,0,233,0,0,0
+CK,object template,6,6,0,0,0,0,0,6,0,0,0
+CK,occlusion primitive,8,8,0,0,0,0,3,8,0,0,0
+CK,persistence location,2,2,0,0,0,0,0,2,0,0,0
+CK,quest reward,3,3,0,0,0,0,0,3,0,0,0
+CK,reference group,24,24,0,0,0,0,0,24,0,0,0
+CK,reference initialization,50,50,0,0,0,0,0,0,50,0,0
+CK,scene dialogue distance,31,31,0,0,0,0,0,31,0,0,0
+CK,scene duplicate action,38,38,0,0,0,0,1,38,0,0,0
+CK,scene load trace,29,29,0,0,0,0,5,0,0,29,0
+CK,scene package list,4,4,0,0,0,0,0,4,0,0,0
+CK,scene phase link,6,6,0,0,0,0,0,6,0,0,0
+CK,script attachment,3,3,0,0,0,0,0,3,0,0,0
+CK,tint resource,24,24,0,0,0,0,12,24,0,0,0
+CK,unrecognized setting,1,1,0,0,0,0,0,1,0,0,0
+CK,weapon animation,2,2,0,0,0,0,0,2,0,0,0
+FO4Dump,NPC NAM7,1553,1553,0,0,0,0,0,0,0,0,1553
+FO4Dump,face morph,104,104,0,0,0,0,0,104,0,0,0
+FO4Dump,null reference,18,18,0,0,0,0,14,18,0,0,0
+FO4Dump,quest alias,88,31,57,0,57,0,3,31,0,0,0
+FO4Dump,quest stage,71,71,0,0,0,0,5,71,0,0,0
+FO4Dump,required member,2,2,0,0,0,0,0,2,0,0,0
+FO4Dump,unresolved FormID,55,9,46,0,46,0,0,9,0,0,0

@@ -2,9 +2,11 @@
 
 [Українська версія](phase12-retail.uk.md)
 
-**Status: pending.** Use a private copy of this sheet for each console build and locale. Supply the ESP SHA-256, tester/date, native PS5 app version, console model, region, game and console languages, subtitle settings, enabled Creations/load order, Creation version and save names. Keep screenshots, video and account identifiers under `local/`. The earlier retail pass applies to the [one-item probe](retail-test.md).
+**Phase 3 base-game regression route.** Use F4UABase for the pending observations. The standalone Phase 1.2 probe is superseded. Use a private copy of this sheet for each console build and locale. Supply the ESP SHA-256, tester/date, native PS5 app version, console model, region, game and console languages, subtitle settings, enabled Creations/load order, Creation version and save names. Keep screenshots, video and account identifiers under `local/`. The earlier retail pass applies to the [one-item probe](retail-test.md).
 
-## Installation
+For the active base-game route, use the matching build's installation instructions. [Phase 5.1](../docs/phase51.md) · [Phase 5.1.1](../docs/phase511.md)
+
+## Archived standalone probe installation
 
 1. **On the PC**, open PowerShell in the repository root and run the command below using the same Python as the build. It copies the [verified ESP](../docs/phase12.md) from `build/F4UAExtended.esp` into the game's `Data` folder and verifies the installed bytes. Running it again verifies the existing copy. To choose another Steam library, add `--data 'E:\SteamLibrary\steamapps\common\Fallout 4\Data'`.
 

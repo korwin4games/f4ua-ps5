@@ -4,13 +4,23 @@
 
 [Українська версія](README.uk.md)
 
-## Base-game build for the next PS5 test
+## Phase 5.3 · One PS5 Creation
 
-Use the **Phase 5.1** private candidate for the next console test. It preserves the Vault 111 diagnostic ESP and adds terminal glyphs, uniform pause labels, Pip-Boy and perk-chart text. Retail verification of this candidate is pending. [Build, CK upload and PS5 checklist](docs/phase51.md) · [Earlier base builds and archive controls](docs/base-port.md)
+Close Creation Kit and run this command from the root of your `main` checkout.
+
+```powershell
+.\install.cmd
+```
+
+The installer builds and verifies **integrated-corrections**, runs the tests, and stages the ESP and both BA2s in `F4UA_DATA` (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`). Every install copies all three files again and prints each verified path and SHA-256. A change in content triggers a rollback backup. For build and verification alone, run `.\rebuild-phase53.cmd` from the same folder. Both commands use the current checkout, or `local/phase53-worktree` when that developer worktree is present. The package and `SHA256SUMS` are under `build/phase53/` in the checkout that ran the build.
+
+One private Creation carries the Ukrainian base-game localization, Phase 5.1.1 corrections, all 103 approved game-data fixes, Phase 5.2 interface, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround. Retail PS5 acceptance is pending. Fallback modes are for developer investigations. [Prerequisites, hashes, consolidated retail checklist and rollback](docs/phase53.md)
+
+Developers can reproduce the historical Phase 5.1.1 build with `.\install.cmd --builder tools.base_port -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
 
 ## Phase 1.2 · Extended PoC
 
-The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Its retail PS5 test is pending. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.
+The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Phase 3 supersedes the probe. Its retail scenarios now run on the base build. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.
 
 [Install on PS5](poc/phase12-retail.md#installation) · [Build, validation and Phase 2 blockers](docs/phase12.md) · [StringID mapping](reports/phase12-mapping.csv) · [Coverage](reports/phase12-coverage.csv) · [Retail PS5 checklist](poc/phase12-retail.md) · [Achievement Friendly research](docs/achievement-friendly.md)
 
