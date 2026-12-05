@@ -61,10 +61,22 @@ def ui_lines(blob):
     return lines, values
 
 
-def merge_ui(source, translated):
+def merge_ui(source, translated, additional=None):
     lines, original = ui_lines(source)
     _, targets = ui_lines(translated)
     shared = original.keys() & targets.keys()
+    if additional:
+        if additional.keys() - (original.keys() - targets.keys()):
+            raise ValueError("supplemental caption does not identify an English-only dictionary key")
+        targets = targets.copy()
+        for key, text in additional.items():
+            value = original[key]
+            if text != text.strip() or any(c in text for c in "\0\ufffd\r\n\t"):
+                raise ValueError(f"invalid supplemental caption for {key!r}")
+            prefix = value[:len(value) - len(value.lstrip())]
+            suffix = value[len(value.rstrip()):]
+            targets[key] = prefix + text + suffix
+        shared = original.keys() & targets.keys()
     for key in shared:
         a, b = original[key], targets[key]
         if (a.strip() and not b.strip()) or PRINTF.findall(a.encode()) != PRINTF.findall(b.encode()):
@@ -88,7 +100,7 @@ def extract(stream, item):
     return data
 
 
-def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_stats=None):
+def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_stats=None, additional_ui=None):
     names = {("strings/fallout4_en" + kind).encode(): encode_table(kind, values)
              for kind, values in merged.items()}
     names[UI] = None
@@ -120,6 +132,10 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_
             stats["embedded_menu_labels"] = sum(map(len, base_menus.LABELS.values())) + len(base_menus.FORM)
             if phase51_stats is not None:
                 stats["label_sources"] = phase51_ui.provenance(english, values, phase51_stats)
+        if additional_ui:
+            # The reviewed dictionary additions are independent of the embedded Phase 5.1 movies.
+            names[UI], _ = merge_ui(ui, translated_ui, additional_ui)
+            stats["supplemental_keys"] = sorted(additional_ui)
         # Reuse exact Bethesda path hashes, four-byte extension, flags and sentinel.
         # GNRL v1 stores offsets and sizes in the same 36-byte directory as GNRL v8.
         out_dir, body, name_table = bytearray(), bytearray(), bytearray()
