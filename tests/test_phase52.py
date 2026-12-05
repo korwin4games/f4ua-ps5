@@ -198,3 +198,6 @@ class InterfaceTests(unittest.TestCase):
             strings = {s for abc in blocks(self.overlay[f"programs/{name}.swf".encode()]) for s in abc.strings}
             self.assertIn("ПОЧАТИ ГРУ", strings)
             self.assertIn("Вийти з гри?", strings)
+            if name == "grognak":
+                self.assertIn("Ваші знахідки: {0} і {1}!", strings)
+                self.assertIn("Ви перемогли в бою!", strings)
