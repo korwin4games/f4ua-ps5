@@ -1,7 +1,11 @@
 import csv
 import io
+import json
 import os
 import struct
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -12,7 +16,8 @@ from tools.phase511_ui import captions_for
 from tools.game_warning_repairs import FieldRepair, repair_game_fields
 from tools.poc import HEADER, pack_field
 from tools.base_plugin import MQ101, form_id
-from tools.base_port import generate, ARCHIVE, PLUGIN
+from tools.base_port import generate, ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN
+from tools.install_phase12 import DEFAULT_DATA
 from tools.base_records import fields, records
 from tools.phase12 import ROOT
 from tools.phase12_inputs import ba2_directory, sha
@@ -22,6 +27,44 @@ from tools.tables import entries
 class ReviewTests(unittest.TestCase):
     owner = (42, "GMST", "DATA", ".strings", 7)
     mapping = b"owner,form_id,signature,field,table,string_id\nFallout4.esm,0000002A,GMST,DATA,strings,00000007\n"
+
+    @unittest.skipUnless(os.name == "nt", "Windows command launcher")
+    def test_launcher_install_is_optional_and_runs_after_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkout = root / "feature checkout"
+            (checkout / "tools").mkdir(parents=True)
+            (checkout / "tools/__init__.py").touch()
+            (checkout / "tests").mkdir()
+            script = checkout / "rebuild-phase511.cmd"
+            script.write_bytes((ROOT / script.name).read_bytes())
+            # The fake builder records the requested destination without touching any game files.
+            (checkout / "tools/base_port.py").write_text(
+                "import json, sys\nwith open('calls', 'a') as f: print(json.dumps(sys.argv[1:]), file=f)\n")
+            (checkout / "tests/test_gate.py").write_text(
+                "import os, unittest\nclass Gate(unittest.TestCase):\n"
+                "    def test_gate(self):\n"
+                "        with open('calls', 'a') as f: print('[\"tests\"]', file=f)\n"
+                "        self.assertFalse(os.environ.get('FAIL_TEST_GATE'))\n")
+            env = {**os.environ, "F4UA_PYTHON": sys.executable, "F4UA_DATA": str(root / "source")}
+            calls = checkout / "calls"
+
+            def run(*args, fail_tests=False):
+                calls.write_text("")
+                result = subprocess.run([str(script), *args], cwd=root, capture_output=True,
+                                        env={**env, "FAIL_TEST_GATE": "1" if fail_tests else ""})
+                return result.returncode, [json.loads(line) for line in calls.read_text().splitlines()]
+
+            code, steps = run()
+            self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "verify", "tests"]))
+            for args, destination in [((), DEFAULT_DATA), (("another Data",), root / "another Data")]:
+                code, steps = run("--install", *args)
+                self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "tests", "install"]))
+                self.assertEqual(Path(steps[-1][steps[-1].index("--install-to") + 1]), destination)
+            code, steps = run("--install", fail_tests=True)
+            self.assertNotEqual(code, 0)
+            self.assertEqual([s[0] for s in steps], ["build", "tests"])
+            self.assertEqual(run("--invalid"), (2, []))
 
     def test_only_exact_reviewed_game_field_can_change(self):
         data = pack_field(b"DATA", b"1234") + pack_field(b"DATA", b"5678")
@@ -64,6 +107,9 @@ class InstalledTests(unittest.TestCase):
         args = Path(os.environ["F4UA_DATA"]), Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")), os.getenv("F4UA_TAR", "tar")
         baseline, mapping, _ = generate(*args, phase51=True)
         candidate, _, stats = generate(*args, fix_game_warnings=True)
+        for name in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE):
+            blob = candidate[ARCHIVE if name == PLAYSTATION_ARCHIVE else name]
+            self.assertIn(sha(blob), KNOWN_INSTALLS[name])
         changes = {(r["table"][1:], r["string_id"]): r for r in stats["reviewed_fields"]}
         allowed = {(r["form_id"], r["field"], int(r["field_occurrence"])): changes[r["table"], r["string_id"]]
                    for r in csv.DictReader(io.StringIO(mapping.decode()))

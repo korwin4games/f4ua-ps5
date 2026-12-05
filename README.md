@@ -16,6 +16,8 @@ Open PowerShell at the root of the `feature/phase-5.1.1-warning-cleanup` checkou
 
 The script builds the ESP and both BA2 archives in `build/phase511/`, rebuilds them to verify that the bytes match, and runs the regression tests. [Required inputs and PS5 checklist](docs/phase511.md)
 
+To also copy the three verified files into the game, run `.\rebuild-phase511.cmd --install`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `.\rebuild-phase511.cmd --install "E:\Fallout 4\Data"`.
+
 ## Phase 1.2 · Extended PoC
 
 The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Phase 3 supersedes the probe. Its retail scenarios now run on the base build. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.

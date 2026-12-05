@@ -26,12 +26,16 @@ PREVIOUS_ARCHIVE_SHA = "53036c77af0239cb5c484581a59c51fc26d9891339750c7508246b38
 DICTIONARY_ARCHIVE_SHA = "6f3b3b28058181b73e95d5f6e6fe046ada7101a77af25aa0709c97c05d0ed1d8"
 MENU_ARCHIVE_SHA = "1dc619157d8f33b37592de8e5e928cf7d4b1ec2a2a06ad239da359c7ca269292"
 PHASE51_ARCHIVE_SHA = "9ec2d45a6761be4abbfa70a6604af856b4e99f42dbb7f95a666fd7b1d992e0e5"
+PHASE511_ARCHIVE_SHA = "df8fba2ca9c2f2cc037c8817b68a2240a9baffbc98cd00b9c2f907809635fda4"
+KNOWN_ARCHIVE_HASHES = frozenset((PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA,
+                                 PHASE51_ARCHIVE_SHA, PHASE511_ARCHIVE_SHA))
 KNOWN_INSTALLS = {
     PLUGIN: {"86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
              "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612",
-             "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79"},
-    ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA, PHASE51_ARCHIVE_SHA},
-    PLAYSTATION_ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA, PHASE51_ARCHIVE_SHA},
+             "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79",
+             "d41efa1c6d8acc7f4375f3c627f78539644b64a1ea379ca58afc7246827ff239"},
+    ARCHIVE: KNOWN_ARCHIVE_HASHES,
+    PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES,
 }
 
 
@@ -151,6 +155,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("build", "verify", "install"))
     p.add_argument("--data", type=Path, default=os.environ.get("F4UA_DATA", DEFAULT_DATA))
+    p.add_argument("--install-to", type=Path, metavar="DIRECTORY",
+                   help="destination for the install action (defaults to --data)")
     p.add_argument("--archive", type=Path, default=ROOT.parent / "F4UA.7z")
     p.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
     p.add_argument("--stock-mq101", action="store_true",
@@ -159,10 +165,13 @@ def main():
                    help="embed F4UA labels in the two stock menus for the private PlayStation test")
     p.add_argument("--phase51", action="store_true",
                    help="build the PS5 UI and terminal candidate with the stock MQ101 workaround")
-    p.add_argument("--fix-game-warnings", action="store_true", help="experimental Phase 5.1.1 build or verification")
+    p.add_argument("--fix-game-warnings", action="store_true", help="use the experimental Phase 5.1.1 candidate")
     args = p.parse_args()
-    if args.fix_game_warnings and args.action == "install":
-        p.error("stage Phase 5.1.1 in a separate test installation")
+    if args.install_to is not None and args.action != "install":
+        p.error("--install-to requires the install action")
+    destination = args.install_to or args.data
+    if args.action == "install" and not destination.is_dir():
+        p.error(f"installation directory does not exist: {destination}")
     files, mapping, stats = generate(args.data, args.archive, args.tar,
                                      stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51,
                                      fix_game_warnings=args.fix_game_warnings)
@@ -189,8 +198,8 @@ def main():
         if path.read_bytes() != blob:
             raise ValueError(f"Rebuild mismatch at {path}")
     if args.action == "install":
-        install(files, args.data)
-        print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {args.data}")
+        install(files, destination)
+        print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {destination}")
     if args.phase51 or args.fix_game_warnings:
         print(json.dumps(stats["files"], indent=2))
         print(f"Font and label audit: {directory / 'base-summary.json'}")
