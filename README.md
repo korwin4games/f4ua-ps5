@@ -2,27 +2,27 @@
 
 [Українська версія](README.uk.md)
 
+## Phase 5.3 · Current PS5 candidate
+
+Run `.\rebuild-phase53.cmd` in the integration checkout for a private build and independent verification. The default gameplay package is **localization-only**. Test terminal delivery, glyphs and Mode A before the optional 103 game-field corrections in Mode B. Phase 5.1 has partial retail acceptance. Phases 5.1.1 and 5.2 are host verified and transfer their outstanding console checks to this combined route. [Packages, hashes, CK staging, installation and rollback](docs/phase53.md)
+
 ## Windows build and install
 
-Run `.\intstall.cmd` from the repository root to build and verify the standard base package and run the tests. For another checkout or builder, supply `--checkout PATH` or `--builder MODULE`. Pass the selected builder's options after `--`. The launcher uses its own checkout by default.
+Run `.\install.cmd` from the repository root to build and verify the standard base package and run the tests. For another checkout or builder, supply `--checkout PATH` or `--builder MODULE`. Pass the selected builder's options after `--`. The launcher uses its own checkout by default.
 
-Use `.\intstall.cmd --install "E:\Fallout 4\Data"` to stage the package after the tests pass. With `--install` alone, the destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Set `F4UA_DATA` for the source installation and `F4UA_PYTHON` for the Python executable. Run `.\intstall.cmd --help` for usage.
-
-## Base-game build for the next PS5 test
-
-Phase 5.1 received partial retail acceptance. For the next private PS5 test, use the **Phase 5.2** terminal delivery control, Ukrainian alphabet specimen and gameplay candidate. The candidate retains the Vault 111 ESP and includes the menu, settings and Pip-Boy corrections. [Packages, CK staging and PS5 checklist](docs/phase52.md) · [Earlier base builds](docs/base-port.md)
+Use `.\install.cmd --install "E:\Fallout 4\Data"` to stage the package after the tests pass. With `--install` alone, the destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Set `F4UA_DATA` for the source installation and `F4UA_PYTHON` for the Python executable. Run `.\install.cmd --help` for usage.
 
 ## Rebuild the experimental Phase 5.1.1 candidate
 
-From this worktree under `local/`, call the shared launcher in the main checkout. For a standalone clone, use the individual commands in the build guide.
+Use the shared launcher in this checkout to reproduce the historical warning-cleanup build.
 
 ```powershell
-..\..\intstall.cmd --checkout . -- --fix-game-warnings
+.\install.cmd -- --fix-game-warnings
 ```
 
 The script builds the ESP and both BA2 archives in `build/phase511/`, rebuilds them to verify that the bytes match, and runs the regression tests. [Required inputs and PS5 checklist](docs/phase511.md)
 
-To also copy the three verified files into the game, run `..\..\intstall.cmd --checkout . --install -- --fix-game-warnings`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `..\..\intstall.cmd --checkout . --install "E:\Fallout 4\Data" -- --fix-game-warnings`.
+To also copy the three verified files into the game, run `.\install.cmd --install -- --fix-game-warnings`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `.\install.cmd --install "E:\Fallout 4\Data" -- --fix-game-warnings`.
 
 ## Phase 1.2 · Extended PoC
 
