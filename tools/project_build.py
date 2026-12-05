@@ -12,7 +12,7 @@ DEFAULT_DATA = Path(r"D:\Games\Steam\steamapps\common\Fallout 4\Data")
 
 def main(argv):
     boundary = argv.index("--") if "--" in argv else len(argv)
-    parser = argparse.ArgumentParser(prog="intstall.cmd", description=__doc__,
+    parser = argparse.ArgumentParser(description=__doc__,
                                      epilog="Pass builder options after --.")
     parser.add_argument("--checkout", type=Path, default=ROOT, help="checkout to build (default: launcher checkout)")
     parser.add_argument("--builder", default="tools.base_port", help="builder module (default: tools.base_port)")

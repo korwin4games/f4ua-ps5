@@ -31,8 +31,7 @@ class LauncherTests(unittest.TestCase):
                     "    def test_gate(self):\n"
                     "        with open('calls', 'a') as f: print('[\"tests\"]', file=f)\n"
                     "        self.assertFalse(os.getenv('FAIL_TEST_GATE'))\n")
-            script = main / "intstall.cmd"
-            shutil.copyfile(ROOT / script.name, script)
+            command = [sys.executable, str(main / "tools/project_build.py")]
             shutil.copyfile(ROOT / "tools/project_build.py", main / "tools/project_build.py")
             data = parent / "staging Data"
             data.mkdir()
@@ -43,7 +42,7 @@ class LauncherTests(unittest.TestCase):
             def run(checkout, *args, fail_tests=False):
                 calls = checkout / "calls"
                 calls.write_text("")
-                result = subprocess.run([str(script), *args], cwd=parent, capture_output=True,
+                result = subprocess.run([*command, *args], cwd=parent, capture_output=True,
                                         env={**env, "FAIL_TEST_GATE": "1" if fail_tests else ""})
                 return result.returncode, [json.loads(line) for line in calls.read_text().splitlines()]
 
@@ -62,17 +61,19 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(run(main, "--invalid"), (2, []))
 
             # The main checkout must follow edits in the integration worktree.
+            shutil.copyfile(ROOT / "install.cmd", main / "install.cmd")
+            command = [str(main / "install.cmd")]
+            self.assertEqual(run(main), (1, []))
             linked = main / "local/phase53-worktree/install.cmd"
             linked.parent.mkdir(parents=True)
-            shutil.copyfile(ROOT / "install.cmd", main / "install.cmd")
             for result in (0, 17):
                 linked.write_text(
                     f'@echo off\nif "%~1"=="" exit /b {result}\n'
                     f'if "%~1"=="--install" if "%~2"=="staging Data" exit /b {result}\nexit /b 99\n')
-                for script in (main / "install.cmd", main / "intstall.cmd"):
-                    self.assertEqual(run(main), (result, []))
-                    self.assertEqual(run(main, "--install", data.name), (result, []))
+                self.assertEqual(run(main), (result, []))
+                self.assertEqual(run(main, "--install", data.name), (result, []))
             script = main / "rebuild-phase53.cmd"
+            command = [str(script)]
             shutil.copyfile(ROOT / script.name, script)
             self.assertEqual(run(main)[0], 1)
             (linked.parent / script.name).write_text(
