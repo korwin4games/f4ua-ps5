@@ -1,0 +1,97 @@
+import csv
+import io
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from tools import phase511
+from tools.base_assets import extract
+from tools.base_plugin import MQ101, form_id
+from tools.base_port import generate, ARCHIVE, PLUGIN
+from tools.base_records import fields, records
+from tools.phase12 import ROOT
+from tools.phase12_inputs import ba2_directory, sha
+from tools.tables import entries
+
+
+class ReviewTests(unittest.TestCase):
+    owner = (42, "GMST", "DATA", ".strings", 7)
+    mapping = b"owner,form_id,signature,field,table,string_id\nFallout4.esm,0000002A,GMST,DATA,strings,00000007\n"
+
+    def apply(self, text, mapping):
+        values = {".strings": {7: b"Select %s?"}}
+        with patch.object(phase511, "REPLACEMENTS", {self.owner: text}), patch.object(phase511, "MARKUP", {}):
+            return phase511.apply_text(values, values, mapping)
+
+    def test_exact_owner_and_no_shared_or_unresolved_target(self):
+        for mapping in [self.mapping.replace(b"0000002A", b"0000002B"),
+                        self.mapping.replace(b"00000007", b"00000008"),
+                        self.mapping + self.mapping.splitlines(keepends=True)[1]]:
+            with self.assertRaisesRegex(ValueError, "ownership"):
+                self.apply("Обрати %s?", mapping)
+
+    def test_formatting_utf8_and_escapes(self):
+        for text in ["Обрати?", "Обрати %d?", "%s\r\n", "%s\0", "%s\ufffd"]:
+            with self.assertRaises(ValueError):
+                self.apply(text, self.mapping)
+        result, _, report = self.apply("Обрати %s?", self.mapping)
+        self.assertEqual(result[".strings"][7].decode(), "Обрати %s?")
+        self.assertEqual(report[0]["form_id"], "0000002A")
+
+
+@unittest.skipUnless(os.getenv("F4UA_DATA"), "requires pinned private inputs")
+class InstalledTests(unittest.TestCase):
+    def test_corrected_build_preserves_record_set_and_all_unlisted_bytes(self):
+        args = Path(os.environ["F4UA_DATA"]), Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")), os.getenv("F4UA_TAR", "tar")
+        baseline, mapping, _ = generate(*args, phase51=True)
+        candidate, _, stats = generate(*args, fix_game_warnings=True)
+        changes = {(r["table"][1:], r["string_id"]): r for r in stats["reviewed_fields"]}
+        allowed = {(r["form_id"], r["field"], int(r["field_occurrence"])): changes[r["table"], r["string_id"]]
+                   for r in csv.DictReader(io.StringIO(mapping.decode()))
+                   if (r["table"], r["string_id"]) in changes}
+        original = baseline[PLUGIN]
+        corrected = candidate[PLUGIN]
+        seen = set()
+        for a, b in zip(records(original, 0, len(original)), records(corrected, 0, len(corrected)), strict=True):
+            self.assertEqual(a[:3], b[:3])
+            owner = f"{form_id(a[2]):08X}"
+            self.assertNotEqual(int(owner, 16), MQ101)
+            first, second = original[a[3]:a[4]], corrected[b[3]:b[4]]
+            if first == second:
+                continue
+            occurrence = {}
+            for x, y in zip(fields(first), fields(second), strict=True):
+                tag = x[0].decode()
+                self.assertEqual(x[0], y[0])
+                index = occurrence.get(tag, 0)
+                occurrence[tag] = index + 1
+                if first[x[1]:x[3]] != second[y[1]:y[3]]:
+                    change = allowed[owner, tag, index]
+                    before, after = first[x[2]:x[3]], second[y[2]:y[3]]
+                    self.assertEqual((before[-1:], after[-1:]), (b"\0", b"\0"))
+                    self.assertEqual((sha(before[:-1]), sha(after[:-1])),
+                                     (change["before_sha256"], change["after_sha256"]))
+                    seen.add(owner)
+        self.assertIn("001533A9", seen)
+        def members(blob):
+            stream = io.BytesIO(blob)
+            rows = list(ba2_directory(stream))
+            self.assertEqual(len(rows), 14)
+            self.assertTrue(all(r[2] == 0 for r in rows))
+            return {r[0]: extract(stream, r) for r in rows}
+        a, b = [members(package[ARCHIVE]) for package in (baseline, candidate)]
+        self.assertEqual(a.keys(), b.keys())
+        archive_changes = {}
+        for path in a:
+            if path.startswith(b"strings/"):
+                kind = path.decode().rsplit(".", 1)[1]
+                left, right = [dict(entries(raw, "." + kind)) for raw in (a[path], b[path])]
+                self.assertEqual(left.keys(), right.keys())
+                for key in left:
+                    right[key].decode()
+                    if left[key] != right[key]:
+                        archive_changes[kind, f"{key:08X}"] = sha(right[key])
+            else:
+                self.assertEqual(a[path], b[path])
+        self.assertEqual(archive_changes, {key: value["after_sha256"] for key, value in changes.items()})

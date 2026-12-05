@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from tools.base_assets import archive_resources, extract, merge_tables
-from tools import phase51_ui, ui_font_audit
+from tools import phase51_ui, phase511, ui_font_audit
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
 from tools.install_phase12 import DEFAULT_DATA
@@ -33,7 +33,8 @@ KNOWN_INSTALLS = {
 }
 
 
-def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=False):
+def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=False, fix_game_warnings=False):
+    phase51 = phase51 or fix_game_warnings
     stock = data / "Fallout4 - Interface.ba2"
     if file_sha(f4ua) != ARCHIVE_SHA:
         raise ValueError("F4UA archive SHA-256 differs from reviewed input")
@@ -49,11 +50,19 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=Fal
             raise ValueError("unrecognized Fallout4.esm")
         texts, corrections = editor_texts(master, en, texts)
         plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections, stock_mq101=stock_mq101 or phase51)
+        if phase51 and sha(plugin) != "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79":
+            raise ValueError("unexpected Phase 5.1 baseline ESP")
+        if fix_game_warnings:
+            base_texts = texts
+            texts, reviewed, report = phase511.apply_text(en, base_texts, mapping)
+            corrections.update(reviewed)
+            held = held.difference(reviewed)
+            plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections,
+                                                  stock_mq101=True, selection_texts=base_texts)
+            stats["reviewed_fields"] = report
         stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
     archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names)
     if phase51:
-        if sha(plugin) != "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79":
-            raise ValueError("Phase 5.1 must preserve the Vault 111 diagnostic ESP")
         with stock.open("rb") as stream:
             rows = {row[0]: row for row in ba2_directory(stream)}
             ui_stats["fonts"] = ui_font_audit.audit(extract(stream, rows[b"interface/fonts_en.swf"]),
@@ -142,18 +151,28 @@ def main():
                    help="embed F4UA labels in the two stock menus for the private PlayStation test")
     p.add_argument("--phase51", action="store_true",
                    help="build the PS5 UI and terminal candidate with the stock MQ101 workaround")
+    p.add_argument("--fix-game-warnings", action="store_true", help="experimental Phase 5.1.1 build or verification")
     args = p.parse_args()
+    if args.fix_game_warnings and args.action == "install":
+        p.error("stage Phase 5.1.1 in a separate test installation")
     files, mapping, stats = generate(args.data, args.archive, args.tar,
-                                     stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51)
+                                     stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51,
+                                     fix_game_warnings=args.fix_game_warnings)
     directory = BUILD / "stock-mq101" if args.stock_mq101 else BUILD
     if args.menu_text:
         directory = directory / "menu-text"
     if args.phase51:
         directory = BUILD / "phase51"
+    if args.fix_game_warnings:
+        directory = BUILD / "phase511"
     summary = json.dumps(stats, indent=2, sort_keys=True) + "\n"
     products = dict(files, **{"base-mapping.csv": mapping, "base-summary.json": summary.encode()})
-    if args.phase51:
+    if args.phase51 or args.fix_game_warnings:
         products[PLAYSTATION_ARCHIVE] = files[ARCHIVE]
+    if args.fix_game_warnings:
+        manifest = {name: sha(products[name]) for name in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)}
+        products["sha256.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+        products["record-changes.json"] = (json.dumps(stats["reviewed_fields"], indent=2) + "\n").encode()
     for name, blob in products.items():
         path = directory / name
         if args.action == "build":
@@ -163,7 +182,7 @@ def main():
     if args.action == "install":
         install(files, args.data)
         print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {args.data}")
-    if args.phase51:
+    if args.phase51 or args.fix_game_warnings:
         print(json.dumps(stats["files"], indent=2))
         print(f"Font and label audit: {directory / 'base-summary.json'}")
     else:
