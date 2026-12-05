@@ -134,6 +134,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=("build", "verify", "install"))
     p.add_argument("--data", type=Path, default=os.environ.get("F4UA_DATA", DEFAULT_DATA))
+    p.add_argument("--install-to", type=Path, metavar="DIRECTORY",
+                   help="destination for the install action (defaults to --data)")
     p.add_argument("--archive", type=Path, default=ROOT.parent / "F4UA.7z")
     p.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
     p.add_argument("--stock-mq101", action="store_true",
@@ -143,6 +145,11 @@ def main():
     p.add_argument("--phase51", action="store_true",
                    help="build the PS5 UI and terminal candidate with the stock MQ101 workaround")
     args = p.parse_args()
+    if args.install_to is not None and args.action != "install":
+        p.error("--install-to requires the install action")
+    destination = args.install_to or args.data
+    if args.action == "install" and not destination.is_dir():
+        p.error(f"installation directory does not exist: {destination}")
     files, mapping, stats = generate(args.data, args.archive, args.tar,
                                      stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51)
     directory = BUILD / "stock-mq101" if args.stock_mq101 else BUILD
@@ -161,8 +168,8 @@ def main():
         if path.read_bytes() != blob:
             raise ValueError(f"Rebuild mismatch at {path}")
     if args.action == "install":
-        install(files, args.data)
-        print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {args.data}")
+        install(files, destination)
+        print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {destination}")
     if args.phase51:
         print(json.dumps(stats["files"], indent=2))
         print(f"Font and label audit: {directory / 'base-summary.json'}")

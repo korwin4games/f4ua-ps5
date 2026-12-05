@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools import phase51_ui, phase52_credits, phase52_programs, phase52_records, phase52_terminal, phase52_ui
 from tools.base_assets import PRINTF, UI, extract, pack, ui_lines
-from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN
+from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN, install
 from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import write_atomic
 from tools.phase12_inputs import ba2_directory, file_sha, sha
@@ -103,13 +103,20 @@ def generate(data, baseline, font_dir, java):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=["build", "verify"])
+    p.add_argument("action", choices=["build", "verify", "install"])
+    p.add_argument("--install-to", type=Path, metavar="DIRECTORY",
+                   help="destination for the install action (defaults to --data)")
     p.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", DEFAULT_DATA)))
     p.add_argument("--baseline", type=Path, default=BUILD / "phase51")
     p.add_argument("--font-dir", type=Path, default=Path(os.environ.get("F4UA_FONT_DIR", "local/phase52")))
     p.add_argument("--java", default=os.environ.get("F4UA_JAVA", "java"))
     p.add_argument("--out", type=Path, default=BUILD / "phase52")
     args = p.parse_args()
+    if args.install_to is not None and args.action != "install":
+        p.error("--install-to requires the install action")
+    destination = args.install_to or args.data
+    if args.action == "install" and not destination.is_dir():
+        p.error(f"installation directory does not exist: {destination}")
     products, movies, changes, overlay, _, _ = generate(args.data, args.baseline, args.font_dir, args.java)
     with (args.baseline / ARCHIVE).open("rb") as f:
         previous = members(f)
@@ -129,6 +136,9 @@ def main():
             write_atomic(dest / name, blob)
         if file_sha(dest / name) != hashlib.sha256(blob).hexdigest():
             raise ValueError(f"rebuild mismatch: {name}")
+    if args.action == "install":
+        install({name: products[name] for name in (PLUGIN, ARCHIVE)}, destination)
+        print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {destination}")
     print(products["SHA256SUMS"].decode(), end="")
 
 
