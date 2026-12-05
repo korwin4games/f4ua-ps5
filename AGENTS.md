@@ -1,6 +1,6 @@
-# Working on the PS5 port
+# Working on the unified localization
 
-The target is the native PS5 edition of Fallout 4 on retail hardware. Work only in this repository. Treat the neighboring F4UA archive and every Bethesda master as read-only inputs. Keep working binaries and private evidence under `build/` or `local/`.
+The released target is native retail PS5. Phase 5.4 also targets Windows PC and Xbox Series X/S. Track each storefront and console model independently. Keep one source and converter for all targets, including future DLC modules. Work only in this repository. Treat the neighboring F4UA archive and every Bethesda master as read-only inputs. Keep working binaries and private evidence under `build/` or `local/`.
 
 Keep only original source, original test text, documentation and metadata in Git. Inspect the staged diff and filenames before committing. Do not include game records, extracted translations, packaged fonts, SWFs, stock strings, plugins, archives or screenshots. Keep the English and Ukrainian guides in sync.
 
@@ -9,6 +9,8 @@ After each completed change, verify it, commit your own edits and push the worki
 For each player-facing update, prepare bilingual notes under `releases/X.Y.Z.md` and use a new version for the existing Bethesda Creation. Once the author confirms the update is live, advance `VERSION` on `main` to that same number. This triggers the matching GitHub Release. Use a patch increment for fixes and a minor increment for a new feature. Repository maintenance alone keeps the current version.
 
 Keep the main project folder’s `install.cmd` pointed at the worktree containing the current retail fixes. Verify that entry point after each fix.
+
+Explicit `--platform` commands build or stage the selected Phase 5.4 target from the current checkout. Preserve the documented Phase 5.3 production digests. Compare decompressed Xbox members against the shared source and record actual CK behavior before changing archive conventions. Keep user-profile startup settings reversible. Record the local hashes, retail game version, input device, screen dimensions and observed behavior separately from CK checks. Use the existing Creation ID. Upload and publication each require explicit authorization.
 
 Use stock game assets and official Bethesda Creations for console delivery. Tools on the authoring machine may use Python's standard library and the Creation Kit. The console must run independently of those tools, F4SE, scripts supplied by PC mods and modified system software.
 

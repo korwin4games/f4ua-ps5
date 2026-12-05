@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-05. Target / Ціль — native retail PS5, official Creations / нативна PS5, офіційні Creations.
+Updated / Оновлено 2026-12-06. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -15,9 +15,14 @@ Updated / Оновлено 2026-12-05. Target / Ціль — native retail PS5, 
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
 | 5.2 — Complete UI localization / Повна локалізація інтерфейсу | Host verified, retail checks transferred to 5.3 / Перевірено на ПК, консольні перевірки перенесено до 5.3 | Prove terminal movie delivery, glyphs, layout, native menus and progression through cold launch and rollback. Resolve outstanding coverage entries. [EN](docs/phase52.md) · [УК](docs/phase52.uk.md) |
 | 5.3 — Unified integration / Об’єднана збірка | Host verified, retail pending / Перевірено на ПК, очікує PS5 | One Creation includes all 103 approved repairs across 45 records, F4UA menu, terminal and book fonts and the integrated localization. Один твір містить усі 103 погоджені виправлення у 45 записах, шрифти F4UA для меню, терміналів і книжок і повну інтегровану локалізацію. [EN](docs/phase53.md) · [УК](docs/phase53.uk.md) |
+| 5.4 — PC and Xbox / ПК та Xbox | Steam menus and Sanctuary Hills tested, Xbox host-validated / Меню та Sanctuary Hills перевірено в Steam, пакет Xbox перевірено на ПК | Finish Steam gameplay and controller checks, test Series X and S individually, confirm delivery on the existing listing and review redistribution rights. Перевірити ігрові сценарії та геймпад у Steam, окремо Series X і S, доставлення через наявну сторінку та права на поширення. [EN](docs/phase54.md) · [УК](docs/phase54.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
+
+Continue long-term PS5 testing after positive preliminary retail feedback. Complete Phase 5.4 hardware checks and verify each PC storefront. Phase 4 will reuse each supported target’s packaging and validation with separate ownership maps and master dependencies per DLC.
+
+Після схвальних попередніх відгуків триває довгострокова перевірка PS5. Для фази 5.4 потрібні перевірки на консолях і в кожній редакції для ПК. Фаза 4 використовуватиме той самий спосіб пакування й перевірки для підтримуваних платформ та окремі карти відповідності й залежності від майстрів для кожного доповнення.
 
 Test the unified Creation once on native PS5, covering the outstanding 5.1.1 and 5.2 scenarios, all approved repairs, cold restart and rollback. Record console evidence for each item. The 176 unresolved UI entries and inherited CK/FO4Dump findings remain tracked. Dependency-aware localization of the six DLC follows base-game acceptance. [Retail checklist](docs/phase53.md#retail-ps5-checklist)
 

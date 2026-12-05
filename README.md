@@ -1,8 +1,14 @@
-# Fallout 4 Ukrainian localization for native PS5
+# Fallout 4 Ukrainian Localization
 
 ![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
 
 [Українська версія](README.uk.md)
+
+## PC and Xbox development builds
+
+Phase 5.4 builds from one translation source. Steam 1.11.240.0 has been tested in the title menu and a Sanctuary Hills save, with keyboard and mouse input. Xbox Series X and Series S have a CK-format candidate awaiting console testing. Microsoft Store PC, Epic and Xbox One remain unverified. The published PS5 version has positive preliminary retail feedback and long-term testing continues.
+
+From the branch root, run `build.cmd` for all three packages, or `build.cmd build --platform pc` for Steam. After building, `install.cmd --platform pc` stages the verified files and configures early UI loading in the player profile. Enable **F4UABase.esp** in the load order and restart. Players installing the PC ZIP with a mod manager need the profile setting in the guide. [Installation, hashes, CK instructions and runtime checklists](docs/phase54.md)
 
 ## Install on PS5
 
