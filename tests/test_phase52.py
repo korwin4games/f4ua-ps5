@@ -15,6 +15,17 @@ from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLUGIN
 from tools.phase12_inputs import sha
 from tools.ui_abc import MovieABC
+from tools.phase52_coverage import csv_bytes
+from tools.phase52_verify import report_text
+
+
+class ReportTests(unittest.TestCase):
+    def test_public_metadata_omits_private_text_and_legacy_punctuation_is_readable(self):
+        rows = [("menu", "field 1", "text-ref", "field", "title", "Translated", "",
+                 "private fixture", "власний зразок")]
+        self.assertNotIn(b"private fixture", csv_bytes(rows, private=False))
+        self.assertIn("власний зразок".encode(), csv_bytes(rows, private=True))
+        self.assertEqual(report_text(b"a\x92b"), "a’b")
 
 
 @unittest.skipUnless(os.environ.get("F4UA_FONT_DIR") and os.environ.get("F4UA_DATA"),
@@ -90,6 +101,17 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual(self.base[name], self.overlay[name])
         self.assertFalse(any(n.endswith((b".fuz", b".pex", b".esm")) for n in diag))
 
+    def test_delivery_probe_has_stock_fonts_and_one_changed_header_setter(self):
+        control = phase52.members(io.BytesIO(self.products["terminal-delivery/" + ARCHIVE]))
+        movie = control[phase52.TERMINAL]
+        self.assertEqual(list(faces(movie)), [])
+        old, old_fields = self.contents(self.stock[phase52.TERMINAL])
+        new, fields = self.contents(movie)
+        self.assertEqual(fields, old_fields)
+        self.assertIn(terminal.DELIVERY_MARKER, new.strings)
+        before = {i:c for i,_,_,_,c,_ in old.bodies()}
+        self.assertEqual({i for i,_,_,_,c,_ in new.bodies() if before[i]!=c}, {325})
+
     def test_title_start_settings_guide_controls_and_dialogs(self):
         abc, fields = self.contents(self.overlay[MAIN])
         self.assertTrue(all(self.values["$Press any button to start"].encode() in fields[i] for i in (99, 137)))
@@ -157,3 +179,22 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(changed, {222})
         self.assertIn("ПРОВІДНИЙ ПРОГРАМІСТ", new.strings)
         self.assertNotIn(b"interface/credits.txt", self.overlay)
+
+    def test_holotape_display_traits_and_fonts_preserve_game_code(self):
+        def blocks(movie):
+            d = movie_data(movie)
+            return [MovieABC(b[b.index(0,4)+1:]) for k,b,_ in tags(d,rect_end(d,0)+4) if k==82]
+        for key, movie in self.overlay.items():
+            if not key.startswith(b"programs/"):
+                continue
+            for old,new in zip(blocks(self.stock[key]), blocks(movie), strict=True):
+                self.assertEqual([(i,limits,c,e) for i,_,_,limits,c,e in old.bodies()],
+                                 [(i,limits,c,e) for i,_,_,limits,c,e in new.bodies()])
+                self.assertEqual(old.strings, new.strings[:len(old.strings)])
+            for name, _, glyphs in faces(movie):
+                self.assertTrue(name.startswith("F4UA Vault Mono"))
+                self.assertTrue(all(ch in glyphs for ch in REQUIRED))
+        for name in ("atomiccommand","grognak","redmenace","pipfall","zetainvaders"):
+            strings = {s for abc in blocks(self.overlay[f"programs/{name}.swf".encode()]) for s in abc.strings}
+            self.assertIn("ПОЧАТИ ГРУ", strings)
+            self.assertIn("Вийти з гри?", strings)

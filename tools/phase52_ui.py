@@ -145,6 +145,7 @@ def dynamic(stem, abc, english, values, location):
                          multiline=[english[k] for k in values if k.startswith("$SaveGame") and
                                     (english[k].endswith(":") or k == "$SaveGameContentNotPresentContinue")])
         buttons = {"$Yes", "$No", "$ACCEPT", "$CANCEL", "$BACK", "$CONFIRM", "$DEFAULTS", "$OK",
+                   "$YES", "$NO", "$Cancel", "$Confirm", "$Back", "$All", "$Default", "$CONTINUE",
                    "$SaveGame", "$SaveGameShow", "$SaveGameLoadOrderCurrent"}
         row(abc, rendered(buttons & values.keys(), english, values), 294,
             "4135c15b36a82eea9a168d4632720aee154b7a4ab0cd718ba8362731c6d5e57f" if pip else

@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from tools import phase51_ui, phase52_terminal, phase52_ui
+from tools import phase51_ui, phase52_programs, phase52_terminal, phase52_ui
 from tools.base_assets import PRINTF, UI, extract, pack, ui_lines
 from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN
 from tools.install_phase12 import DEFAULT_DATA
@@ -68,6 +68,13 @@ def generate(data, baseline, font_dir, java):
             if name == TERMINAL:
                 overlay[name] = phase52_terminal.terminal(original, font, values["$AttemptsRemaining:"])
                 continue
+            if name.startswith(b"programs/"):
+                sites = []
+                updated = phase52_programs.movie(Path(name.decode()).stem, original, font, values, sites)
+                if updated != original:
+                    overlay[name] = updated
+                    changes[name] = sites
+                continue
             if name.count(b"/") != 1 or not name.startswith(b"interface/") or b"/fonts_" in name:
                 continue
             source = overlay.get(name, original)
@@ -83,8 +90,9 @@ def generate(data, baseline, font_dir, java):
         candidate = pack(f, selected, overlay)
         diag = phase52_terminal.terminal(movies[TERMINAL], font, values["$AttemptsRemaining:"], True)
         control = pack(f, selected, {**overlay, TERMINAL: diag})
+        delivery = pack(f, selected, {**overlay, TERMINAL: phase52_terminal.delivery_probe(movies[TERMINAL])})
     products = {}
-    for prefix, archive in (("", candidate), ("terminal-diagnostic/", control)):
+    for prefix, archive in (("", candidate), ("terminal-diagnostic/", control), ("terminal-delivery/", delivery)):
         payload = {PLUGIN: plugin.read_bytes(), ARCHIVE: archive, PLAYSTATION_ARCHIVE: archive}
         products.update({prefix + n: b for n,b in payload.items()})
         products[prefix + "SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n,b in payload.items()).encode()
@@ -101,7 +109,10 @@ def main():
     p.add_argument("--out", type=Path, default=BUILD / "phase52")
     args = p.parse_args()
     products, movies, changes, overlay, _, _ = generate(args.data, args.baseline, args.font_dir, args.java)
-    comparison = {n.decode(): {"stock": sha(movies[n]), "candidate": sha(overlay[n]),
+    with (args.baseline / ARCHIVE).open("rb") as f:
+        previous = members(f)
+    comparison = {n.decode(): {"stock": sha(movies[n]), "phase51": sha(previous.get(n, movies[n])),
+                              "candidate": sha(overlay[n]),
                               "changed_sites": changes.get(n, [])} for n in sorted(overlay) if n in movies}
     products["movie-comparison.json"] = (json.dumps(comparison, ensure_ascii=False, indent=2) + "\n").encode()
     # Restrict output to independent subdirectories. In particular, do not use a

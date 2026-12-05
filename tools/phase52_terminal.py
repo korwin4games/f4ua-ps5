@@ -17,6 +17,8 @@ FACE = b"F4UA Vault Mono"
 FONT_ID = 23
 FIELDS = {3, 8, 13, 14, 15, 16, 19, 20, 21}
 MARKER = "F4UA 52 / LAMP CHECK"
+DELIVERY_MARKER = "F4UA 52 / MOVIE PRESENT"
+HEADER_SETTER = "c44a5245a72ab3a877e1d0601827703e073af4e3a61f1627e3525eb73db4aaa3"
 
 
 def tag(kind, body):
@@ -58,17 +60,34 @@ def make_font(font, license_path, stock_lib, java):
     return tag(75, body) + tag(88, notice)
 
 
+def set_specimen(abc, index, digest, text):
+    def replace(code, limits):
+        return code[:3] + b"\x2c" + uint30(abc.string_id(text)) + code[4:]
+    abc.edit_method(index, digest, replace)
+
+
+def delivery_probe(stock):
+    if sha(stock) != MOVIES["terminalmenu"]:
+        raise ValueError("unreviewed terminal movie")
+    def edit(kind, body, parent):
+        if kind != 82:
+            return body
+        start = body.index(0, 4) + 1
+        abc = MovieABC(body[start:])
+        set_specimen(abc, 325, HEADER_SETTER, DELIVERY_MARKER)
+        return body[:start] + abc.data()
+    return transform(stock, edit)
+
+
 def diagnostic_text(abc):
     # Keep the header on the stock alias for an ASCII-only delivery control.
     # Use separate fields so a single-line welcome field cannot hide the lower case.
     for index, digest, text in (
-        (325, "c44a5245a72ab3a877e1d0601827703e073af4e3a61f1627e3525eb73db4aaa3", MARKER),
+        (325, HEADER_SETTER, MARKER),
         (326, "8c569a96b8da864e947c52b9f210b8375b256862c2a8ed962072ccf69a99fa38",
          LETTERS + " ' ’ ʼ"),
     ):
-        def replace(code, limits):
-            return code[:3] + b"\x2c" + uint30(abc.string_id(text)) + code[4:]
-        abc.edit_method(index, digest, replace)
+        set_specimen(abc, index, digest, text)
     def body_sample(code, limits):
         prefix = LETTERS.lower() + " ' ’ ʼ\n"
         return b"\x2c" + uint30(abc.string_id(prefix)) + b"\xd1\xa0\x85\xd5" + code

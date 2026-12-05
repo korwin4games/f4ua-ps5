@@ -41,13 +41,17 @@ def transform(movie, edit, *, definitions=b"", before_tag=82):
 
     def visit(stream, parent):
         result = bytearray()
+        inserted = False
         for kind, body, raw in tags(stream):
-            if definitions and parent is None and kind == before_tag:
+            if definitions and not inserted and parent is None and kind == before_tag:
                 result.extend(definitions)
+                inserted = True
             if kind == 39:
                 new = body[:4] + visit(body[4:], int.from_bytes(body[:2], "little"))
             else:
                 new = edit(kind, body, parent)
+            if new is None:
+                continue
             if new == body:
                 result.extend(raw)
             else:
