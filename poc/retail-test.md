@@ -1,6 +1,6 @@
 # Retail PS5 test record / Журнал перевірки на роздрібній PS5
 
-**Status / Стан** — Pending / Очікує перевірки
+**Status / Стан** — PS5 download attempt failed with `052`. In-game checks pending. / Помилка `052` під час спроби завантаження на PS5. Перевірка в грі попереду.
 
 **Expected / Зразок** — `Шпилька Ґґ Єє Іі Її п’ять`
 
@@ -24,7 +24,8 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | Bethesda.net upload / Завантаження на Bethesda.net | 2026-12-05 · `f3.png` · F4UA Ukrainian Glyph Test · Miscellaneous · CK displayed “Creation Upload Complete” and issued a Content ID. / CK підтвердив завантаження й показав Content ID. |
 | Creation visibility / Видимість модифікації | Tester reports in Creations Admin / За даними тестувальника в Creations Admin: **Status** `Unpublished`, **Platforms** `PlayStation`. |
 | ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
-| Creation version and private test route / Версія модифікації та спосіб приватного тестування | Pending / Очікує перевірки |
+| Bethesda.net binary status / Стан обробки файла | CK service log for this Content ID: `STATUS_BINARY_PASSED`, `published=false`, platforms `PLAYSTATION4` and `PLAYSTATION5`, PS5 version name `1.00`. / Дані журналу CK для цієї збірки. |
+| Retail PS5 download / Завантаження на роздрібній PS5 | Tester reports error `052` when attempting to download the probe. Full message and result for a separate published Creation are unknown. / Тестувальник повідомив про помилку `052` під час завантаження. Очікуємо повний текст і результат для окремої опублікованої модифікації. |
 | Save, load order, baseline label, weight and value / Збереження, порядок завантаження, початкові назва, вага й вартість | — |
 | Enabled, observed label including punctuation / Після ввімкнення, фактична назва з розділовими знаками | — |
 | Glyphs, clipping, weight and value / Гліфи, обрізання тексту, вага й вартість | — |
