@@ -27,7 +27,9 @@ def make_font(font, license_path, stock_lib, java):
     if file_sha(font) != FONT_SHA or file_sha(license_path) != LICENSE_SHA:
         raise ValueError("expected JetBrains Mono Regular v2.304 and its upstream OFL.txt")
     original = next(g for n, _, g in faces(stock_lib) if n == "Share-TechMono Regular")
-    requested = sorted(set(original) | set(REQUIRED))
+    # The localized TERM corpus contains five numero signs absent from stock.
+    required = REQUIRED + "№"
+    requested = sorted(set(original) | set(required))
     points = subprocess.check_output([
         str(java), "-Djava.awt.headless=true", str(Path(__file__).with_name("TerminalOutlines.java")),
         str(font), ",".join(f"{ord(c):x}" for c in requested)], text=True)
@@ -37,14 +39,14 @@ def make_font(font, license_path, stock_lib, java):
         ch = chr(int(code, 16))
         contours = [[tuple(map(int, pt.split(","))) for pt in path.split()] for path in paths]
         shape, rect = glyph(contours) if contours else (b"\0\0", b"\x08\0")
-        if ch in REQUIRED and not contours:
+        if ch in required and not contours:
             raise ValueError(f"missing terminal outline U+{ord(ch):04X}")
         codes.append(ord(ch))
         offsets.append(len(shapes))
         shapes.extend(shape)
         bounds.extend(rect)
         advances.append(0 if ch in original and original[ch][1] == 0 else CELL)
-    if not set(map(ord, REQUIRED)).issubset(codes):
+    if not set(map(ord, required)).issubset(codes):
         raise ValueError("licensed font does not cover all required characters")
     n = len(codes)
     offsets.append(len(shapes))
