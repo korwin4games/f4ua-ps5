@@ -10,15 +10,15 @@
 
 ## Як перезібрати експериментальну збірку фази 5.1.1
 
-Відкрийте PowerShell у кореневій теці робочої копії гілки `feature/phase-5.1.1-warning-cleanup` і виконайте команду
+З цієї робочої копії в `local/` запустіть спільний скрипт, розміщений в основній копії репозиторію. Для окремого клону скористайтеся командами з інструкції зі збирання.
 
 ```powershell
-.\rebuild-phase511.cmd
+..\..\intstall.cmd --checkout . -- --fix-game-warnings
 ```
 
 Скрипт збере ESP і обидва архіви BA2 у `build/phase511/`, повторить збірку для побайтової перевірки та запустить регресійні тести. [Потрібні файли й перелік перевірок на PS5](docs/phase511.uk.md)
 
-Щоб також скопіювати три перевірені файли до гри, виконайте `.\rebuild-phase511.cmd --install`. Типова тека призначення — `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Для іншої теки Data вкажіть її шлях: `.\rebuild-phase511.cmd --install "E:\Fallout 4\Data"`.
+Щоб також скопіювати три перевірені файли до гри, виконайте `..\..\intstall.cmd --checkout . --install -- --fix-game-warnings`. Типова тека призначення — `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Для іншої теки Data вкажіть її шлях: `..\..\intstall.cmd --checkout . --install "E:\Fallout 4\Data" -- --fix-game-warnings`.
 
 ## Фаза 1.2 · Розширена перевірка
 

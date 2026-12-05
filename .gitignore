@@ -1,7 +1,6 @@
 # Track project sources and reviewed metadata only. Private inputs stay outside Git.
 *
 !/.gitignore
-!/rebuild-phase511.cmd
 !/AGENTS.md
 !/README.md
 !/README.uk.md

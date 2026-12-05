@@ -10,15 +10,15 @@ Use the **Phase 5.1** private candidate for the next console test. It preserves 
 
 ## Rebuild the experimental Phase 5.1.1 candidate
 
-Open PowerShell at the root of the `feature/phase-5.1.1-warning-cleanup` checkout and run
+From this worktree under `local/`, call the shared launcher in the main checkout. For a standalone clone, use the individual commands in the build guide.
 
 ```powershell
-.\rebuild-phase511.cmd
+..\..\intstall.cmd --checkout . -- --fix-game-warnings
 ```
 
 The script builds the ESP and both BA2 archives in `build/phase511/`, rebuilds them to verify that the bytes match, and runs the regression tests. [Required inputs and PS5 checklist](docs/phase511.md)
 
-To also copy the three verified files into the game, run `.\rebuild-phase511.cmd --install`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `.\rebuild-phase511.cmd --install "E:\Fallout 4\Data"`.
+To also copy the three verified files into the game, run `..\..\intstall.cmd --checkout . --install -- --fix-game-warnings`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `..\..\intstall.cmd --checkout . --install "E:\Fallout 4\Data" -- --fix-game-warnings`.
 
 ## Phase 1.2 · Extended PoC
 
