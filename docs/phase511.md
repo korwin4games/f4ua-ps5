@@ -47,7 +47,9 @@ The original strict `tools.tables` CLI exited 1 on all three table pairs for bot
 
 The existing localization-only and Phase 5.1 builds retain their flags. The experimental build reuses the Vault 111 diagnostic override set and omits MQ101 and its dialogue as before. It has one ESP and one dependency, `Fallout4.esm`. The integrated opt-in layer avoids a competing second override and an extra console load-order entry. Localized edits require an exact original table, StringID, owner, signature and field. The separate fixed-width game-field allowlist also requires an ordinal, exact old/new bytes and supporting evidence. Its production list is empty. The verifier checks identity, order and 1,249,090 unrelated subrecords across 118,056 overrides. No script, mesh, condition, alias or persistent reference changed.
 
-PowerShell commands from this branch, using the original read-only inputs:
+From the root of this branch, run `.\rebuild-phase511.cmd` in PowerShell to build, independently verify the artifacts and run the full test suite. The script stops at the first failure and prints the output directory on success. To use a different installation, set `F4UA_PYTHON`, `F4UA_DATA` or `F4UA_ARCHIVE` to absolute paths before running it.
+
+The individual commands below also include the source archive inventory.
 
 ```powershell
 $py = 'D:\Programs\Python3.10\python.exe'
