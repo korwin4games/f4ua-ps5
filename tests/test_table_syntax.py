@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from tools import tables
 from tools.base_assets import encode_table
-from tools.table_syntax import check_field, fingerprint, projection
+from tools.table_syntax import LITERAL_FORMATS, check_field, fingerprint, projection
 
 
 class FieldSyntaxTests(unittest.TestCase):
@@ -19,6 +19,21 @@ class FieldSyntaxTests(unittest.TestCase):
                 check_field("A " + spec, "Б")
         with self.assertRaises(ValueError):
             check_field("%s/sec %dHP", "%dHP %s/sec")
+
+    def test_scoped_literal_percentages_and_terminal_commands(self):
+        for key, literals in LITERAL_FORMATS.items():
+            for literal in literals:
+                with self.subTest(key=key, literal=literal):
+                    pair = ".strings", key
+                    check_field(literal + " %s", literal + " %s", pair=pair)
+                    with self.assertRaises(ValueError):
+                        check_field(literal + " %s", literal, pair=pair)
+                    if literal == "%rootSecurity":
+                        with self.assertRaises(ValueError):
+                            check_field(literal + " status", "стан", pair=pair)
+        # A damaged conversion with the same spelling in a different field still fails.
+        with self.assertRaises(ValueError):
+            check_field("Value", "%J", pair=(".strings", 1))
 
     def test_malformed_tokens_and_escapes(self):
         for value in ("%q", "%2$", "%.2", "%03", "<Alias=>", "<Alias.Something=X>",
