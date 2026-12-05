@@ -4,7 +4,7 @@
 
 ## Windows build and install
 
-To install the unified Phase 5.3 package, close Creation Kit and run `.\install.cmd` in the main `f4ua-ps5` folder. It forwards to the current installer in `local/phase53-worktree`, which builds, verifies, runs the tests and copies the files into `F4UA_DATA`. Use the same command after each fix.
+To install the unified Phase 5.3 package, close Creation Kit and run `.\install.cmd` in the main `f4ua-ps5` folder. It forwards to the current installer in `local/phase53-worktree`, which builds, verifies, runs the tests and copies the files into `F4UA_DATA`. Use the same command after each fix. To build and verify without installing, run `.\rebuild-phase53.cmd` in the same folder.
 
 The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. The earlier spelling `.\intstall.cmd` with no arguments also installs the unified package in this workspace. To reproduce a historical build in this checkout, select its builder explicitly, for example `.\intstall.cmd --builder tools.base_port`.
 

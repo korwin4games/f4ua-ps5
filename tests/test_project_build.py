@@ -72,3 +72,11 @@ class LauncherTests(unittest.TestCase):
                 for script in (main / "install.cmd", main / "intstall.cmd"):
                     self.assertEqual(run(main), (result, []))
                     self.assertEqual(run(main, "--install", data.name), (result, []))
+            script = main / "rebuild-phase53.cmd"
+            shutil.copyfile(ROOT / script.name, script)
+            self.assertEqual(run(main)[0], 1)
+            (linked.parent / script.name).write_text(
+                '@echo off\nif "%~1"=="" exit /b 0\n'
+                'if "%~2"=="terminal-delivery" exit /b 17\nexit /b 99\n')
+            self.assertEqual(run(main), (0, []))
+            self.assertEqual(run(main, "--mode", "terminal-delivery"), (17, []))
