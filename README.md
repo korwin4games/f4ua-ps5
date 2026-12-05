@@ -12,7 +12,7 @@ From the branch root, run `build.cmd` for all three packages, or `build.cmd buil
 
 ## Install on PS5
 
-Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Current version](VERSION) · [Release notes](releases)
+Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Published version](https://github.com/korwin4games/f4ua-ps5/blob/main/VERSION) · [Release notes](releases)
 
 ## Releasing an update
 

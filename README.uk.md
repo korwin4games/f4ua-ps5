@@ -12,7 +12,7 @@
 
 ## Встановлення на PS5
 
-Відкрийте **Creations** у нативній версії Fallout 4 для PS5, знайдіть **Fallout 4 Ukrainian Localization**, завантажте й увімкніть локалізацію та повністю перезапустіть гру. Історія випусків у цьому репозиторії починається з версії **0.5.0**. [Сторінка Bethesda Creations](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Поточна версія](VERSION) · [Історія випусків](releases)
+Відкрийте **Creations** у нативній версії Fallout 4 для PS5, знайдіть **Fallout 4 Ukrainian Localization**, завантажте й увімкніть локалізацію та повністю перезапустіть гру. Історія випусків у цьому репозиторії починається з версії **0.5.0**. [Сторінка Bethesda Creations](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Опублікована версія](https://github.com/korwin4games/f4ua-ps5/blob/main/VERSION) · [Історія випусків](releases)
 
 ## Як випустити оновлення
 
