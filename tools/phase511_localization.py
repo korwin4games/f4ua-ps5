@@ -10,13 +10,37 @@ import subprocess
 from tools.base_assets import extract, ui_lines, UI
 from tools.phase12_inputs import ba2_directory, base_tables, parse_tables
 from tools.tables import TOKEN, entries
+from tools.phase511_articles import ARTICLES
+from tools.phase511_contracts import DISPLAY_CONTRACTS
+from tools.phase511_display import EDITS
+from tools.table_syntax import check_field
 
 PERCENT_WORD = re.compile(r"(?<=\d)%\s+[a-zA-Z]+")
 DYNAMIC = re.compile(r"<(?:alias|global|token|mag>|dur>|area>)", re.I)
 
 
-def token_status(source, target, delivered):
+CONTEXT_EDITS = {owner[-2:] for owner in (*ARTICLES, *EDITS)}
+
+
+def token_status(source, target, delivered, pair=None):
+    if pair is not None:
+        try:
+            check_field(source, delivered, DISPLAY_CONTRACTS.get(pair), pair=pair)
+        except ValueError as exc:
+            return "actionable", str(exc)
+        if pair in CONTEXT_EDITS:
+            return "corrected", "The reviewed field preserves the required substitutions, cues and formatting."
+        if pair in DISPLAY_CONTRACTS:
+            return "reviewed display difference", "The delivered, balanced display tokens match the individual field review."
     before, after = TOKEN.findall(source), TOKEN.findall(delivered)
+    if pair is not None and before != after and [t.casefold() for t in before] == [t.casefold() for t in after]:
+        return "equivalent token spelling", "The same case-insensitive expansion is present in this field."
+    if pair is not None and before != after and sorted(before) == sorted(after) and all(DYNAMIC.match(t) for t in before + after):
+        return "named tokens reordered", "The same named expansions occur with identical multiplicities."
+    if pair is not None and before != after and not any(DYNAMIC.match(t) for t in before + after):
+        # check_field above has already verified formatting and decoded every named value.
+        if all(t.startswith("<") for t in before + after):
+            return "equivalent token spelling", "The normalized markup attributes agree."
     if before == after and target != delivered:
         return "corrected", "Reviewed replacement matches stock token sequence"
     # The legacy expression recognizes the start of English prose after a percentage as a conversion.
@@ -69,8 +93,8 @@ def audit(stock, f4ua, candidate, mapping, tar):
                 yield dict(row, category="stock encoding", status="Windows-1252 compatible",
                            source_hex=src.hex(), interpretation=legacy, translated=translation, delivered=value)
                 continue
-            if TOKEN.findall(source) != TOKEN.findall(translation):
-                status, reason = token_status(source, translation, value)
+            if TOKEN.findall(source) != TOKEN.findall(translation) or (kind, key) in CONTEXT_EDITS:
+                status, reason = token_status(source, translation, value, (kind, key))
                 yield dict(row, category="token difference", status=status, reason=reason,
                            stock=source, translation=translation, delivered=value)
     with stock.open("rb") as f:
@@ -90,6 +114,9 @@ def audit(stock, f4ua, candidate, mapping, tar):
 def evidence(row):
     status = row["status"]
     dispositions = {
+        "reviewed display difference": ("F4UA", "Localized display markup or a literal cue differs", "Verified against the reviewed display tokens"),
+        "equivalent token spelling": ("F4UA", "Case or equivalent markup syntax differs", "Normalized display or named tokens agree"),
+        "actionable": ("undetermined", "Delivered field failed strict verification", "Inspect the field diagnostic"),
         "translated": ("F4UA", "The stock entry had no translation", "Added a reviewed Ukrainian value"),
         "corrected": ("F4UA", "The translated tokens or font references differ from stock", "Applied the reviewed field correction"),
         "scanner false positive": ("validation tool", "A prose percentage matched a printf pattern", "Preserve the percentage and wording"),

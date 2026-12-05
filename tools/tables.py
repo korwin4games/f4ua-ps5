@@ -1,8 +1,13 @@
 """Read Fallout string tables without exporting translations."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import struct
+import sys
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 KINDS = {".strings", ".ilstrings", ".dlstrings"}
 
@@ -35,25 +40,39 @@ def entries(data, kind):
         yield key, data[pos:end]
 
 
-# Conservative sequence check for common UI markup and substitution tokens.
+# Historical audit signature. Keep this stable for comparisons to the Phase 5.1 report.
 TOKEN = re.compile(r"</?[^<>\n]+>|%%|%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?[diufsgxX]|\{[^{}\n]+\}")
 
 
-def compare(source, translated):
+def compare(source, translated, *, kind=None):
+    from tools.table_syntax import check_field
+    from tools.phase511_contracts import DISPLAY_CONTRACTS
     if source.keys() != translated.keys():
         raise ValueError("string ID sets differ")
+    failures = []
     for key, text in source.items():
-        target = translated[key]
-        if text.strip() and not target.strip():
-            raise ValueError(f"empty translation at {key:#x}")
-        if "\ufffd" in target or "\0" in target:
-            raise ValueError(f"damaged translation at {key:#x}")
-        if TOKEN.findall(text) != TOKEN.findall(target):
-            raise ValueError(f"changed token sequence at {key:#x}")
+        try:
+            check_field(text, translated[key], DISPLAY_CONTRACTS.get((kind, key)), pair=(kind, key))
+        except ValueError as exc:
+            failures.append(f"{key:08X}: {exc}")
+    if failures:
+        raise ValueError("\n".join(failures))
 
 
-def read_texts(path):
-    return {key: raw.decode("utf-8") for key, raw in entries(path.read_bytes(), path.suffix.lower())}
+def read_texts(path, *, stock=False):
+    from tools.phase12 import ENGLISH_SHA
+    raw = path.read_bytes()
+    kind = path.suffix.lower()
+    legacy = stock and hashlib.sha256(raw).hexdigest() == ENGLISH_SHA.get(kind)
+    result = {}
+    for key, value in entries(raw, kind):
+        try:
+            result[key] = value.decode("utf-8")
+        except UnicodeDecodeError:
+            if not legacy:
+                raise ValueError(f"invalid UTF-8 at {kind} {key:08X}") from None
+            result[key] = value.decode("cp1252")
+    return result
 
 
 if __name__ == "__main__":
@@ -63,5 +82,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.source.suffix.lower() != args.translation.suffix.lower():
         parser.error("table kinds differ")
-    compare(read_texts(args.source), read_texts(args.translation))
+    compare(read_texts(args.source, stock=True), read_texts(args.translation), kind=args.source.suffix.lower())
     print("IDs, UTF-8 and recognized tokens verified.")

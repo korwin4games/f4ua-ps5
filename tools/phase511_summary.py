@@ -36,7 +36,7 @@ def summarize(warnings, localization):
     categories = Counter((r["category"], r["status"]) for r in localization)
     for (category, status), count in sorted(categories.items()):
         resolved = status in ("translated", "corrected")
-        review = status in ("unresolved dynamic text", "markup review", "text review", "English fallback")
+        review = status in ("unresolved dynamic text", "markup review", "text review", "English fallback", "actionable")
         yield dict(tool="Python", category=category+" / "+status, stock="", empty_control="", historical="",
                    phase51=count, corrected=0 if resolved else count, cleared=count if resolved else 0,
                    new=0, repeated_rows="", summary_or_info="", schema_discrepancy="",

@@ -82,6 +82,7 @@ class ReviewTests(unittest.TestCase):
     def apply(self, text, mapping):
         values = {".strings": {7: b"Select %s?"}}
         with (patch.object(phase511, "REPLACEMENTS", {self.owner: text}),
+              patch.object(phase511, "ARTICLES", {}), patch.object(phase511, "EDITS", {}),
               patch.object(phase511, "BOOK_FONTS", {}), patch.object(phase511, "MARKUP", {})):
             return phase511.apply_text(values, values, mapping)
 

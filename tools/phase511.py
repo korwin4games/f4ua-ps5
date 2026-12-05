@@ -6,12 +6,23 @@ from collections import defaultdict
 
 from tools.phase511_text import BOOK_FONTS, MARKUP, REPLACEMENTS, REVIEWED_LONG_CELLS
 from tools.phase12_inputs import sha
-from tools.tables import TOKEN
+from tools.phase511_articles import ARTICLES, render_article
+from tools.phase511_display import EDITS
+from tools.phase511_contracts import DISPLAY_CONTRACTS
+from tools.table_syntax import check_field
+
+
+def stock_text(raw):
+    """Decode an entry from an already authenticated stock English table."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252")
 
 
 def apply_text(english, baseline, mapping):
     slots = defaultdict(list)
-    for owner in (*REPLACEMENTS, *MARKUP, *BOOK_FONTS):
+    for owner in dict.fromkeys((*REPLACEMENTS, *MARKUP, *BOOK_FONTS, *ARTICLES, *EDITS)):
         slots[owner[-2:]].append(owner)
     actual = defaultdict(list)
     rows = csv.DictReader(io.StringIO(mapping.decode("ascii")))
@@ -30,9 +41,11 @@ def apply_text(english, baseline, mapping):
     for pair, (owner,) in sorted(slots.items()):
         kind, key = pair
         _, sig, field, _, _ = owner
-        source = english[kind][key].decode()
+        source = stock_text(english[kind][key])
         before = baseline[kind][key]
-        if owner in BOOK_FONTS:
+        if owner in ARTICLES:
+            text = render_article(source, ARTICLES[owner])
+        elif owner in BOOK_FONTS:
             face, count = BOOK_FONTS[owner]
             source_attribute = " face='$Papier_font'"
             target_attribute = f" face='{face}'" if face else ""
@@ -51,14 +64,23 @@ def apply_text(english, baseline, mapping):
             text = text.replace(old, new)
             if sig == "TERM":
                 text = text.rstrip("\r\n") + source[len(source.rstrip("\r\n")):]
-        else:
+        elif owner in REPLACEMENTS:
             text = REPLACEMENTS[owner]
+        else:
+            text = before.decode()
+        if owner in EDITS:
+            digest, edits = EDITS[owner]
+            if sha(text.encode()) != digest:
+                raise ValueError(f"reviewed display input differs at {key:08X}")
+            for start, end, replacement in reversed(edits):
+                text = text[:start] + replacement + text[end:]
         value = text.encode()
         if not text.strip() or "\0" in text or "\ufffd" in text:
             raise ValueError(f"damaged replacement for {kind} {key:08X}")
-        if owner not in BOOK_FONTS and (TOKEN.findall(source) != TOKEN.findall(text)
-                or re.findall(r"\r\n|\r|\n", source) != re.findall(r"\r\n|\r|\n", text)):
-            raise ValueError(f"unsafe replacement for {kind} {key:08X}")
+        check_field(source, text, DISPLAY_CONTRACTS.get(pair), pair=pair)
+        if owner in REPLACEMENTS or owner in ARTICLES or owner in MARKUP:
+            if re.findall(r"\r\n|\r|\n", source) != re.findall(r"\r\n|\r|\n", text):
+                raise ValueError(f"changed line structure for {kind} {key:08X}")
         if sig == "CELL" and (len(before) <= 33 or (len(value) > 33) != (key in REVIEWED_LONG_CELLS)):
             raise ValueError(f"unexpected CELL byte length for {key:08X}")
         if before == value:
