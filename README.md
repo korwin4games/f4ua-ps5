@@ -4,6 +4,8 @@
 
 ## Base-game build for the next PS5 test
 
+[Current verification, artifact hashes and outstanding retail checks](docs/phase511-continuation.md)
+
 Use the **Phase 5.1** private candidate for the next console test. It preserves the Vault 111 diagnostic ESP and adds terminal glyphs, uniform pause labels, Pip-Boy and perk-chart text. Retail verification of this candidate is pending. [Build, CK upload and PS5 checklist](docs/phase51.md) · [Earlier base builds and archive controls](docs/base-port.md)
 
 ## Rebuild the experimental Phase 5.1.1 candidate

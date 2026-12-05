@@ -12,7 +12,7 @@ Updated / Оновлено: 2026-12-05. Target: native retail PS5, official Crea
 | 4 — DLC | Pending / Заплановано | Separate dependency-aware modules for all six DLC; repeat mapping, validation and retail tests. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Host verified, retail pending / Перевірено на ПК, очікує PS5 | Reproduce the earlier gate result with the same ESP. Check terminal wrapping and glyphs, pause focus, Pip-Boy labels, dynamic values, seven perk headers, cold restart and rollback. |
-| 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Experimental, retail pending / Експериментальна, очікує PS5 | Review the remaining editor, schema and localization findings and run the base-game regressions. Дослідити решту попереджень і виконати перевірки базової гри. [EN](docs/phase511.md) · [УК](docs/phase511.uk.md) |
+| 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет

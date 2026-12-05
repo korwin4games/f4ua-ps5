@@ -2,6 +2,10 @@
 
 [Українська версія](phase511.uk.md)
 
+The continued candidate has 569 CK command-line entries, 1,788 raw FO4Dump diagnostics and 57 passing tests. The active-file GUI displayed 570. Retail testing is pending. [Current results and artifact digests](phase511-continuation.md)
+
+## Historical baseline at 2d53eba
+
 **Experimental host build, 5 December 2026. Retail acceptance is pending.** The opt-in build clears 77 interior-name warnings and their 77 initialization summaries. Creation Kit still emits 653 command-line log entries. FO4Dump still emits 1,891 diagnostics. The corrected candidate adds zero occurrences in either comparison with Phase 5.1. Phase 5.1 remains the candidate in the ongoing retail test.
 
 ## Reproduced counts
