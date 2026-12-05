@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from tools import phase52, phase53, phase53_readback
+from tools import pc_profile, phase52, phase53, phase53_readback
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
 from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ROOT, write_atomic
@@ -163,6 +163,8 @@ def run(args, out):
         install_payload(payload, destination, backup_root=BUILD / "phase54-backups")
         for name, blob in payload.items():
             print(f"{destination / name}  {sha(blob)}")
+        if first == "pc" and (args.profile or args.install_to is None):
+            pc_profile.configure(args.profile or pc_profile.documents_profile())
 
 
 def main():
@@ -180,11 +182,14 @@ def main():
     parser.add_argument("--java", default=os.getenv("F4UA_JAVA", "java"))
     parser.add_argument("--archive2", type=Path, help="installed Creation Kit Archive2.exe (Xbox build)")
     parser.add_argument("--install-to", type=Path)
+    parser.add_argument("--profile", type=Path, help="PC player's Settings/INI directory (supports mod-manager profiles)")
     args = parser.parse_args()
     if args.from_phase53 and args.action != "build":
         parser.error("--from-phase53 applies to build")
     if args.install_to and args.action != "install":
         parser.error("--install-to applies to install")
+    if args.profile and (args.action != "install" or args.platform != "pc"):
+        parser.error("--profile applies only to PC installation")
     if args.action == "install" and (args.platform == "all" or not (args.install_to or args.data).is_dir()):
         parser.error("select one platform and an existing installation Data directory")
     if args.action == "build":
