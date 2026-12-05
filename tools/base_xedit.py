@@ -15,8 +15,9 @@ FORM = re.compile(rb"^([A-Z0-9_]{4}) - [^[]+ \[([0-9A-F]{8})\]")
 REFERENCE = re.compile(rb'(not found in "?[A-Z0-9_]{4} - [^[]+ \[[0-9A-F]{8}\]).*')
 
 
-def diagnostics(log):
-    ancestors, result = {}, Counter()
+def diagnostic_rows(log):
+    """Yield every original diagnostic, its record, field path and comparison key."""
+    ancestors = {}
     lines = log.read_bytes().split(b"\r\n")
     morph_owners = {}
     npc = None
@@ -46,12 +47,15 @@ def diagnostics(log):
                 form = FORM.match(node)
                 if form:
                     owner = morph_owners.get(index, form.groups())
-                    result[(owner, tuple(path), REFERENCE.sub(rb"\1", message))] += 1
+                    yield index + 1, owner, tuple(reversed(path)), message, REFERENCE.sub(rb"\1", message)
                     break
                 path.append(node)
             else:
                 raise ValueError("diagnostic without an owning record")
-    return result
+
+
+def diagnostics(log):
+    return Counter((owner, tuple(reversed(path)), message) for _, owner, path, _, message in diagnostic_rows(log))
 
 
 def compare(directory):

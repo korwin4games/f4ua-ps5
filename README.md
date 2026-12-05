@@ -8,7 +8,9 @@ Use the **Phase 5.1** private candidate for the next console test. It preserves 
 
 ## Phase 1.2 · Extended PoC
 
-The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Its retail PS5 test is pending. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.
+The host-validated candidate uses actual F4UA text in 11 base-game overrides, including quest objectives, a dialogue prompt and a voiced subtitle. Phase 3 supersedes the probe. Its retail scenarios now run on the base build. The local build produces `build/F4UAExtended.esp` and a private English/Ukrainian comparison sheet.
+
+The experimental warning-cleanup build has a separate output directory and retail checklist. [Phase 5.1.1](docs/phase511.md)
 
 [Install on PS5](poc/phase12-retail.md#installation) · [Build, validation and Phase 2 blockers](docs/phase12.md) · [StringID mapping](reports/phase12-mapping.csv) · [Coverage](reports/phase12-coverage.csv) · [Retail PS5 checklist](poc/phase12-retail.md) · [Achievement Friendly research](docs/achievement-friendly.md)
 

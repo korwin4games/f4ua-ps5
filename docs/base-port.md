@@ -8,6 +8,8 @@ The tester confirmed that Creation Kit listed `F4UABase - Main_ps.ba2` under **P
 
 For the next private retail run use the Phase 5.1 package. The earlier menu build below is the rollback control. [Phase 5.1 build, upload instructions and checklist](phase51.md)
 
+The opt-in warning cleanup has separate host evidence and a base-game regression route. [Experimental Phase 5.1.1](phase511.md)
+
 ## Install for a private test
 
 1. From the repository root, run the commands below on the authoring PC. You need Python 3.10 and 7z-capable bsdtar. Use `--data` or `--archive` to override this PC’s Fallout 4 Data folder or the neighboring `F4UA.7z`. `install` rebuilds and verifies the ESP and companion, then stages the ESP and two identical archive copies in Data. The PC copy is `F4UABase - Main.ba2`. The PlayStation copy is `F4UABase - Main_ps.ba2`. The installer can upgrade the verified previous build. It stops if it encounters an unknown file at a destination.

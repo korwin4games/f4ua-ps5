@@ -1,0 +1,65 @@
+tool,category,stock,empty_control,historical,phase51,corrected,cleared,new,repeated_rows,summary_or_info,schema_discrepancy,scanner_false_positive,open_review,risk,verification,correction_or_blocker
+CK,NPC tint,2,2,2,2,2,0,0,0,0,0,0,2,visual,"Compared per-form, field and message counts against both controls",Verify race/sex/template index and appearance before choosing an entry.
+CK,coordinate,1,1,1,1,1,0,0,0,0,0,0,1,high,"Compared per-form, field and message counts against both controls","Confirm intended placement, enable state and bounds in game."
+CK,default object,4,4,4,4,4,0,0,0,0,0,0,4,high,"Compared per-form, field and message counts against both controls",Check executable registry and required target type. Existing target alone is insufficient.
+CK,dialogue quest stage,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls",Find the intended quest transition and validate subsequent objectives.
+CK,door marker,3,3,3,3,3,0,0,0,0,0,0,3,high,"Compared per-form, field and message counts against both controls","Verify both directions, arrival position and companion traversal."
+CK,dummy leveled list,20,20,20,20,20,0,0,0,0,0,0,20,high,"Compared per-form, field and message counts against both controls",The editor predicts an invisible ref. No intended leveled list is identified.
+CK,duplicate Editor ID,1,1,1,1,1,0,0,0,0,0,0,1,high,"Compared per-form, field and message counts against both controls",Audit engine registrations and name-based lookups of both objects.
+CK,empty effect list,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls",Test whether this is a marker spell before assigning an effect.
+CK,instance initialization,6,6,6,6,6,0,0,0,6,0,0,0,summary,"Compared per-form, field and message counts against both controls",Trace the related object-template warning.
+CK,interior initialization,0,0,143,143,66,77,0,0,66,0,0,0,display,"Compared per-form, field and message counts against both controls",Check the preceding diagnostic for this CELL.
+CK,interior name,0,0,143,143,66,77,0,0,0,0,0,66,display,"Compared per-form, field and message counts against both controls","Review a complete idiomatic label within 33 UTF-8 bytes, then verify the door prompt."
+CK,linked reference,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls",Verify the specific target against the master and inspect template/script consumers.
+CK,location precedence,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls","Verify effective encounter zone, location ownership and quest selection."
+CK,log summary,1,1,2,1,1,0,0,0,1,0,0,0,none,"Compared per-form, field and message counts against both controls",Editor summary or separator.
+CK,logger notice,2,2,0,2,2,0,0,0,2,0,0,0,evidence,"Compared per-form, field and message counts against both controls",CK reported log reinjection. Retain the raw line.
+CK,material swap,7,7,7,7,7,0,0,0,0,0,0,7,visual,"Compared per-form, field and message counts against both controls",Verify material assignment and appearance against the placed object.
+CK,missing location,1,1,1,1,1,0,0,0,0,0,0,1,high,"Compared per-form, field and message counts against both controls",Reconstruct intended location membership and test streaming.
+CK,missing scene,1,1,1,1,1,0,0,0,0,0,0,1,high,"Compared per-form, field and message counts against both controls",Verify collection membership and its quest consumers before restoring the scene.
+CK,navmesh cover,233,233,233,233,233,0,0,0,0,0,0,233,high,"Compared per-form, field and message counts against both controls","Cover regeneration requires original mesh adjacency, combat cover and pathing tests."
+CK,object template,6,6,6,6,6,0,0,0,0,0,0,6,high,"Compared per-form, field and message counts against both controls",Determine which template the spawned instance should inherit.
+CK,occlusion primitive,8,8,8,8,8,0,0,3,0,0,0,8,visual,"Compared per-form, field and message counts against both controls",Compare occlusion from both sides and at cell boundaries.
+CK,persistence location,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls",Validate streaming and persistence before moving this reference.
+CK,quest reward,3,3,3,3,3,0,0,0,0,0,0,3,high,"Compared per-form, field and message counts against both controls",Establish whether the quest is reachable and awards XP.
+CK,reference group,24,24,24,24,24,0,0,0,0,0,0,24,high,"Compared per-form, field and message counts against both controls",Establish the intended grouping and references in the cell before changing membership.
+CK,reference initialization,50,50,50,50,50,0,0,0,50,0,0,0,summary,"Compared per-form, field and message counts against both controls",Correlate with the placed reference and preceding primary message.
+CK,scene dialogue distance,31,31,31,31,31,0,0,0,0,0,0,31,high,"Compared per-form, field and message counts against both controls","Verify dialogue type, range and speaker selection in the named scene."
+CK,scene duplicate action,38,38,38,38,38,0,0,1,0,0,0,38,high,"Compared per-form, field and message counts against both controls",Identify every scene/script consumer and play both branches before renumbering.
+CK,scene load trace,29,29,29,29,29,0,0,5,29,0,0,0,none,"Compared per-form, field and message counts against both controls",Load-time state announcement.
+CK,scene package list,4,4,4,4,4,0,0,0,0,0,0,4,high,"Compared per-form, field and message counts against both controls",No intended actor package established. Exercise action entry and exit.
+CK,scene phase link,6,6,6,6,6,0,0,0,0,0,0,6,high,"Compared per-form, field and message counts against both controls",Resolve inbound links and prove the destination phase runs.
+CK,script attachment,3,3,3,3,3,0,0,0,0,0,0,3,high,"Compared per-form, field and message counts against both controls",Trace parent inheritance and script lifecycle on an existing save.
+CK,tint resource,24,24,24,24,24,0,0,12,0,0,0,24,visual,"Compared per-form, field and message counts against both controls",Check stock and DLC resource membership and compare the affected face.
+CK,unrecognized setting,1,1,1,1,1,0,0,0,0,0,0,1,engine,"Compared per-form, field and message counts against both controls",Compare consumers across engine versions before changing the identifier.
+CK,weapon animation,2,2,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls","Test weapon, actor, race and animation graph together."
+FO4Dump,NPC NAM7,3015,0,1553,1553,1553,0,0,0,0,1553,0,0,schema,"Compared per-form, field and message counts against both controls",The schema marks this unused float required. Compare the full stock NPC population and independent CK diagnostics.
+FO4Dump,condition parameter,2,0,0,0,0,0,0,0,0,0,0,0,high,"Compared per-form, field and message counts against both controls",Resolve the function and its first parameter before interpreting the second parameter.
+FO4Dump,face morph,165,0,104,104,104,0,0,0,0,0,0,104,visual,"Compared per-form, field and message counts against both controls","Inspect the NPC race, morph group and template before changing an index."
+FO4Dump,null reference,26,0,18,18,18,0,0,14,0,0,0,18,high,"Compared per-form, field and message counts against both controls",Establish whether the caller expects an optional value and identify its target.
+FO4Dump,package alias,1,0,0,0,0,0,0,0,0,0,0,0,high,"Compared per-form, field and message counts against both controls",Trace package location data to the owning quest alias.
+FO4Dump,quest alias,133,0,88,88,88,0,0,3,0,0,0,88,high,"Compared per-form, field and message counts against both controls",Check script property or linked alias ordinal against the referenced quest and fragment.
+FO4Dump,quest stage,99,0,73,71,71,0,0,5,0,0,0,71,high,"Compared per-form, field and message counts against both controls",Match stage value to its owning quest and trace the caller's condition.
+FO4Dump,reference type,2,0,0,0,0,0,0,0,0,0,0,0,high,"Compared per-form, field and message counts against both controls",The FormID resolves to a different signature. The intended object is unknown.
+FO4Dump,required member,575,0,2,2,2,0,0,0,0,0,0,2,high,"Compared per-form, field and message counts against both controls",Inspect cardinality and the actual consumer before adding a field.
+FO4Dump,short wind field,1163,0,0,0,0,0,0,0,0,0,0,0,visual,"Compared per-form, field and message counts against both controls",Inspect Wind - Detached End in the stock rope schema and verify wind simulation before adding a byte.
+FO4Dump,tint layer index,2,0,0,0,0,0,0,0,0,0,0,0,visual,"Compared per-form, field and message counts against both controls",Compare the indexed layer to the actor's race and template.
+FO4Dump,unknown enum,246,0,0,0,0,0,0,0,0,0,0,0,schema,"Compared per-form, field and message counts against both controls",The decoder has no name for the stored value. Identify its engine meaning before changing flags.
+FO4Dump,unresolved FormID,153,0,55,55,55,0,0,0,0,0,0,55,high,"Compared per-form, field and message counts against both controls",Look up the target in the master. Restoration needs authoritative target identity.
+JPEXS,external SWF import,,,,1,1,0,0,0,1,0,0,0,display,"BSArch member hashes, SWF import tags and JPEXS export log",Resolve the original font library beside each movie and repeat export
+Python tables,strict table check,,,,3,3,0,0,0,3,0,0,0,display,Original strict CLI exit status and complete per-key comparison,"See per-ID stock encoding, source gap and token results"
+Python,StringID gap / no mapped stock field,,,,2,2,0,0,,,,0,0,display,Per-key comparison with built BA2,no mapped stock field
+Python,StringID gap / no stock ID,,,,2,2,0,0,,,,0,0,display,Per-key comparison with built BA2,no stock ID
+Python,StringID gap / translated,,,,26,0,26,0,,,,0,0,display,Per-key comparison with built BA2,translated
+Python,dictionary gap / cross-title text,,,,2,2,0,0,,,,0,0,display,Per-key comparison with built BA2,cross-title text
+Python,dictionary gap / language neutral,,,,4,4,0,0,,,,0,0,display,Per-key comparison with built BA2,language neutral
+Python,dictionary gap / no stock key,,,,49,49,0,0,,,,0,0,display,Per-key comparison with built BA2,no stock key
+Python,dictionary gap / translated,,,,148,0,148,0,,,,0,0,display,Per-key comparison with built BA2,translated
+Python,stock encoding / Windows-1252 compatible,,,,75,75,0,0,,,,0,0,display,Per-key comparison with built BA2,Windows-1252 compatible
+Python,token difference / corrected,,,,13,0,13,0,,,,0,0,display,Per-key comparison with built BA2,corrected
+Python,token difference / markup review,,,,67,67,0,0,,,,0,67,display,Per-key comparison with built BA2,markup review
+Python,token difference / named tokens reordered,,,,5,5,0,0,,,,0,0,display,Per-key comparison with built BA2,named tokens reordered
+Python,token difference / scanner false positive,,,,80,80,0,0,,,,80,0,display,Per-key comparison with built BA2,scanner false positive
+Python,token difference / text review,,,,120,120,0,0,,,,0,120,display,Per-key comparison with built BA2,text review
+Python,token difference / unresolved dynamic text,,,,18,18,0,0,,,,0,18,display,Per-key comparison with built BA2,unresolved dynamic text
+Python,unavailable book font / corrected,,,,35,0,35,0,,,,0,0,display,Per-key comparison with built BA2,corrected

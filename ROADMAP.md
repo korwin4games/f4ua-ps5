@@ -6,12 +6,13 @@ Updated / Оновлено: 2026-12-05. Target: native retail PS5, official Crea
 | --- | --- | --- |
 | 1 — Archive audit / Аудит | Complete / Готово | 72 files inventoried; 170,923 entries structurally validated. |
 | 1.1 — Glyph probe / Тест символів | Retail pass / Пройдено PS5 | Ukrainian item name, restart and disable checks documented. |
-| 1.2 — Extended PoC / Розширений тест | PC validated; PS5 pending / ПК готово, PS5 очікує | Verify all observable fields of 11 overrides, subtitles, English audio, quest progression and rollback. |
+| 1.2 — Extended PoC / Розширений тест | Superseded by Phase 3 / Замінено фазою 3 | The 11-record route, subtitles, English audio, progression and rollback are base-game regression checks. Маршрут з 11 записів, субтитри, англійська озвучка, поступ і відкат входять до перевірки базової гри. |
 | 2 — Base converter / Конвертер | Implemented for pinned base master / Реалізовано для базової гри | Reproducible mapping/build; review token differences, gaps, nested records, conflicts and version changes. Generalization to DLC remains open. |
 | 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
 | 4 — DLC | Pending / Заплановано | Separate dependency-aware modules for all six DLC; repeat mapping, validation and retail tests. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Host verified, retail pending / Перевірено на ПК, очікує PS5 | Reproduce the earlier gate result with the same ESP. Check terminal wrapping and glyphs, pause focus, Pip-Boy labels, dynamic values, seven perk headers, cold restart and rollback. |
+| 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Experimental, retail pending / Експериментальна, очікує PS5 | Review the remaining editor, schema and localization findings and run the base-game regressions. Дослідити решту попереджень і виконати перевірки базової гри. [EN](docs/phase511.md) · [УК](docs/phase511.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
@@ -26,7 +27,7 @@ For the next private upload use the reproducible Phase 5.1 candidate. The host a
 4. **P1 — Pip-Boy UI.** Check all translated tabs, status, inventory, workshop and quest prompts, stats categories and engine-provided values on the same save. Record archive-only map and dictionary evidence separately.
 5. **P1 — Perk chart / Меню розвитку.** Check both text layers of the seven headers, prompts, level and point counts at two levels and zoom settings. Verify existing perk descriptions and rank selection.
 6. **P1 — Archive delivery:** isolate ESP-only vs dictionary BA2 vs menu SWF builds. Translated pause menu is visible on retail, but this does not establish dictionary, string-table or font replacement support. Check archive-only map text and UI keys; record hashes and processing messages.
-7. **P1 — Extended PoC and regression:** complete the four-run checklist, including English audio, subtitles, token differences, missing IDs, long CELL names, record conflicts and gameplay-critical quest/script behavior.
+7. **P1 — Base-game regression / Регресія базової гри.** Run the four-pass Phase 1.2 route with the base candidate. Check every observable field, English audio, subtitles, quest and dialogue progression, missing IDs, long CELL names, restart and rollback. Виконайте чотири прогони маршруту фази 1.2 з базовою збіркою. Перевірте видимі поля, англійську озвучку, субтитри, діалоги й завдання, відсутні ID, довгі назви CELL, перезапуск і відкат. [EN](docs/phase511.md) · [УК](docs/phase511.uk.md)
 8. **P2 — DLC and release:** defer broad DLC work until base progression is stable. Research permissions and trophy eligibility in parallel; use separate test saves.
 
 ## Retail feedback / Результати тестування PS5 — 2026-12-05
