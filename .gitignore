@@ -33,5 +33,6 @@
 !/reports/phase511-contextual-decisions.csv
 !/reports/phase52-ui-coverage.csv
 !/install.cmd
+!/build.cmd
 !/rebuild-phase53.cmd
 !/reports/phase53-dictionary-decisions.csv

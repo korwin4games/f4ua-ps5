@@ -1,5 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+if /i "%~1"=="--platform" goto platform
 if exist "%~dp0local\phase53-worktree\install.cmd" goto integration
 if not exist "%~dp0tools\phase53.py" (
     >&2 echo Missing Phase 5.3 installer at "%~dp0local\phase53-worktree\install.cmd".
@@ -14,3 +15,7 @@ exit /b %errorlevel%
 
 :integration
 "%~dp0local\phase53-worktree\install.cmd" %*
+
+:platform
+call "%~dp0build.cmd" install %*
+exit /b %errorlevel%

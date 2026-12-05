@@ -142,7 +142,13 @@ def install_new(destination, blob):
 
 
 def install(files, data, *, backup_root=None, refresh_matching=False):
-    # All builds stage the same three names. Serialize the preflight, snapshot and writes.
+    # The legacy PS5 authoring workflow also needs the platform-suffixed copy.
+    payload = {**files, PLAYSTATION_ARCHIVE: files[ARCHIVE]}
+    return install_payload(payload, data, backup_root=backup_root, refresh_matching=refresh_matching)
+
+
+def install_payload(files, data, *, backup_root=None, refresh_matching=False):
+    # All targets share a destination lock, including when their filename sets overlap.
     lock = data / ".f4ua-install.lock"
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
     try:
@@ -158,9 +164,6 @@ def install(files, data, *, backup_root=None, refresh_matching=False):
 
 
 def stage_files(files, data, backup_root, *, refresh_matching=False):
-    # The CK upload dialog looks for a platform suffix on the archive filename.
-    # Both authoring copies use the verified General archive.
-    files = {**files, PLAYSTATION_ARCHIVE: files[ARCHIVE]}
     # Check every destination before writing any of them.
     previous = {}
     for name, blob in files.items():
@@ -168,7 +171,7 @@ def stage_files(files, data, backup_root, *, refresh_matching=False):
         if destination.is_symlink():
             raise ValueError(f"Different file at {destination} (symbolic link). Installation stopped.")
         old = destination.read_bytes() if destination.exists() else None
-        if old is not None and old != blob and sha(old) not in KNOWN_INSTALLS[name]:
+        if old is not None and old != blob and sha(old) not in KNOWN_INSTALLS.get(name, ()):
             raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
     content_changed = any(old != files[path.name] for path, old in previous.items())

@@ -83,7 +83,7 @@ def gallery_readback(archive, stock_library):
                 reviewed_exceptions=sorted(exceptions))
 
 
-def audit(package, data, baseline):
+def audit(package, data, baseline, *, archive_name=ARCHIVE):
     esp = checked(package / PLUGIN, ESP_B)
     # The master comparison expects vanilla VMAD bytes. Prove the *entire* delivered
     # ESP from the localization reference and approved edits before comparing fields.
@@ -97,7 +97,7 @@ def audit(package, data, baseline):
         raise ValueError("Unexpected book-only plugin changes")
     if len(APPROVED) != 103 or repair_game_fields(reference, APPROVED) != esp:
         raise ValueError("Unified ESP differs from the 103 approved game-field edits")
-    with (package / ARCHIVE).open("rb") as stream:
+    with (package / archive_name).open("rb") as stream:
         archive = phase52.members(stream)
     if archive[phase53_books.DL] != expected_books or sha(expected_books) != phase53_book_styles.TABLE_SHA:
         raise ValueError("Published book descriptions differ from the reviewed print edition")
