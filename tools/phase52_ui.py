@@ -5,6 +5,7 @@ import struct
 
 from tools.base_menus import uint30
 from tools.phase51_ui import MOVIES
+from tools.phase52_credits import HEADINGS
 from tools.ui_abc import MovieABC
 from tools.ui_display import Code, display_lookup
 from tools.ui_swf import rect_end, transform
@@ -110,6 +111,9 @@ def modal_keys(values):
 
 
 def dynamic(stem, abc, english, values, location):
+    if stem == "creditsmenu":
+        display_argument(abc, {k: v.upper() for k,v in HEADINGS.items()},
+                         222, "566965564b0234963741f8a5b3abf7aa8b25a2ed11d9a2625596769dafe12e0d")
     if stem == "mainmenu":
         keys = {"$" + k for k in OPTIONS} | {k for k in values if k.startswith("$Settings_")}
         mapping = rendered(keys, english, values)

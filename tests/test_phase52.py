@@ -1,6 +1,5 @@
 import os
 import io
-import struct
 import unittest
 from pathlib import Path
 
@@ -148,3 +147,13 @@ class InterfaceTests(unittest.TestCase):
             name = f"interface/{stem}.swf".encode()
             self.assertEqual(self.contents(self.overlay[name])[0].data(),self.contents(self.base[name])[0].data())
         self.assertEqual(ui_lines(self.overlay[UI])[1].keys(), self.en.keys())
+
+    def test_credits_translate_roles_at_the_line_boundary(self):
+        name = b"interface/creditsmenu.swf"
+        old = self.contents(self.stock[name])[0]
+        new = self.contents(self.overlay[name])[0]
+        before = {i: c for i, _, _, _, c, _ in old.bodies()}
+        changed = {i for i, _, _, _, c, _ in new.bodies() if c != before[i]}
+        self.assertEqual(changed, {222})
+        self.assertIn("ПРОВІДНИЙ ПРОГРАМІСТ", new.strings)
+        self.assertNotIn(b"interface/credits.txt", self.overlay)
