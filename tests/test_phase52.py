@@ -17,6 +17,7 @@ from tools.base_port import ARCHIVE, BUILD, PLUGIN
 from tools.phase12_inputs import sha
 from tools.ui_abc import MovieABC, Reader
 from tools.phase52_coverage import csv_bytes
+from tools.phase52_coverage import contents as field_contents
 from tools.phase52_verify import report_text
 
 
@@ -243,7 +244,7 @@ class InterfaceTests(unittest.TestCase):
             d = movie_data(movie)
             return [MovieABC(b[b.index(0,4)+1:]) for k,b,_ in tags(d,rect_end(d,0)+4) if k==82]
         for key, movie in self.overlay.items():
-            if not key.startswith(b"programs/"):
+            if not key.startswith(b"programs/") and key != b"interface/remoteaccess.swf":
                 continue
             for old,new in zip(blocks(self.stock[key]), blocks(movie), strict=True):
                 self.assertEqual([(i,limits,c,e) for i,_,_,limits,c,e in old.bodies()],
@@ -259,3 +260,17 @@ class InterfaceTests(unittest.TestCase):
             if name == "grognak":
                 self.assertIn("Ваші знахідки: {0} і {1}!", strings)
                 self.assertIn("Ви перемогли в бою!", strings)
+
+    def test_remote_door_and_secondary_terminal_displays(self):
+        for key, required in (
+                (b"interface/remoteaccess.swf", ["ДВЕРІ СХОВИЩА · ВІДДАЛЕНИЙ ДОСТУП", "ГОТОВО"]),
+                (b"programs/gj_defrag.swf", ["Запис…", "Читання…", "Кластер 256"]),
+                (b"programs/turrethack.swf", ["Запис…", "Читання…", "(Повна оптимізація)"]),
+                (b"interface/streaminginstallmenu.swf", ["Встановлення"]),
+                (b"interface/sleepwaitmenu.swf", ["Поточний час", self.values["$hours."]])):
+            fields = field_contents(self.overlay[key])[0]
+            self.assertTrue(set(required) <= {s.strip() for s in fields.values()}, key)
+            if key.endswith((b"remoteaccess.swf", b"gj_defrag.swf", b"turrethack.swf")):
+                (face, _, glyphs), = faces(self.overlay[key])
+                self.assertEqual(face, terminal.FACE.decode())
+                self.assertTrue(all(c in glyphs for s in required for c in s if not c.isspace()))

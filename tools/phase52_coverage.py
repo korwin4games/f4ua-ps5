@@ -95,6 +95,20 @@ def inventory(movies, overlay, english, values, scripts, credits, gfx):
                 status, delivery = "Translated", "SWF initial field"
             elif old in values and values[old] != old:
                 status, delivery = PENDING, "dictionary"
+            elif stem.startswith("fonts_") or stem == "mapmarkers" or (
+                    stem == "lockpickingmenu" and old.startswith(("PICK ANGLE:", "LOCK ANGLE:", "PICK HEALTH:",
+                                                                "SWEET SPOT:", "PARTIAL PICK:"))):
+                status, delivery = TECH, "font specimen, marker linkage or debug display"
+            elif old.strip() in {"*Add Text*", "TEXT", "Text", "textField", "Reference Text", "DisplayPath",
+                                 "*Insert ending story here*", "ANIMATING TEXT FIELDS FOR MESSAGE",
+                                 "MESSAGE TEXT MESSAGE TEXT MESSAGE TEXT", "1 line name"}:
+                status, delivery = TECH, "authoring placeholder"
+            elif ((stem == "mainmenu" and old.startswith(("*Help", "*InstalledContent"))) or
+                  (stem == "terminalmenu" and old in {"HeaderText", "WelcomeText", "DisplayText", "HackHighlight"})):
+                status, delivery = ENGINE, "authored sample replaced by engine text"
+            elif (stem in ("gj_defrag", "turrethack") and old.strip().startswith(("RobCo", "0x", "W@@", "uffer ", "bp\\"))) or (
+                    stem == "mainmenu" and old == "BETHESDA.NET"):
+                status, delivery = TECH, "product, program signature or simulated machine text"
             elif not re.search(r"[A-Za-zА-Яа-я]", old) or len(old.strip()) == 1:
                 status, delivery = TECH, "number, icon or symbol"
             else:

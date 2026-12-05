@@ -35,7 +35,17 @@ FIELD_KEYS = {
 }
 # Some timeline samples persist until the engine first supplies a value.
 FIELD_LABELS = {"hudmenu": {481: "ЗАВЕРШЕНО:", 489: "НЕПОМІТНО", 614: "+ВТОМА", 639: "ДОСВ"},
-                "mainmenu": {56: "Керування", 114: "ПРИДБАНО [НЕ ВСТАНОВЛЕНО]"}}
+                "mainmenu": {56: "Керування", 114: "ПРИДБАНО [НЕ ВСТАНОВЛЕНО]"},
+                "streaminginstallmenu": {13: "Встановлення"}, "sleepwaitmenu": {22: "Поточний час"}}
+# These timeline text nodes are visible before list data is delivered. Match
+# their display text without disturbing markup, padding, or runtime field names.
+INITIAL_KEYS = {
+    "containermenu": {"HP": "$HP", "Weight": "$wt", "DMG Resist": "$Damage Resistance"},
+    "examinemenu": {"HP": "$HP", "Weight": "$wt", "DMG Resist": "$Damage Resistance", "COMPONENTS": "$COMPONENTS"},
+    "sleepwaitmenu": {"$hours": "$hours."},
+    "pipboy_statspage": {"Intelligence": "$INTELLIGENCE"}, "pipboy_datapage": {"General": "$General"},
+    "vatsmenu": {"$LEVEL": "$LEVEL"}, "main_creationclub": {"SEARCH": "$Search", "$DOWNLOADING...": "$Downloading..."},
+}
 # First argument of the stock BSButtonHintData constructor at these sites.
 BUTTON_CAPTIONS = {
     "hudmenu": {"Special Action": "Особлива дія"},
@@ -201,6 +211,11 @@ def movie(stem, source, values, english, location, sites, credits):
                 if not parts[i].strip():
                     continue
                 key = html.unescape(parts[i])
+                initial = INITIAL_KEYS.get(stem, {}).get(key.strip())
+                if initial is not None:
+                    parts[i] = parts[i].replace(parts[i].strip(), html.escape(values[initial], quote=False))
+                    sites.append((f"field {field}", initial))
+                    continue
                 key = FIELD_KEYS.get(stem, {}).get(field, key)
                 if key in values:
                     parts[i] = html.escape(values[key], quote=False) if len(parts) > 1 else values[key]

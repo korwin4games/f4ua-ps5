@@ -96,6 +96,23 @@ LABELS = {
 }
 TUTORIAL = {"HOW TO PLAY": "TUTORIAL_TITLE", "TAP TO SELECT": "TUTORIAL_ZONE_SELECT",
             "VIRTUAL JOYSTICK": "TUTORIAL_JOYSTICK", "TAP TO AIM AND FIRE": "TUTORIAL_TAP"}
+INITIAL = {
+    "Writing...": "Запис…", "Reading...": "Читання…", "(Full Optimization)": "(Повна оптимізація)",
+    "Cluster 256": "Кластер 256",
+    "VAULT DOOR  REMOTE ACCESS": "ДВЕРІ СХОВИЩА · ВІДДАЛЕНИЙ ДОСТУП", "READY": "ГОТОВО",
+    "High score": "Рекорд", "HI-SCORE": "РЕКОРД", "HIGH SCORE": "РЕКОРД", "Score": "Очки",
+    "bonus instruction": "Умови бонусу", "Total score": "Усього очок", "*GAME STATUS*": "*СТАН ГРИ*",
+    "Press Fire to Start": "Натисніть кнопку вогню, щоб почати",
+    "*Press Jump to Start*": "*Натисніть кнопку стрибка, щоб почати*",
+    "*Press Fire Button to Restart*": "*Натисніть кнопку вогню, щоб почати знову*",
+    "*QUIT GAME?*": "*ВИЙТИ З ГРИ?*", "*Quit Game?*": "*Вийти з гри?*", "*Victory!*": "*Перемога!*",
+    "GAME OVER": "ГРУ ЗАВЕРШЕНО", "*GAME OVER*": "*ГРУ ЗАВЕРШЕНО*",
+    "Press Confirm to Play Again": "Підтвердьте, щоб зіграти знову", "Press Confirm to Play": "Підтвердьте, щоб почати",
+    "HOW HIGH CAN YOU GET?": "ЯК ВИСОКО ДІСТАНЕТЕСЯ?", "*NEW RECORD!*": "*НОВИЙ РЕКОРД!*",
+    "BONUS TIMER": "БОНУСНИЙ ЧАС", "Lives": "Життя", "Left": "Ліворуч", "Right": "Праворуч",
+    "Fire": "Вогонь", "instructions": "Правила", "Gold": "Золото", "Hero": "Герой",
+    "Name": "Ім’я", "FOCUS": "ЗОСЕРЕДЖЕНІСТЬ", "Action": "Дія", "Description": "Опис",
+}
 
 
 def constants(abc, values, sites):
@@ -136,7 +153,7 @@ def constants(abc, values, sites):
 
 
 def movie(stem, stock, font_tags, values, sites):
-    if stem in ("fonts_programs", "gj_defrag", "turrethack"):
+    if stem == "fonts_programs":
         return stock
     # Use the same licensed outline face inside the asset that owns the text
     # fields. Existing font symbol IDs stay valid even for exported Font classes.
@@ -195,11 +212,16 @@ def movie(stem, stock, font_tags, values, sites):
             raw = re.sub(rb'(?i)(<font\b[^>]*?\bface=")[^"]*(")',rb'\g<1>'+face+rb'\2',raw)
             # Localize designer-authored tutorial prompts too. Runtime fields
             # are subsequently populated by the scoped class constants.
-            labels = {k: LABELS[v] for k,v in TUTORIAL.items()}
-            for key, target in {**labels, "JUMP": values["$JUMP"]}.items():
-                raw, count = re.subn(rb"(^|>)\$?"+key.encode()+rb"($|<)",rb"\g<1>"+target.encode()+rb"\2",raw)
-                if count:
+            labels = {**INITIAL, **{k: LABELS[v] for k,v in TUTORIAL.items()}, "JUMP": values["$JUMP"]}
+            parts = re.split(r"(<[^>]+>)", raw.decode())
+            for i in range(0, len(parts), 2):
+                node = parts[i]
+                text = node.strip()
+                key = text.removeprefix("$")
+                if key in labels:
+                    parts[i] = node.replace(text, labels[key])
                     sites.append((f"field {field}", key))
+            raw = "".join(parts).encode()
             body = head+b"\0"+raw+b"\0"
         changed = True
         return body

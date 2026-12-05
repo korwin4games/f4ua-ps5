@@ -70,7 +70,7 @@ def generate(data, baseline, font_dir, java):
             if name == TERMINAL:
                 overlay[name] = phase52_terminal.terminal(original, font, values["$AttemptsRemaining:"])
                 continue
-            if name.startswith(b"programs/"):
+            if name.startswith(b"programs/") or name == b"interface/remoteaccess.swf":
                 sites = []
                 updated = phase52_programs.movie(Path(name.decode()).stem, original, font, values, sites)
                 if updated != original:
