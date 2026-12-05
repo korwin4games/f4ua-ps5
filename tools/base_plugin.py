@@ -14,6 +14,7 @@ from tools.poc import HEADER
 # parent into an ESP rebinds this property. Its dialogue child group can use
 # the existing quest in Fallout4.esm. FO4Dump checks the assembled hierarchy.
 MASTER_PARENTS = {0x0005E63E: b"QUST"}
+MQ101 = 0x0001ED86
 
 
 @dataclass
@@ -77,7 +78,7 @@ def verify_overrides(plugin, master, sources, texts, count):
     return intact
 
 
-def build_plugin(master, english, ukrainian, texts, held, corrections=None):
+def build_plugin(master, english, ukrainian, texts, held, corrections=None, *, stock_mq101=False):
     sources, wanted = {}, set()
     parents, stats = {}, Counter()
     mapped, inlined = defaultdict(set), defaultdict(set)
@@ -98,6 +99,11 @@ def build_plugin(master, english, ukrainian, texts, held, corrections=None):
         form = form_id(detail)
         eligible = (path[0][:4] not in (b"WRLD", b"CELL") and
                     not (int.from_bytes(detail[:4], "little") & 0x20))
+        if stock_mq101 and path[0][:4] == b"QUST":
+            # Keep the quest and its complete child group in the master for the gate retest.
+            if form == MQ101 or (len(path) > 1 and group_kind(path[1]) == 10
+                                 and int.from_bytes(path[1][:4], "little") == MQ101):
+                eligible = False
         changed = any(key and texts[kind][key] != english[kind][key] for _, _, _, _, kind, key in slots)
         parent = sig in (b"QUST", b"DIAL")
         if eligible and (changed or parent):

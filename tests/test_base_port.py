@@ -2,13 +2,17 @@ import io
 import os
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
+import zlib
+from collections import Counter
 from unittest.mock import patch
 
-from tools.base_assets import encode_table, merge_tables, merge_ui
+from tools.base_assets import UI, encode_table, extract, merge_tables, merge_ui, ui_lines
+from tools import base_menus
 from tools.base_plugin import Source, build_plugin, verify_overrides
-from tools.base_port import ARCHIVE, PLAYSTATION_ARCHIVE, PLUGIN, PREVIOUS_SHA, ROOT, generate, install
+from tools.base_port import ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN, ROOT, generate, install
 from tools.phase12 import write_atomic
 from tools.base_records import editor_texts, fields, inline_fields, localized, records
 from tools.base_xedit import diagnostics
@@ -22,6 +26,18 @@ def ui(*lines):
 
 
 class BasePortTests(unittest.TestCase):
+    def test_menu_static_text_escapes_markup_and_preserves_other_nodes(self):
+        body = b"field\0<b>$Name:</b><b>$Name: suffix</b>\0"
+        field = struct.pack("<H", 37 * 64 + len(body)) + body
+        seen = Counter()
+        label = "label & <value>" * 8
+        result = base_menus.menu_tags(field, base_menus.SPECIAL, {"$Name:": label}, seen)
+        self.assertEqual(seen, {"$Name:": 1})
+        self.assertEqual(struct.unpack_from("<HI", result), (37 * 64 + 63, len(result) - 6))
+        self.assertEqual(result[6:], body.replace(b">$Name:<", b">" + b"label &amp; &lt;value&gt;" * 8 + b"<"))
+        with self.assertRaisesRegex(ValueError, "unrecognized stock menu"):
+            base_menus.translate_menu(base_menus.MAIN, b"other build", {})
+
     def test_editor_corrections_respect_field_context_and_stock_whitespace(self):
         def record(sig, parts):
             raw = b"".join(pack_field(tag, struct.pack("<I", key)) for tag, key in parts)
@@ -147,7 +163,7 @@ class BasePortTests(unittest.TestCase):
     def test_known_upgrade_rolls_back_on_locked_archive_and_can_retry(self):
         old = {PLUGIN: b"old esp", ARCHIVE: b"old ba2", PLAYSTATION_ARCHIVE: b"old ba2"}
         new = {PLUGIN: b"new esp", ARCHIVE: b"new ba2"}
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(PREVIOUS_SHA, {n: sha(b) for n, b in old.items()}):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(KNOWN_INSTALLS, {n: {sha(b)} for n, b in old.items()}):
             data = Path(tmp)
             for name, value in old.items():
                 (data / name).write_bytes(value)
@@ -188,10 +204,14 @@ class BasePortTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("F4UA_DATA"), "set F4UA_DATA for base-game build verification")
 class InstalledBasePortTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.inputs = (Path(os.environ["F4UA_DATA"]), Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")),
+                      os.environ.get("F4UA_TAR", "tar"))
+        cls.base = generate(*cls.inputs)
+
     def test_full_candidate_golden_build(self):
-        files, mapping, stats = generate(Path(os.environ["F4UA_DATA"]),
-                                        Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")),
-                                        os.environ.get("F4UA_TAR", "tar"))
+        files, mapping, stats = self.base
         self.assertEqual(sha(files[PLUGIN]), "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612")
         self.assertEqual(sha(files[ARCHIVE]), "6f3b3b28058181b73e95d5f6e6fe046ada7101a77af25aa0709c97c05d0ed1d8")
         archive = io.BytesIO(files[ARCHIVE])
@@ -214,3 +234,74 @@ class InstalledBasePortTests(unittest.TestCase):
         self.assertEqual(stats["changed_in_package"], 120796)
         self.assertEqual(stats["interface"]["changed"], 790)
         self.assertIn(b"00036CB7,english,archive-unmapped", mapping)
+
+    def test_vault_gate_control_only_removes_mq101_overrides(self):
+        files, mapping, _ = generate(*self.inputs, stock_mq101=True)
+        base = self.base[0]
+        self.assertEqual(files[ARCHIVE], base[ARCHIVE])
+        self.assertIn(sha(files[PLUGIN]), KNOWN_INSTALLS[PLUGIN])
+
+        def overrides(plugin):
+            for path, sig, header, start, stop in records(plugin, 0, len(plugin)):
+                if path:
+                    yield path, sig, header, plugin[start:stop]
+
+        control = overrides(files[PLUGIN])
+        removed = []
+        quest_children = struct.pack("<II", 0x1ED86, 10)
+        for record in overrides(base[PLUGIN]):
+            path, sig, header, _ = record
+            form = int.from_bytes(header[4:8], "little")
+            if (sig == b"QUST" and form == 0x1ED86) or any(g[:8] == quest_children for g in path):
+                removed.append(form)
+            else:
+                self.assertEqual(next(control, None), record)
+        self.assertIsNone(next(control, None))
+        self.assertEqual(len(removed), 572)
+        for form, key in ((0xCB1A1, 0x1DCF2), (0xCB1A2, 0x1B4D7), (0x2471BF, 0x357F7)):
+            self.assertIn(form, removed)
+            rows = [r for r in mapping.splitlines() if f",INFO,{form:08X},NAM1,".encode() in r]
+            self.assertTrue(any(r.endswith(f",ilstrings,{key:08X},f4ua,archive".encode()) for r in rows))
+
+    def test_retail_pause_menu_and_registration_keys_in_archive(self):
+        data, source, tar = self.inputs
+
+        def dictionary(stream):
+            row = next(row for row in ba2_directory(stream) if row[0] == UI)
+            return ui_lines(extract(stream, row))[1]
+
+        with (data / "Fallout4 - Interface.ba2").open("rb") as stream:
+            original = dictionary(stream)
+        archive = dictionary(io.BytesIO(self.base[0][ARCHIVE]))
+        f4ua = ui_lines(subprocess.check_output([tar, "-xOf", str(source), "Interface/Translate_en.txt"]))[1]
+        for key in ("$QUICKSAVE", "$SAVE", "$LOAD", "$INSTALLED CONTENT", "$CREATION CLUB", "$HELP",
+                    "$SETTINGS", "$QUIT", "$REGISTRATION FORM", "$Name:", "$POINTS AVAILABLE",
+                    "$SpecialIntroText", "$RESET", "$ACCEPT"):
+            with self.subTest(key=key):
+                self.assertEqual(archive[key], f4ua[key])
+                self.assertNotEqual(archive[key], original[key])
+
+    def test_packaged_menu_variant_keeps_tables_and_gate_plugin(self):
+        files, _, stats = generate(*self.inputs, stock_mq101=True, menu_text=True)
+        self.assertEqual(sha(files[PLUGIN]), "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79")
+        self.assertEqual(sha(files[ARCHIVE]), "1dc619157d8f33b37592de8e5e928cf7d4b1ec2a2a06ad239da359c7ca269292")
+        self.assertEqual(stats["interface"]["embedded_menu_labels"], 16)
+
+        def members(blob):
+            stream = io.BytesIO(blob)
+            return {row[0]: extract(stream, row) for row in list(ba2_directory(stream))}
+
+        updated = members(files[ARCHIVE])
+        _, values = ui_lines(updated[UI])
+        for name, keys in base_menus.LABELS.items():
+            movie = updated.pop(name)
+            contents = zlib.decompress(movie[8:])
+            self.assertEqual(movie[:3], b"CWS")
+            self.assertEqual(struct.unpack_from("<I", movie, 4)[0], len(contents) + 8)
+            for key in keys:
+                self.assertIn(base_menus.abc_string(values[key].encode()), contents)
+            if name == base_menus.SPECIAL:
+                for key in base_menus.FORM:
+                    self.assertIn(values[key].encode(), contents)
+                self.assertIn(base_menus.abc_string(values["$SpecialIntroText"].encode()), contents)
+        self.assertEqual(updated, members(self.base[0][ARCHIVE]))

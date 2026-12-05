@@ -73,8 +73,13 @@ def compare(directory):
 
 def run_checks(directory, data):
     directory = directory.resolve()
-    if directory != (ROOT / "local/xedit-data").resolve():
-        raise ValueError("use local/xedit-data to stage FO4Dump inputs")
+    stage = (ROOT / "local/xedit-data").resolve()
+    if directory == stage:
+        build = BUILD
+    elif directory == stage / "stock-mq101":
+        build = BUILD / "stock-mq101"
+    else:
+        raise ValueError("use local/xedit-data or local/xedit-data/stock-mq101 to stage FO4Dump inputs")
     directory.mkdir(parents=True, exist_ok=True)
     master = data / "Fallout4.esm"
     if file_sha(master) != MASTER_SHA:
@@ -84,8 +89,8 @@ def run_checks(directory, data):
         shutil.copyfile(master, copy)
     if file_sha(copy) != MASTER_SHA:
         raise ValueError("unrecognized private master copy")
-    stats = json.loads((BUILD / "base-summary.json").read_text(encoding="utf-8"))
-    candidate = BUILD / PLUGIN
+    stats = json.loads((build / "base-summary.json").read_text(encoding="utf-8"))
+    candidate = build / PLUGIN
     if file_sha(candidate) != stats["files"][PLUGIN]["sha256"]:
         raise ValueError("candidate digest differs from build summary")
     shutil.copyfile(candidate, directory / PLUGIN)

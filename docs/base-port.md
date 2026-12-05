@@ -2,9 +2,11 @@
 
 [Українська версія](base-port.uk.md)
 
-**Select `F4UABase.esp` in the Creation Kit list.** This separate build covers the base game. The 11-record Phase 1.2 probe remains available for comparison. The base candidate's retail PS5 test is pending.
+**Select `F4UABase.esp` in the Creation Kit list.** This separate build covers the base game. On retail PS5 the tester saw Ukrainian SPECIAL names, English interface text and a blocked conversation at the Vault 111 gate. The 11-record Phase 1.2 probe remains available for comparison.
 
-The tester confirmed that after installing `F4UABase - Main_ps.ba2`, Creation Kit listed the archive under **PlayStation → Archive(s)**. Bethesda.net package processing and the display of text from the BA2 on PS5 still await verification.
+The tester confirmed that Creation Kit listed `F4UABase - Main_ps.ba2` under **PlayStation → Archive(s)**. The contents of the delivered archive and use of its UI dictionary on PS5 still need verification.
+
+For the private retest of the English pause menu and registration form, install the [menu build](#pause-menu-and-registration-form) below.
 
 ## Install for a private test
 
@@ -28,6 +30,41 @@ The tester confirmed that after installing `F4UABase - Main_ps.ba2`, Creation Ki
 4. On the PS5 open the native Fallout 4 → **Creations** under the same linked account. Download the private test entry. In **Load Order** disable the two earlier F4UA probes and enable the base candidate. Use a separate manual save, English game language/audio, and both subtitle options in **Settings → Display**. Keep the old builds installed.
 
 ## What to look for
+
+### Pause menu and registration form
+
+The `--menu-text` option embeds 16 F4UA labels in local copies of the installed game's `Interface/MainMenu.swf` and `Interface/SPECIALMenu.swf`. They cover the eight reported pause actions, New and Continue, and the six labels on the registration form. The name-row hint is also set when the game fills that row at runtime. The builder checks the two stock file hashes. JPEXS 26.6.0 read back the output. Comparing all 100 exported classes verified the display changes and the original action handlers and controller bindings. The build uses the game's fonts.
+
+```powershell
+& $py -m tools.base_port build --stock-mq101 --menu-text
+& $py -m tools.base_port install --stock-mq101 --menu-text
+```
+
+The PlayStation archive is **12,133,291 bytes**, SHA-256 `1dc619157d8f33b37592de8e5e928cf7d4b1ec2a2a06ad239da359c7ca269292`. BSArch unpacked all six members from the installed PlayStation archive. All 31 automated tests passed with the real master. The ESP is identical to the Vault 111 diagnostic ESP. To restore the dictionary-only archive on the PC, run `& $py -m tools.base_port install --stock-mq101`.
+
+1. Reopen the CK upload dialog for the same **Unpublished** Creation. Select **PlayStation → Include Archives** and verify `F4UABase - Main_ps.ba2`. Use the prebuilt archive. Record the private version and any CK processing message about the menu movies. Bethesda lists the PlayStation archive additions in its release notes. Acceptance and loading of these SWFs require retail evidence. [Bethesda release notes](https://fallout.bethesda.net/en-US/news/fallout-4-update-august-18th)
+2. Download the new private version on PS5, enable it and cold-start Fallout 4 with English selected. From a loaded save press **Options**. Check the pause labels, open Settings and return. Also check New and Continue on the title screen when available.
+3. Use a save before the Vault-Tec representative opens the registration form, or start a new game. With the name row selected, check the title, name label, available points, introduction, Reset and Accept. Move to a SPECIAL attribute and back to the name row. Verify both descriptions, name input, point allocation and button actions. Record clipping or missing glyphs. Disable the Creation and cold-start for the English comparison.
+
+### Vault 111 gate and interface retest
+
+On PS5 the officer with the list repeatedly asked about registration even after the tester waited for the Vault-Tec representative to leave and interacted with the officer. In the installed master, the clearance response (`INFO:000CB1A2`) requires MQ101 stage 455 and sets stage 470 at the end. The fallback question (`INFO:002471BF`) is eligible before stage 470. Those conditions and stage fields match the standard ESP. The console's actual quest stage and the cause of the loop are unknown.
+
+The optional `--stock-mq101` build leaves the prologue quest, 156 topics and 415 responses to the master. The other 118,056 overrides have identical records and order. Both builds use the same BA2. The diagnostic ESP SHA-256 is `b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79`. Build and stage it for the private upload using the commands below. To restore the standard ESP on the PC, run `tools.base_port install` without the flag using the same Python interpreter.
+
+```powershell
+& $py -m tools.base_port build --stock-mq101
+& $py -m tools.base_port install --stock-mq101
+& $py -m tools.base_xedit local/xedit-data/stock-mq101 --data 'D:\Games\Steam\steamapps\common\Fallout 4\Data'
+```
+
+1. Keep a separate save from before the family approaches the gate, ideally before leaving the house. Test the current private build, then disable it, fully close the game and repeat on the same save in English. Keep the other Creations and settings identical. If no earlier save exists, compare fresh games. Preserve the starting save.
+2. For the diagnostic run, update the same **Unpublished** entry. Select **Include Archives** and confirm `F4UABase - Main_ps.ba2` in the PlayStation row. Record the private version and get that update on PS5. Fully close the game and reload the starting save. Record whether the officer clears the family, whether they can step onto the lift, the language of his subtitle and whether his English audio plays.
+3. The first retail screenshot shows the pause menu in English. The second shows seven Ukrainian SPECIAL names alongside an English registration form, its instructions and buttons. The names are available inline in `AVIF.FULL`. The stock interface uses dictionary keys for the surrounding labels. The local PlayStation BA2 contains F4UA values for all 14 checked keys, including `$QUICKSAVE`, `$REGISTRATION FORM`, `$Name:` and `$POINTS AVAILABLE`. Check these again after a cold launch. The diagnostic build also delivers the officer's clearance subtitle through the string table, so its language provides a separate check of the archive on the same route.
+
+All 29 automated tests passed with the installed master. For the diagnostic ESP, all 1,891 FO4Dump diagnostics matched the English master. Passage through the gate and interface rendering still require a retail retest.
+
+### Other checks
 
 | Check | Action | Evidence |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-"""Merge base-game text resources by exact key and pack the four reviewed BA2 entries."""
+"""Merge base-game text resources by exact key and pack the reviewed BA2 entries."""
 import codecs
 import io
 import re
@@ -6,6 +6,7 @@ import struct
 import zlib
 
 from tools.phase12_inputs import ba2_directory, read_exact, sha
+from tools import base_menus
 from tools.tables import entries
 
 UI = b"interface/translate_en.txt"
@@ -87,10 +88,12 @@ def extract(stream, item):
     return data
 
 
-def archive_resources(stock, translated_ui, merged):
+def archive_resources(stock, translated_ui, merged, *, menu_text=False):
     names = {("strings/fallout4_en" + kind).encode(): encode_table(kind, values)
              for kind, values in merged.items()}
     names[UI] = None
+    if menu_text:
+        names.update(dict.fromkeys(base_menus.STOCK_SHA))
     with stock.open("rb") as stream:
         directory = list(ba2_directory(stream))
         stock_entries = [(i, row) for i, row in enumerate(directory) if row[0] in names]
@@ -100,6 +103,12 @@ def archive_resources(stock, translated_ui, merged):
         if sha(ui) != UI_SHA:
             raise ValueError("unexpected English UI build")
         names[UI], stats = merge_ui(ui, translated_ui)
+        if menu_text:
+            _, values = ui_lines(names[UI])
+            for _, row in stock_entries:
+                if row[0] in base_menus.STOCK_SHA:
+                    names[row[0]] = base_menus.translate_menu(row[0], extract(stream, row), values)
+            stats["embedded_menu_labels"] = sum(map(len, base_menus.LABELS.values())) + len(base_menus.FORM)
         # Reuse exact Bethesda path hashes, four-byte extension, flags and sentinel.
         # GNRL v1 stores offsets and sizes in the same 36-byte directory as GNRL v8.
         out_dir, body, name_table = bytearray(), bytearray(), bytearray()
@@ -109,7 +118,7 @@ def archive_resources(stock, translated_ui, merged):
             name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
             data = names[name]
             # CK seeks backwards within localized tables when resolving StringIDs.
-            # The stock interface BA2 stores all four of these resources directly.
+            # Store the companion resources without BA2-level compression.
             out_dir.extend(ENTRY.pack(name_hash, ext, folder_hash, flags, base + len(body),
                                       0, len(data), sentinel))
             body.extend(data)
