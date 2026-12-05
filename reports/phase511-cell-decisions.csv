@@ -1,0 +1,67 @@
+string_id,form_id,bytes_before,bytes_after,decision,reason
+00013226,00102B82,62,62,retained,The unused showcase's wordplay names both terminals and holotapes. No door requires a shortened label.
+00013409,0003B6ED,67,67,retained,The cannery's proprietor and distinctive nickname identify the business.
+0001353A,00039C9E,46,26,revised,The reviewed destination label retains the site and distinguishing function.
+00013DD0,00001E47,56,29,revised,The reviewed destination label retains the site and distinguishing function.
+00013F2B,0004280D,44,26,revised,The reviewed destination label retains the site and distinguishing function.
+000144DD,00045155,62,62,retained,Keep the oceanological society and Nahant distinct from its separately entered research lab.
+000145CF,000379C6,63,63,retained,Keep the preparatory school and East Boston.
+00014864,0003776D,44,44,retained,Concord and the service entrance distinguish the underground route from town destinations.
+00014F45,0003AF88,42,42,retained,The proprietor and consumer robotics distinguish the business from industrial robotics facilities.
+00016679,00001E45,48,23,revised,The reviewed destination label retains the site and distinguishing function.
+00016985,0005FBB5,56,56,retained,The facility's Parsons name and psychiatric purpose distinguish it from its administration and basement.
+00016A2B,000517B3,67,67,retained,Keep the science center and its gift shop.
+0001729B,000E2F6F,69,35,revised,Use the full armory designation with the National Guard name; neither part can be dropped.
+00017994,000ECCFD,66,31,revised,The reviewed destination label retains the site and distinguishing function.
+00017A99,0005C92E,46,28,revised,The reviewed destination label retains the site and distinguishing function.
+00017CF9,0012653A,48,32,revised,The reviewed destination label retains the site and distinguishing function.
+000191CA,000532B6,75,42,revised,"Retain both the recruitment office and the National Guard, separate from the armory and barracks."
+0001959B,000560EE,56,25,revised,The reviewed destination label retains the site and distinguishing function.
+0001A72D,00057763,50,50,retained,The companion's situational awareness is the subject of this debug cell. No teleport door was found.
+0001A98E,0004AE42,37,54,revised,Restore the memorial designation and retain the hospital and city.
+0001AA12,000E2F70,54,35,revised,Keep the barracks and National Guard designation distinct from recruitment and the armory.
+0001AE64,00137C87,58,58,retained,The escape tunnel leads to Railroad HQ. Both the faction and the escape route identify it.
+0001B121,00048DE3,38,38,retained,"Retain the city, mayor and shelter identity."
+0001B131,000252BF,42,30,revised,The reviewed destination label retains the site and distinguishing function.
+0001B158,00186CC2,46,25,revised,The reviewed destination label retains the site and distinguishing function.
+0001B171,00172297,60,48,revised,The quest-alias cell stores aliases for the airport and has no teleport door.
+0001B220,000DCC23,48,54,revised,Preserve the listening function of the named post; the former wording meant visual observation.
+0001B3D4,00084A59,52,52,retained,Keep the main reactor qualifier and the company name at the door to the other Mass Fusion cell.
+0001BF78,00068F7C,66,68,revised,"Keep the satellite station, air force affiliation and Olivia name with normal capitalization."
+0001C1D1,000317D0,52,52,retained,"Keep the basement and gift shop, which identifies this entrance at Walden Pond."
+0001E183,000016D9,47,29,revised,The reviewed destination label retains the site and distinguishing function.
+0001E76E,000D1064,73,57,revised,Both quest-alias storage and the Brotherhood of Steel distinguish this doorless cell.
+00020A7D,00002374,54,54,retained,Sedgwick Hall and University Point identify the hall within the campus.
+0002203F,0002E579,51,51,retained,"Keep the Jamaica Plain locality, town hall and basement."
+00022420,00017E4D,57,57,retained,Identify Trinity Tower and the middle level among its separate destinations.
+000225C7,00035FF4,58,58,retained,Both federal ownership and a food-ration depot distinguish this destination.
+000240EE,00080465,40,30,revised,The reviewed destination label retains the site and distinguishing function.
+000242C8,000FB265,54,54,retained,The university credit union is a specific financial institution on campus.
+0002491D,0003A870,40,27,revised,The reviewed destination label retains the site and distinguishing function.
+000249BE,0002F73C,44,26,revised,The reviewed destination label retains the site and distinguishing function.
+00024B9B,0007FF42,64,64,retained,Keep the Nahant ocean research lab distinct from the society building.
+00024D5E,000EB775,43,43,retained,The superlative is the joke in this internal trap-test name. An ordinary dangerous cell loses it.
+00024DE1,00050C34,46,37,revised,Retain both the lower levels and the named energy company at the connecting door.
+00025010,000503C6,50,33,revised,The reviewed destination label retains the site and distinguishing function.
+0002503A,0006FE2F,50,35,revised,Both treatment of water and Weston identify this site.
+0002577F,00047993,51,20,revised,The reviewed destination label retains the site and distinguishing function.
+000262BE,0003AC6D,75,24,revised,The reviewed destination label retains the site and distinguishing function.
+000263F5,0003D649,46,28,revised,The reviewed destination label retains the site and distinguishing function.
+000269AF,000276A9,55,55,revised,Correct school governance; a charter school and a private school are different institutions.
+00026A33,00084A56,54,54,retained,The Boston airport ruins have their own entry and differ from the airport proper.
+000272F4,0009087E,80,25,revised,"The company headquarters differs from the factory."
+00029193,00199630,41,41,retained,A holding cell in the Combat Zone must remain distinct from the arena.
+0002A0A9,000198F1,38,27,revised,The reviewed destination label retains the site and distinguishing function.
+0002BBAF,00070117,50,25,revised,The reviewed destination label retains the site and distinguishing function.
+0002BC9C,0004ACB4,35,35,retained,Keep the proper name of the Commonwealth and the bank designation.
+0002BCF9,00070118,38,27,revised,The reviewed destination label retains the site and distinguishing function.
+0002C356,000941DF,34,18,revised,The reviewed destination label retains the site and distinguishing function.
+0002CB04,0009F0A2,41,25,revised,The reviewed destination label retains the site and distinguishing function.
+0002CBCE,000A1724,52,31,revised,The reviewed destination label retains the site and distinguishing function.
+0002CDFA,0009FB31,37,37,retained,The Charlestown laundry needs both the service and proper place name.
+0002D3A9,000C9D24,52,52,retained,The state name distinguishes this capitol; a state abbreviation would be opaque.
+0002D76E,0013A972,42,27,revised,The reviewed destination label retains the site and distinguishing function.
+0002E016,00153794,55,55,retained,The Advanced Systems department and Institute both identify this concourse destination.
+0002E343,00153796,44,60,revised,Restore the clipped robotics department name and retain the Institute identity.
+00030BEF,001BD54A,49,30,revised,The fort name and lower level distinguish the door from the armory.
+000311BE,001C53EF,67,29,revised,The reviewed destination label retains the site and distinguishing function.

@@ -4,7 +4,7 @@ import io
 import re
 from collections import defaultdict
 
-from tools.phase511_text import BOOK_FONTS, MARKUP, REPLACEMENTS
+from tools.phase511_text import BOOK_FONTS, MARKUP, REPLACEMENTS, REVIEWED_LONG_CELLS
 from tools.phase12_inputs import sha
 from tools.tables import TOKEN
 
@@ -59,7 +59,7 @@ def apply_text(english, baseline, mapping):
         if owner not in BOOK_FONTS and (TOKEN.findall(source) != TOKEN.findall(text)
                 or re.findall(r"\r\n|\r|\n", source) != re.findall(r"\r\n|\r|\n", text)):
             raise ValueError(f"unsafe replacement for {kind} {key:08X}")
-        if sig == "CELL" and (len(before) <= 33 or len(value) > 33):
+        if sig == "CELL" and (len(before) <= 33 or (len(value) > 33) != (key in REVIEWED_LONG_CELLS)):
             raise ValueError(f"unexpected CELL byte length for {key:08X}")
         if before == value:
             raise ValueError(f"redundant correction for {key:08X}")
