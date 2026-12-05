@@ -134,8 +134,9 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_
                 stats["label_sources"] = phase51_ui.provenance(english, values, phase51_stats)
         if additional_ui:
             # The reviewed dictionary additions are independent of the embedded Phase 5.1 movies.
-            names[UI], _ = merge_ui(ui, translated_ui, additional_ui)
-            stats["supplemental_keys"] = sorted(additional_ui)
+            additions = additional_ui(ui_lines(ui)[1])
+            names[UI], _ = merge_ui(ui, translated_ui, additions)
+            stats["supplemental_keys"] = sorted(additions)
         # Reuse exact Bethesda path hashes, four-byte extension, flags and sentinel.
         # GNRL v1 stores offsets and sizes in the same 36-byte directory as GNRL v8.
         out_dir, body, name_table = bytearray(), bytearray(), bytearray()

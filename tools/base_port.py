@@ -10,7 +10,7 @@ import tempfile
 
 from tools.base_assets import archive_resources, extract, merge_tables
 from tools import phase51_ui, phase511, ui_font_audit
-from tools.phase511_ui import CAPTIONS
+from tools.phase511_ui import captions_for
 from tools.game_warning_repairs import APPROVED, repair_game_fields
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
@@ -69,7 +69,7 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=Fal
                      evidence=r.evidence) for r in APPROVED]
         stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
     archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names,
-                                          additional_ui=CAPTIONS if fix_game_warnings else None)
+                                          additional_ui=captions_for if fix_game_warnings else None)
     if phase51:
         with stock.open("rb") as stream:
             rows = {row[0]: row for row in ba2_directory(stream)}

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from tools import phase511
 from tools.base_assets import extract, ui_lines, UI
-from tools.phase511_ui import CAPTIONS
+from tools.phase511_ui import captions_for
 from tools.game_warning_repairs import FieldRepair, repair_game_fields
 from tools.poc import HEADER, pack_field
 from tools.base_plugin import MQ101, form_id
@@ -113,13 +113,14 @@ class InstalledTests(unittest.TestCase):
                         archive_changes[kind, f"{key:08X}"] = sha(right[key])
             elif path == UI:
                 before, after = ui_lines(a[path])[0], ui_lines(b[path])[0]
+                captions = captions_for(ui_lines(a[path])[1])
                 changed = set()
                 for left, right in zip(before, after, strict=True):
                     if left != right:
                         key, raw = left.split("\t", 1)
-                        self.assertEqual(right.split("\t", 1), [key, raw.replace(raw.strip(), CAPTIONS[key])])
+                        self.assertEqual(right.split("\t", 1), [key, raw.replace(raw.strip(), captions[key])])
                         changed.add(key)
-                self.assertEqual(changed, set(CAPTIONS))
+                self.assertEqual(changed, set(captions))
             else:
                 self.assertEqual(a[path], b[path])
         self.assertEqual(archive_changes, {key: value["after_sha256"] for key, value in changes.items()})

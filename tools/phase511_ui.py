@@ -1,4 +1,5 @@
 """Original translations for stock dictionary keys absent from the pinned F4UA dictionary."""
+from tools.phase12_inputs import sha
 
 CAPTIONS = {
     "$Achievement Friendly": "Сумісно з досягненнями",
@@ -149,3 +150,12 @@ CAPTIONS = {
     "$View All": "ПЕРЕГЛЯНУТИ ВСЕ",
     "$ViewIncludedCreations": "ПЕРЕГЛЯНУТИ ТВОРІННЯ НАБОРУ",
 }
+
+
+def captions_for(stock_keys):
+    # The PS4 migration key is an entire stock sentence. Keep the proprietary source in Data.
+    digest = "ab269da514fca2c3a639b4a8623356e685e8c5b27f17638d4ae02326c0532963"
+    matches = [key for key in stock_keys if sha(key.encode()) == digest]
+    if len(matches) != 1:
+        raise ValueError("unrecognized PS4 save-migration dictionary key")
+    return {**CAPTIONS, matches[0]: "Збережень PS4 не знайдено. Можливо, їх ще можна перенести через хмарне сховище PlayStation Plus або за допомогою зовнішнього накопичувача."}
