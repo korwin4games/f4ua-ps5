@@ -2,7 +2,7 @@
 
 [Українська версія](phase51.uk.md)
 
-The previous retail test confirmed Vault 111 passage, Ukrainian pause labels and Ukrainian perk descriptions. This candidate keeps the documented gate diagnostic ESP, the registration form, all three English-slot string tables and the UI dictionary byte-identical to the previous menu build. The installed private version ID from the earlier console run is still unknown. **Phase 5.1 retail verification is pending.**
+The previous retail test confirmed Vault 111 passage, Ukrainian pause labels and Ukrainian perk descriptions. This candidate keeps the documented gate diagnostic ESP, the registration form, all three English-slot string tables and the UI dictionary byte-identical to the previous menu build. The installed private version ID remains unknown. **Phase 5.1 received partial retail acceptance on game 1.11.246.0.1.** Pause typography and observed translated Pip-Boy tabs/prompts were confirmed. Terminal glyphs and several interface screens still need correction. The build-time checklist below is retained as historical evidence. [Subsequent test and Phase 5.2 controls](phase52.md)
 
 | Private artifact in `build/phase51/` | Bytes | SHA-256 |
 | --- | ---: | --- |

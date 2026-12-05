@@ -6,7 +6,7 @@
 
 The tester confirmed that Creation Kit listed `F4UABase - Main_ps.ba2` under **PlayStation → Archive(s)**. The contents of the delivered archive and use of its UI dictionary on PS5 still need verification.
 
-For the next private retail run use the Phase 5.1 package. The earlier menu build below is the rollback control. [Phase 5.1 build, upload instructions and checklist](phase51.md)
+The next authorized private retail run uses the Phase 5.2 delivery control, specimen and candidate. The earlier menu build below remains a rollback control. [Phase 5.2 packages, staging and checklist](phase52.md)
 
 The opt-in warning cleanup has separate host evidence and a base-game regression route. [Experimental Phase 5.1.1](phase511.md)
 
