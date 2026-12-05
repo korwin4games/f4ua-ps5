@@ -79,7 +79,7 @@ def record_audit(stock_tables, current, font, coverage):
     counts, corpus = Counter(), Counter()
     # English and Ukrainian record text is private. Retain stable record/field/ID references.
     stream = io.StringIO(newline="")
-    writer = csv.writer(stream, lineterminator="\n")
+    writer = csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL)
     writer.writerow(("context","owner","form","type","field","occurrence","table","id","delivery","status","english","ukrainian"))
     with (BASE/"base-mapping.csv").open(encoding="utf-8", newline="") as source:
         for r in csv.DictReader(source):
@@ -196,8 +196,21 @@ def run(args):
                    "record_fields_by_type":dict(record_counts), "coverage_by_status":dict(Counter(r[5] for r in set(coverage))),
                    "sha256":{p.as_posix():file_sha(OUT/p) for p in files},
                    "retail":"pending"}
-        for name, value in (("ui-coverage.csv",phase52_coverage.csv_bytes(coverage,private=True)),
-                            ("ui-coverage-metadata.csv",phase52_coverage.csv_bytes(coverage,private=False)),
+        full_csv = phase52_coverage.csv_bytes(coverage, private=True)
+        public_csv = phase52_coverage.csv_bytes(coverage, private=False)
+        for csv_data, expected, width in ((full_csv, sum(summary["coverage_by_status"].values()), 9),
+                                          (public_csv, sum(summary["coverage_by_status"].values()), 7),
+                                          (record_csv, sum(record_counts.values()), 12)):
+            reader = csv.reader(io.StringIO(csv_data.decode(), newline=""), strict=True)
+            count = 0
+            for fields in reader:
+                if len(fields) != width:
+                    raise ValueError("CSV readback split a record field")
+                count += 1
+            if count != expected + 1:
+                raise ValueError("incorrect number of CSV records")
+        for name, value in (("ui-coverage.csv",full_csv),
+                            ("ui-coverage-metadata.csv",public_csv),
                             ("ui-record-fields.csv",record_csv), ("terminal-font-report.json",json_bytes(report)),
                             ("regression-report.json",json_bytes(summary))):
             write_atomic(OUT/name,value)

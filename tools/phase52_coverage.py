@@ -53,7 +53,9 @@ def contents(movie):
 
 def csv_bytes(rows, *, private):
     stream = io.StringIO(newline="")
-    writer = csv.writer(stream, lineterminator="\n")
+    # Imported text can contain lone carriage returns as well as CRLF. A CSV
+    # writer using LF alone as its terminator would leave standalone CR unquoted.
+    writer = csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL if private else csv.QUOTE_MINIMAL)
     writer.writerow(COLUMNS if private else COLUMNS[:-2])
     for row in sorted(set(rows)):
         writer.writerow(row if private else row[:-2])

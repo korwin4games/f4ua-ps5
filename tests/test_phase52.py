@@ -1,5 +1,6 @@
 import os
 import io
+import csv
 import unittest
 from pathlib import Path
 
@@ -22,6 +23,14 @@ from tools.phase52_verify import report_text
 
 
 class ReportTests(unittest.TestCase):
+    def test_coverage_preserves_embedded_carriage_returns_and_linefeeds(self):
+        row = ("game", "field", "ref", "movie", "menu", "Translated", "",
+               "first line\ronly CR\r\nnext", "Перший\nрядок\rдругий")
+        stream = io.StringIO(csv_bytes([row], private=True).decode(), newline="")
+        reader = csv.reader(stream, strict=True)
+        next(reader)
+        self.assertEqual(list(reader), [list(row)])
+
     def test_public_metadata_omits_private_text_and_legacy_punctuation_is_readable(self):
         rows = [("menu", "field 1", "text-ref", "field", "title", "Translated", "",
                  "private fixture", "власний зразок")]
