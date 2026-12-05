@@ -141,7 +141,20 @@ def inventory(movies, overlay, english, values, scripts, credits, gfx):
                         "Translated" if changed else TECH if key in phase52_ui.PROTECTED else PENDING)
                 if RENDER.search(line) and not keys:
                     # Store the expression privately; public metadata contains only site and fingerprint.
-                    if stem == "mainmenu" and method == "SetMotd":
+                    button = re.search(r'new BSButtonHintData\("([^"]*)"', line)
+                    if button:
+                        caption = button[1]
+                        target = phase52_ui.BUTTON_CAPTIONS.get(stem, {}).get(caption)
+                        if target:
+                            add(site, caption, target, "button caption", "Translated")
+                            continue
+                        if not caption or not re.search(r"[A-Za-z]", caption):
+                            add(site, caption, caption, "button caption", TECH,
+                                "Empty caption or numeric display; remaining arguments are bindings.")
+                            continue
+                    if stem == "lockpickingmenu" and "DebugDisplay_mc." in line:
+                        status, note = TECH, "Developer overlay."
+                    elif stem == "mainmenu" and method == "SetMotd":
                         status, note = "Server-controlled", "Engine supplies the service announcement body."
                     elif stem == "dialoguemenu" and "ButtonText = param2" in line:
                         status, note = RECORD, "Response and prompt text supplied by the engine; inspect INFO/DIAL."

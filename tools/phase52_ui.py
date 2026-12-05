@@ -36,6 +36,16 @@ FIELD_KEYS = {
 # Some timeline samples persist until the engine first supplies a value.
 FIELD_LABELS = {"hudmenu": {481: "ЗАВЕРШЕНО:", 489: "НЕПОМІТНО", 614: "+ВТОМА", 639: "ДОСВ"},
                 "mainmenu": {56: "Керування", 114: "ПРИДБАНО [НЕ ВСТАНОВЛЕНО]"}}
+# First argument of the stock BSButtonHintData constructor at these sites.
+BUTTON_CAPTIONS = {
+    "hudmenu": {"Special Action": "Особлива дія"},
+    "looksmenu": {"$SLIDE": "ЗСУНУТИ"},
+    "pipboy_mappage": {
+        "$Companion_Scan": "Сканувати",
+        "$Companion_ManualMode": "Ручний режим",
+        "$Companion_GPSMode": "Режим GPS",
+    },
+}
 
 
 def rendered(keys, english, values):
@@ -215,11 +225,13 @@ def movie(stem, source, values, english, location, sites):
                 if key in held or key.lower().endswith(".esm"):
                     continue
                 label = caption(key, values)
-                if stem == "looksmenu" and key == "$SLIDE":
-                    label = "ЗСУНУТИ"
                 if label != key:
                     abc.strings[i] = label
                     sites.append((f"ABC string {i}", key))
+            for key, target in BUTTON_CAPTIONS.get(stem, {}).items():
+                index = abc.strings.index(key)
+                abc.strings[index] = target
+                sites.append((f"ABC string {index}", key))
             dynamic(stem, abc, english, values, location)
             body = body[:pos] + abc.data()
         changed |= body != old

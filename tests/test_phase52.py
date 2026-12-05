@@ -155,6 +155,15 @@ class InterfaceTests(unittest.TestCase):
             self.assertLessEqual(extent, (right-left)/20 - 4, key)
 
     def test_other_ui_categories_and_preserved_phase51_runtime_lookups(self):
+        for stem, captions in phase52_ui.BUTTON_CAPTIONS.items():
+            key = f"interface/{stem}.swf".encode()
+            old = self.contents(self.stock[key])[0].strings
+            new = self.contents(self.overlay[key])[0].strings
+            for source, target in captions.items():
+                self.assertEqual(new[old.index(source)], target)
+            for button in ("PSN_A", "PSN_Y", "PSN_L1", "Xenon_Y"):
+                if button in old:
+                    self.assertEqual(new[old.index(button)], button)
         for stem, key in (("workshop","$ATTACH WIRE"), ("examinemenu","$ATTACH MOD"),
                           ("bartermenu","$INVEST"), ("containermenu","$StoreAllJunk"),
                           ("looksmenu","$FACIAL HAIR"), ("loadingmenu","$LEVEL"), ("hudmenu","$TAKE")):
