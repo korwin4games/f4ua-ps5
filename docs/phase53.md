@@ -6,7 +6,7 @@
 
 ## Install on the authoring PC
 
-Close CK and run this command from the main `f4ua-ps5` folder. It uses the current installer in `local/phase53-worktree` after every fix. The build paths and developer commands below are relative to that integration worktree.
+Close CK and run this command from the root of your `main` checkout. If you also keep the developer worktree at `local/phase53-worktree`, the installer and rebuild command use that copy. All build paths below are relative to the checkout running the build.
 
 ```powershell
 .\install.cmd
@@ -40,7 +40,7 @@ The build reads the five face and weight definitions from the pinned private `F4
 
 ## Rebuild
 
-Use Python 3.10 or compatible, Windows bsdtar with 7z support, the pinned English game data and F4UA archive. The historical Phase 5.2 regression additionally uses Java and the pinned JetBrains Mono v2.304 TTF and OFL.txt. Run the following in `local/phase53-worktree` and adjust private paths for your machine. [Historical test prerequisites](phase52.md)
+Use Python 3.10 or compatible, Windows bsdtar with 7z support, the pinned English game data and F4UA archive. The historical Phase 5.2 regression additionally uses Java and the pinned JetBrains Mono v2.304 TTF and OFL.txt. Run the following in the checkout used to build the package and adjust the private input paths for your machine. [Historical test prerequisites](phase52.md)
 
 ```powershell
 $env:F4UA_DATA = 'D:\Games\Steam\steamapps\common\Fallout 4\Data'

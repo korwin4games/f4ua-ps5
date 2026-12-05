@@ -79,3 +79,13 @@ class LauncherTests(unittest.TestCase):
                     f'if "%~1"=="--install" if "%~2"=="staging Data" exit /b {result}\nexit /b 99\n')
                 self.assertEqual(run(main), (result, []))
                 self.assertEqual(run(main, "--install", data.name), (result, []))
+
+            script = main / "rebuild-phase53.cmd"
+            shutil.copyfile(ROOT / script.name, script)
+            self.assertEqual(run(main), (0, [["build"], ["verify"]]))
+            self.assertEqual(run(main, "verify", "--fail-verify"), (8, [["verify", "--fail-verify"]]))
+            (linked.parent / script.name).write_text(
+                '@echo off\nif "%~1"=="" exit /b 0\n'
+                'if "%~1"=="build" if "%~2"=="--mode" if "%~3"=="terminal-delivery" exit /b 17\nexit /b 99\n')
+            self.assertEqual(run(main), (0, []))
+            self.assertEqual(run(main, "build", "--mode", "terminal-delivery"), (17, []))
