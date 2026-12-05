@@ -11,6 +11,7 @@ import tempfile
 from tools.base_assets import archive_resources, extract, merge_tables
 from tools import phase51_ui, phase511, ui_font_audit
 from tools.phase511_ui import CAPTIONS
+from tools.game_warning_repairs import APPROVED, repair_game_fields
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
 from tools.install_phase12 import DEFAULT_DATA
@@ -61,6 +62,11 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=Fal
             plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections,
                                                   stock_mq101=True, selection_texts=base_texts)
             stats["reviewed_fields"] = report
+            plugin = repair_game_fields(plugin)
+            stats["game_field_repairs"] = [
+                dict(form_id=f"{r.form:08X}", signature=r.signature.decode(), field=r.field.decode(),
+                     occurrence=r.occurrence, before_sha256=sha(r.before), after_sha256=sha(r.after),
+                     evidence=r.evidence) for r in APPROVED]
         stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
     archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names,
                                           additional_ui=CAPTIONS if fix_game_warnings else None)
@@ -174,7 +180,8 @@ def main():
     if args.fix_game_warnings:
         manifest = {name: sha(products[name]) for name in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)}
         products["sha256.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
-        products["record-changes.json"] = (json.dumps(stats["reviewed_fields"], indent=2) + "\n").encode()
+        changes = dict(localization=stats["reviewed_fields"], inherited_game_fields=stats["game_field_repairs"])
+        products["record-changes.json"] = (json.dumps(changes, indent=2) + "\n").encode()
     for name, blob in products.items():
         path = directory / name
         if args.action == "build":

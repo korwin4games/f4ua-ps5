@@ -1,6 +1,7 @@
 import csv
 import io
 import os
+import struct
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -8,6 +9,8 @@ from unittest.mock import patch
 from tools import phase511
 from tools.base_assets import extract, ui_lines, UI
 from tools.phase511_ui import CAPTIONS
+from tools.game_warning_repairs import FieldRepair, repair_game_fields
+from tools.poc import HEADER, pack_field
 from tools.base_plugin import MQ101, form_id
 from tools.base_port import generate, ARCHIVE, PLUGIN
 from tools.base_records import fields, records
@@ -19,6 +22,19 @@ from tools.tables import entries
 class ReviewTests(unittest.TestCase):
     owner = (42, "GMST", "DATA", ".strings", 7)
     mapping = b"owner,form_id,signature,field,table,string_id\nFallout4.esm,0000002A,GMST,DATA,strings,00000007\n"
+
+    def test_only_exact_reviewed_game_field_can_change(self):
+        data = pack_field(b"DATA", b"1234") + pack_field(b"DATA", b"5678")
+        plugin = HEADER.pack(b"MISC", len(data), struct.pack("<II8x", 0, 42)) + data
+        rule = FieldRepair(42, b"MISC", b"DATA", 1, b"5678", b"abcd", "synthetic fixture")
+        self.assertEqual(repair_game_fields(plugin), plugin)
+        self.assertEqual(repair_game_fields(plugin, (rule,)), plugin[:-4] + b"abcd")
+        from dataclasses import replace
+        for rules in [(rule, rule), (replace(rule, field=b"VMAD"),), (replace(rule, field=b"FULL"),),
+                      (replace(rule, before=b"xxxx"),), (replace(rule, signature=b"WEAP"),),
+                      (replace(rule, occurrence=0),), (replace(rule, form=43),)]:
+            with self.assertRaises(ValueError):
+                repair_game_fields(plugin, rules)
 
     def apply(self, text, mapping):
         values = {".strings": {7: b"Select %s?"}}
