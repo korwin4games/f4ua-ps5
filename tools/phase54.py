@@ -158,9 +158,6 @@ def import_phase53(directory):
 
 def run(args, out):
     targets = tuple(NAMES) if args.platform == "all" else (args.platform,)
-    first = targets[0]
-    source = out / first / "Data"
-    archive_name = NAMES[first][1]
     if args.action == "build":
         if args.from_phase53:
             esp, archive = import_phase53(args.from_phase53)
@@ -171,9 +168,10 @@ def run(args, out):
         if sha(archive) != GENERAL_SHA:
             raise ValueError("news caption render differs from the reviewed general archive")
     else:
-        esp = phase53.checked(source / PLUGIN, phase53.ESP_B)
+        esp = phase53.checked(out / targets[0] / "Data" / PLUGIN, phase53.ESP_B)
 
     shared = {}
+    payload = {}
     for target in targets:
         directory = out / target
         if args.action == "build":
@@ -187,26 +185,24 @@ def run(args, out):
             write_products(directory, files, shared)
         verify_products(directory, files)
         print(f"{target}  {directory / 'SHA256SUMS'}  {file_sha(directory / 'SHA256SUMS')}", flush=True)
+        report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=NAMES[target][1])
+        print(f"{target}: verified {report['overrides_verified']} overrides, {report['approved_game_field_edits']} repairs, "
+              f"{sum(report['table_entries'].values())} strings and {len(report['gallery']['typefaces'])} faces.", flush=True)
+        if args.action == "install":
+            for name in NAMES[target]:
+                payload[name] = files["Data/" + name]
 
-    # All selected packages just matched the same pinned payload, including each ZIP member.
-    report = phase53_readback.audit(source, args.data, args.baseline, archive_name=archive_name)
-    print(f"Verified {report['overrides_verified']} overrides, {report['approved_game_field_edits']} repairs, "
-          f"{sum(report['table_entries'].values())} strings and {len(report['gallery']['typefaces'])} faces.")
     if args.action == "install":
         destination = (args.install_to or args.data).resolve()
-        payload = {n: esp if n == PLUGIN else target_archive for n in NAMES[first]}
         install_payload(payload, destination, backup_root=BUILD / "phase54-backups")
         for name, blob in payload.items():
             print(f"{destination / name}  {sha(blob)}")
-        if first == "pc" and (args.profile or args.install_to is None):
+        if args.platform == "pc" and (args.profile or args.install_to is None):
             pc_profile.configure(args.profile or pc_profile.documents_profile())
 
 
 def main():
     baseline, font = phase53.defaults()
-    linked = ROOT / "local/phase511-worktree/build/phase511"
-    if not (baseline / phase53.MODE_A / PLUGIN).is_file() and linked.is_dir():
-        baseline = linked
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("build", "verify", "install"))
     parser.add_argument("--platform", required=True, choices=(*NAMES, "all"))
@@ -225,8 +221,8 @@ def main():
         parser.error("--install-to applies to install")
     if args.profile and (args.action != "install" or args.platform != "pc"):
         parser.error("--profile applies only to PC installation")
-    if args.action == "install" and (args.platform == "all" or not (args.install_to or args.data).is_dir()):
-        parser.error("select one platform and an existing installation Data directory")
+    if args.action == "install" and not (args.install_to or args.data).is_dir():
+        parser.error("select an existing installation Data directory")
     if args.action == "build":
         OUT.mkdir(parents=True, exist_ok=True)
     try:

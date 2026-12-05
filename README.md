@@ -18,17 +18,17 @@ Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukra
 
 For a fix after 0.5.0 use **0.5.1**. For a new feature use **0.6.0**. Prepare Ukrainian and English notes in `releases/X.Y.Z.md`, including the player-visible changes and the Creation link. Verify the package on the authoring PC and record the PS5 checks. After the author publishes the update to the existing Creation, set `VERSION` to that number on `main`. GitHub Actions runs the repository tests, tags that commit as `vX.Y.Z` and creates a GitHub Release from the notes. Game files are distributed through Bethesda Creations.
 
-## Phase 5.3 · Authoring build
+## Prepare a cross-platform Creation Kit update
 
-Close Creation Kit and run this command from the root of your `main` checkout.
+Close Creation Kit and run the following command from the root of the checkout you want to stage.
 
 ```powershell
 .\install.cmd
 ```
 
-The installer builds and verifies **integrated-corrections**, runs the tests, and stages the ESP and both BA2s in `F4UA_DATA` (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`). Every install copies all three files again and prints each verified path and SHA-256. A change in content triggers a rollback backup. For build and verification alone, run `.\rebuild-phase53.cmd` from the same folder. Both commands use the current checkout, or `local/phase53-worktree` when that developer worktree is present. The package and `SHA256SUMS` are under `build/phase53/` in the checkout that ran the build.
+The installer builds PC, PS5 and Xbox, verifies every package and runs the full test suite. After those checks pass, it stages `F4UABase.esp` and the `Main.ba2`, `Main_ps.ba2` and `Main_xbox.ba2` archives (each prefixed `F4UABase - `) together in `F4UA_DATA`. The default is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. It checks existing files before replacement, backs up the previous set and verifies the installed SHA-256 hashes. A write or readback failure rolls back the transaction. CK preparation ends with local files ready for manual review. The PC player INI is used only for a player installation. [CK steps and rollback](docs/phase54.md)
 
-The unified authoring build contains the Ukrainian base-game localization, Phase 5.1.1 corrections, all 103 approved game-data fixes, Phase 5.2 interface, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround. Retail PS5 acceptance is pending. Fallback modes are for developer investigations. [Prerequisites, hashes, consolidated retail checklist and rollback](docs/phase53.md)
+The packages retain all 103 approved corrections, the F4UA fonts and the Vault 111 workaround. To reproduce the historical Phase 5.3 PS5 build, run `.\rebuild-phase53.cmd`. [Phase 5.3 prerequisites and retail checklist](docs/phase53.md)
 
 Developers can reproduce the historical Phase 5.1.1 build with `.\install.cmd --builder tools.base_port -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
 

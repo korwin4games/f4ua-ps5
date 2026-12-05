@@ -1,15 +1,16 @@
 import argparse
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 import zipfile
 
-from tools import phase52, phase53, phase54
+from tools import base_port, phase52, phase53, phase54
 from tools.base_assets import UI, ui_lines
 from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
@@ -86,6 +87,75 @@ class PlatformPackages(unittest.TestCase):
             self.assertIn(b"invalid choice", result.stderr)
 
 
+class CreationStaging(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.out = Path(temporary.name) / "build"
+        self.data = Path(temporary.name) / "game Data"
+        self.data.mkdir()
+        self.expected = {PLUGIN: b"plugin", ARCHIVE: b"general", PLAYSTATION_ARCHIVE: b"general",
+                         phase54.XBOX_ARCHIVE: b"xbox"}
+        for target, names in phase54.NAMES.items():
+            files = phase54.products(target, self.expected[PLUGIN], self.expected[names[1]])
+            phase54.write_products(self.out / target, files, {})
+        self.args = argparse.Namespace(action="install", platform="all", install_to=None, profile=None,
+                                       data=self.data, baseline=Path("baseline"))
+        self.audit = self.patch(phase54.phase53_readback, "audit", return_value={
+            "overrides_verified": 0, "approved_game_field_edits": 0, "table_entries": {}, "gallery": {"typefaces": []}})
+        self.profile = self.patch(phase54.pc_profile, "configure")
+        self.patch(phase54, "BUILD", self.out)
+        self.patch(phase53, "ESP_B", sha(b"plugin"))
+        self.patch(phase54, "GENERAL_SHA", sha(b"general"))
+        self.patch(phase54, "XBOX_SHA", sha(b"xbox"))
+
+    def patch(self, obj, name, *args, **kwargs):
+        patcher = patch.object(obj, name, *args, **kwargs)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def test_all_stages_four_verified_files_once_and_preserves_profile(self):
+        phase54.run(self.args, self.out)
+        self.assertEqual(self.audit.call_args_list, [
+            call(self.out / target / "Data", self.data, self.args.baseline, archive_name=names[1])
+            for target, names in phase54.NAMES.items()])
+        phase54.run(self.args, self.out)
+        self.profile.assert_not_called()
+        self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, self.expected)
+        snapshot, = (self.out / "phase54-backups").glob("before-*/install.json")
+        self.assertEqual(json.loads(snapshot.read_bytes())["installed"],
+                         {name: sha(blob) for name, blob in self.expected.items()})
+
+    def test_bad_last_package_or_unknown_destination_leaves_all_files_intact(self):
+        xbox = self.data / phase54.XBOX_ARCHIVE
+        xbox.write_bytes(b"unrecognized Xbox archive")
+        with self.assertRaisesRegex(ValueError, "Different file"):
+            phase54.run(self.args, self.out)
+        (self.out / "xbox/manifest.json").write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError, "manifest.json"):
+            phase54.run(self.args, self.out)
+        self.profile.assert_not_called()
+        self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, {xbox.name: b"unrecognized Xbox archive"})
+        self.assertFalse((self.out / "phase54-backups").exists())
+
+    def test_failed_xbox_write_rolls_back_created_and_replaced_files(self):
+        (self.data / ARCHIVE).write_bytes(b"previous")
+        original = base_port.install_new
+
+        def locked(path, blob):
+            if path.name == phase54.XBOX_ARCHIVE:
+                raise PermissionError("Xbox archive in use")
+            original(path, blob)
+
+        with patch.dict(base_port.KNOWN_INSTALLS, {ARCHIVE: {sha(b"previous")}}):
+            with patch.object(base_port, "install_new", side_effect=locked), self.assertRaises(PermissionError):
+                phase54.run(self.args, self.out)
+            self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, {ARCHIVE: b"previous"})
+            phase54.run(self.args, self.out)
+        self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, self.expected)
+        self.profile.assert_not_called()
+
+
 @unittest.skipUnless(os.getenv("F4UA_DATA") and os.getenv("F4UA_FONT_DIR"), "requires pinned private inputs")
 class PlatformInterface(unittest.TestCase):
     def test_native_xbox_build_is_deterministic_and_preserves_every_member(self):
@@ -94,7 +164,8 @@ class PlatformInterface(unittest.TestCase):
         if not tool.is_file():
             self.skipTest("requires the installed Fallout 4 Creation Kit")
         baseline, font = phase53.defaults()
-        rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)), font, "java")
+        rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
+                                    Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
         general = phase54.localize_news_heading(rendered[ARCHIVE])
         xbox = phase54.build_xbox_archive(general, tool)
         self.assertEqual(xbox[:12], b"BTDX\x08\0\0\0GNRL")
@@ -105,7 +176,8 @@ class PlatformInterface(unittest.TestCase):
     def test_platform_captions_binding_identifiers_and_input_constructor(self):
         data = Path(os.environ["F4UA_DATA"])
         baseline, font = phase53.defaults()
-        rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)), font, "java")
+        rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
+                                    Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
         before = phase52.members(io.BytesIO(rendered[ARCHIVE]))
         overlay = phase52.members(io.BytesIO(phase54.localize_news_heading(rendered[ARCHIVE])))
         self.assertEqual(overlay.keys(), before.keys())

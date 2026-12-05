@@ -178,9 +178,11 @@ def generate(data, baseline, font_dir, java, mode=MODE_B):
 def defaults():
     baseline = BUILD / "phase511"
     font = ROOT / "local/phase52"
+    worktrees = ROOT.parent if ROOT.parent.name == "local" else ROOT / "local"
+    linked = worktrees / "phase511-worktree/build/phase511"
+    if not (baseline / MODE_A / PLUGIN).is_file() and linked.is_dir():
+        baseline = linked
     if ROOT.parent.name == "local":
-        if not (baseline / MODE_A / PLUGIN).exists():
-            baseline = ROOT.parent / "phase511-worktree/build/phase511"
         if not (font / "OFL.txt").exists():
             font = ROOT.parent / "phase52"
     return baseline, font

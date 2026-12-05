@@ -47,14 +47,14 @@ def main(argv):
     env["F4UA_ARCHIVE"] = str(archive)
     if args.builder == "tools.base_port":
         builder_args = ["--archive", str(archive), *builder_args]
-    if args.builder == "tools.phase53":
+    if args.builder in ("tools.phase53", "tools.phase54"):
         font = checkout / "local/phase52"
         if checkout.parent.name == "local" and not (font / "OFL.txt").exists():
             font = checkout.parent / "phase52"
         env.setdefault("F4UA_FONT_DIR", str(font))
     builder = [sys.executable, "-m", args.builder]
     steps = [[*builder, "build", *builder_args]]
-    if args.install is None or args.builder == "tools.phase53":
+    if args.install is None or args.builder in ("tools.phase53", "tools.phase54"):
         steps.append([*builder, "verify", *builder_args])
     steps.append([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
     if args.install is not None:

@@ -9,7 +9,7 @@
 Close CK and run this command from the root of your `main` checkout. If you also keep the developer worktree at `local/phase53-worktree`, the installer and rebuild command use that copy. All build paths below are relative to the checkout running the build.
 
 ```powershell
-.\install.cmd
+.\install.cmd --install
 ```
 
 The command builds the package, verifies it against a fresh render and the reviewed hashes, runs the regression tests and installs the three verified game files in the configured Fallout 4 Data directory. Set `F4UA_DATA` if it differs from `D:\Games\Steam\steamapps\common\Fallout 4\Data`. For a build and verification without staging, use `.\rebuild-phase53.cmd`.

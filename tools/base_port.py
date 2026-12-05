@@ -177,8 +177,6 @@ def stage_files(files, data, backup_root, *, refresh_matching=False):
             raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
     content_changed = any(old != files[path.name] for path, old in previous.items())
-    if not content_changed and not refresh_matching:
-        return None
     backup = None
     if content_changed and backup_root is not None:
         backup_root.mkdir(parents=True, exist_ok=True)
@@ -220,7 +218,7 @@ def stage_files(files, data, backup_root, *, refresh_matching=False):
             if old != blob:
                 written.append(destination)
         for name, blob in files.items():
-            if (data / name).read_bytes() != blob:
+            if file_sha(data / name) != sha(blob):
                 raise ValueError(f"Staged file mismatch at {data / name}")
     except (OSError, ValueError):
         for destination in reversed(written):
