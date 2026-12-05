@@ -2,29 +2,38 @@
 
 # (master-relative FormID, signature, field, table, StringID)
 REPLACEMENTS = {
+    (0x00199630, "CELL", "FULL", ".strings", 0x29193): "Камера Combat Zone",
+    (0x000EB775, "CELL", "FULL", ".strings", 0x24D5E): "Найнебезпечніша комірка",
+    (0x0003B6ED, "CELL", "FULL", ".strings", 0x13409): "Консервний завод Довгошийого Луковські",
+    (0x00153794, "CELL", "FULL", ".strings", 0x2E016): "Ін-т: вищі системи",
+    (0x00084A56, "CELL", "FULL", ".strings", 0x26A33): "Руїни а/п Бостона",
+    (0x00035FF4, "CELL", "FULL", ".strings", 0x225C7): "Фед. склад пайків",
+    (0x00017E4D, "CELL", "FULL", ".strings", 0x22420): "Сер. ярус Trinity Tower",
+    (0x0003776D, "CELL", "FULL", ".strings", 0x14864): "Конкорд: служб. вх.",
+    (0x000379C6, "CELL", "FULL", ".strings", 0x145CF): "Ліцей Сх. Бостона",
     (0x00039C9E, "CELL", "FULL", ".strings", 0x1353A): "Арсенал Fort Strong",
     (0x00001E47, "CELL", "FULL", ".strings", 0x13DD0): "Бюро Валентайна",
     (0x0004280D, "CELL", "FULL", ".strings", 0x13F2B): "Завод General Atomics",
     (0x00001E45, "CELL", "FULL", ".strings", 0x16679): "Радіо Diamond City",
-    (0x000E2F6F, "CELL", "FULL", ".strings", 0x1729B): "Арсенал Нацгвардії",
+    (0x000E2F6F, "CELL", "FULL", ".strings", 0x1729B): "Арсенал Нацгвард.",
     (0x000ECCFD, "CELL", "FULL", ".strings", 0x17994): "Універмаг Colonial’s",
     (0x0005C92E, "CELL", "FULL", ".strings", 0x17A99): "Гол. палуба Prydwen",
     (0x0012653A, "CELL", "FULL", ".strings", 0x17CF9): "Об'єкт «Прескотт»",
-    (0x000532B6, "CELL", "FULL", ".strings", 0x191CA): "Бюро набору Нацгвардії",
+    (0x000532B6, "CELL", "FULL", ".strings", 0x191CA): "Бюро набору Нацгв.",
     (0x000560EE, "CELL", "FULL", ".strings", 0x1959B): "Лаб. Cambridge Polymer",
-    (0x0004AE42, "CELL", "FULL", ".strings", 0x1A98E): "Меморіальна лікарня Медфорда",
-    (0x000E2F70, "CELL", "FULL", ".strings", 0x1AA12): "Казарми Нацгвардії",
+    (0x0004AE42, "CELL", "FULL", ".strings", 0x1A98E): "Мем. лік. Медфорда",
+    (0x000E2F70, "CELL", "FULL", ".strings", 0x1AA12): "Казарми Нацгвард.",
     (0x000252BF, "CELL", "FULL", ".strings", 0x1B131): "Санаторій Sandy Coves",
     (0x00186CC2, "CELL", "FULL", ".strings", 0x1B158): "Медцентр Mass Bay",
-    (0x00172297, "CELL", "FULL", ".strings", 0x1B171): "Комірка аліасів аеропорту",
+    (0x00172297, "CELL", "FULL", ".strings", 0x1B171): "Аеропорт: аліаси",
     (0x000DCC23, "CELL", "FULL", ".strings", 0x1B220): "Пост прослуховування «Браво»",
     (0x00068F7C, "CELL", "FULL", ".strings", 0x1BF78): "Супутникова станція ВПС США «Олівія»",
     (0x000016D9, "CELL", "FULL", ".strings", 0x1E183): "Гол. вхід у Сх. 111",
-    (0x000D1064, "CELL", "FULL", ".strings", 0x1E76E): "Комірка аліасів Братства Сталі",
+    (0x000D1064, "CELL", "FULL", ".strings", 0x1E76E): "Братство: аліаси",
     (0x00080465, "CELL", "FULL", ".strings", 0x240EE): "Ядро двигуна ArcJet",
     (0x0003A870, "CELL", "FULL", ".strings", 0x2491D): "Провалля Old Gullet",
     (0x0002F73C, "CELL", "FULL", ".strings", 0x249BE): "Підвал Gunners Plaza",
-    (0x00050C34, "CELL", "FULL", ".strings", 0x24DE1): "Нижні рівні Poseidon Energy",
+    (0x00050C34, "CELL", "FULL", ".strings", 0x24DE1): "Підрівні Poseidon Energy",
     (0x000503C6, "CELL", "FULL", ".strings", 0x25010): "Гол. броварня Gwinnett",
     (0x0006FE2F, "CELL", "FULL", ".strings", 0x2503A): "Водоочисня Вестона",
     (0x00047993, "CELL", "FULL", ".strings", 0x2577F): "Верф Irish Pride",
@@ -205,7 +214,4 @@ BOOK_FONTS = {
 }
 
 # Identity or translation accuracy takes precedence over the editor warning for these FULLs.
-REVIEWED_LONG_CELLS = {
-    0x1729B, 0x191CA, 0x1A98E, 0x1AA12, 0x1B171, 0x1B220,
-    0x1BF78, 0x1E76E, 0x24DE1, 0x2503A, 0x269AF, 0x2E343,
-}
+REVIEWED_LONG_CELLS = {0x13409, 0x1B220, 0x1BF78, 0x24D5E, 0x2503A, 0x269AF, 0x2E343}

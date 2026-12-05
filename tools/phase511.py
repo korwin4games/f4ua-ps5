@@ -81,6 +81,8 @@ def apply_text(english, baseline, mapping):
         if owner in REPLACEMENTS or owner in ARTICLES or owner in MARKUP:
             if re.findall(r"\r\n|\r|\n", source) != re.findall(r"\r\n|\r|\n", text):
                 raise ValueError(f"changed line structure for {kind} {key:08X}")
+        if sig == "BOOK" and any(text.count(c) > before.decode().count(c) for c in ("—", "…")):
+            raise ValueError(f"unsupported CK book punctuation for {key:08X}")
         if sig == "CELL" and (len(before) <= 33 or (len(value) > 33) != (key in REVIEWED_LONG_CELLS)):
             raise ValueError(f"unexpected CELL byte length for {key:08X}")
         if before == value:
