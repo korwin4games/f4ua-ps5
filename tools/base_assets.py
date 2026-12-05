@@ -6,7 +6,7 @@ import struct
 import zlib
 
 from tools.phase12_inputs import ba2_directory, read_exact, sha
-from tools import base_menus
+from tools import base_menus, phase51_ui
 from tools.tables import entries
 
 UI = b"interface/translate_en.txt"
@@ -88,10 +88,13 @@ def extract(stream, item):
     return data
 
 
-def archive_resources(stock, translated_ui, merged, *, menu_text=False):
+def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_stats=None):
     names = {("strings/fallout4_en" + kind).encode(): encode_table(kind, values)
              for kind, values in merged.items()}
     names[UI] = None
+    if phase51_stats is not None:
+        menu_text = True
+        names.update(dict.fromkeys(phase51_ui.PATHS))
     if menu_text:
         names.update(dict.fromkeys(base_menus.STOCK_SHA))
     with stock.open("rb") as stream:
@@ -105,10 +108,18 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False):
         names[UI], stats = merge_ui(ui, translated_ui)
         if menu_text:
             _, values = ui_lines(names[UI])
+            _, english = ui_lines(ui)
             for _, row in stock_entries:
-                if row[0] in base_menus.STOCK_SHA:
+                if phase51_stats is not None and row[0] == base_menus.MAIN:
+                    names[row[0]] = phase51_ui.pause(extract(stream, row), values)
+                elif row[0] in phase51_ui.PATHS:
+                    names[row[0]] = phase51_ui.localize(phase51_ui.PATHS[row[0]], extract(stream, row),
+                                                         english, values, phase51_stats)
+                elif row[0] in base_menus.STOCK_SHA:
                     names[row[0]] = base_menus.translate_menu(row[0], extract(stream, row), values)
             stats["embedded_menu_labels"] = sum(map(len, base_menus.LABELS.values())) + len(base_menus.FORM)
+            if phase51_stats is not None:
+                stats["label_sources"] = phase51_ui.provenance(english, values, phase51_stats)
         # Reuse exact Bethesda path hashes, four-byte extension, flags and sentinel.
         # GNRL v1 stores offsets and sizes in the same 36-byte directory as GNRL v8.
         out_dir, body, name_table = bytearray(), bytearray(), bytearray()

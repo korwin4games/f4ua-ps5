@@ -8,12 +8,13 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from tools.base_assets import archive_resources, merge_tables
+from tools.base_assets import archive_resources, extract, merge_tables
+from tools import phase51_ui, ui_font_audit
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
 from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ARCHIVE_SHA, ENGLISH_SHA, MASTER_SHA, ROOT, check_voice_assets, write_atomic
-from tools.phase12_inputs import base_tables, file_sha, parse_tables, sha
+from tools.phase12_inputs import ba2_directory, base_tables, file_sha, parse_tables, sha
 
 PLUGIN = "F4UABase.esp"
 ARCHIVE = "F4UABase - Main.ba2"
@@ -22,16 +23,17 @@ BUILD = ROOT / "build"
 PREVIOUS_ARCHIVE_SHA = "53036c77af0239cb5c484581a59c51fc26d9891339750c7508246b38b9e3aec6"
 DICTIONARY_ARCHIVE_SHA = "6f3b3b28058181b73e95d5f6e6fe046ada7101a77af25aa0709c97c05d0ed1d8"
 MENU_ARCHIVE_SHA = "1dc619157d8f33b37592de8e5e928cf7d4b1ec2a2a06ad239da359c7ca269292"
+PHASE51_ARCHIVE_SHA = "9ec2d45a6761be4abbfa70a6604af856b4e99f42dbb7f95a666fd7b1d992e0e5"
 KNOWN_INSTALLS = {
     PLUGIN: {"86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
              "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612",
              "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79"},
-    ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA},
-    PLAYSTATION_ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA},
+    ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA, PHASE51_ARCHIVE_SHA},
+    PLAYSTATION_ARCHIVE: {PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA, PHASE51_ARCHIVE_SHA},
 }
 
 
-def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False):
+def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=False):
     stock = data / "Fallout4 - Interface.ba2"
     if file_sha(f4ua) != ARCHIVE_SHA:
         raise ValueError("F4UA archive SHA-256 differs from reviewed input")
@@ -46,8 +48,17 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False):
         if sha(master) != MASTER_SHA:
             raise ValueError("unrecognized Fallout4.esm")
         texts, corrections = editor_texts(master, en, texts)
-        plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections, stock_mq101=stock_mq101)
-    archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text)
+        plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections, stock_mq101=stock_mq101 or phase51)
+        stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
+    archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names)
+    if phase51:
+        if sha(plugin) != "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79":
+            raise ValueError("Phase 5.1 must preserve the Vault 111 diagnostic ESP")
+        with stock.open("rb") as stream:
+            rows = {row[0]: row for row in ba2_directory(stream)}
+            ui_stats["fonts"] = ui_font_audit.audit(extract(stream, rows[b"interface/fonts_en.swf"]),
+                                                    extract(stream, rows[b"interface/fontconfig.txt"]), f4ua, tar)
+        ui_stats["engine_stat_labels"] = len(stat_names)
     artifacts = {PLUGIN: plugin, ARCHIVE: archive}
     stats.update(interface=ui_stats, editor_corrections=dict(Counter(corrections.values())),
                  shared=sum(len(en[k].keys() & ua[k].keys()) for k in en),
@@ -129,14 +140,20 @@ def main():
                    help="use the master's prologue quest and dialogue for the Vault 111 gate retest")
     p.add_argument("--menu-text", action="store_true",
                    help="embed F4UA labels in the two stock menus for the private PlayStation test")
+    p.add_argument("--phase51", action="store_true",
+                   help="build the PS5 UI and terminal candidate with the stock MQ101 workaround")
     args = p.parse_args()
     files, mapping, stats = generate(args.data, args.archive, args.tar,
-                                     stock_mq101=args.stock_mq101, menu_text=args.menu_text)
+                                     stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51)
     directory = BUILD / "stock-mq101" if args.stock_mq101 else BUILD
     if args.menu_text:
         directory = directory / "menu-text"
+    if args.phase51:
+        directory = BUILD / "phase51"
     summary = json.dumps(stats, indent=2, sort_keys=True) + "\n"
     products = dict(files, **{"base-mapping.csv": mapping, "base-summary.json": summary.encode()})
+    if args.phase51:
+        products[PLAYSTATION_ARCHIVE] = files[ARCHIVE]
     for name, blob in products.items():
         path = directory / name
         if args.action == "build":
@@ -146,7 +163,11 @@ def main():
     if args.action == "install":
         install(files, args.data)
         print(f"Verified {PLUGIN}, {ARCHIVE} and {PLAYSTATION_ARCHIVE} in {args.data}")
-    print(summary)
+    if args.phase51:
+        print(json.dumps(stats["files"], indent=2))
+        print(f"Font and label audit: {directory / 'base-summary.json'}")
+    else:
+        print(summary)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 
 The tester confirmed that Creation Kit listed `F4UABase - Main_ps.ba2` under **PlayStation → Archive(s)**. The contents of the delivered archive and use of its UI dictionary on PS5 still need verification.
 
-For the private retest of the English pause menu and registration form, install the [menu build](#pause-menu-and-registration-form) below.
+For the next private retail run use the Phase 5.1 package. The earlier menu build below is the rollback control. [Phase 5.1 build, upload instructions and checklist](phase51.md)
 
 ## Install for a private test
 
