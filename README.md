@@ -4,7 +4,7 @@
 
 ## Base-game build for the next PS5 test
 
-Use the **Phase 5.1** private candidate for the next console test. It preserves the Vault 111 diagnostic ESP and adds terminal glyphs, uniform pause labels, Pip-Boy and perk-chart text. Retail verification of this candidate is pending. [Build, CK upload and PS5 checklist](docs/phase51.md) · [Earlier base builds and archive controls](docs/base-port.md)
+Phase 5.1 received partial retail acceptance. For the next private PS5 test, use the **Phase 5.2** terminal delivery control, Ukrainian alphabet specimen and gameplay candidate. The candidate retains the Vault 111 ESP and includes the menu, settings and Pip-Boy corrections. [Packages, CK staging and PS5 checklist](docs/phase52.md) · [Earlier base builds](docs/base-port.md)
 
 ## Phase 1.2 · Extended PoC
 
