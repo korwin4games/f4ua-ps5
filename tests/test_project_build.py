@@ -33,10 +33,8 @@ class LauncherTests(unittest.TestCase):
                     "    def test_gate(self):\n"
                     "        with open('calls', 'a') as f: print('[\"tests\"]', file=f)\n"
                     "        self.assertFalse(os.getenv('FAIL_TEST_GATE'))\n")
-            script = main / "intstall.cmd"
+            script = main / "install.cmd"
             shutil.copyfile(ROOT / script.name, script)
-            alias = main / "install.cmd"
-            shutil.copyfile(ROOT / alias.name, alias)
             shutil.copyfile(ROOT / "tools/project_build.py", main / "tools/project_build.py")
             data = parent / "staging Data"
             data.mkdir()
@@ -52,10 +50,9 @@ class LauncherTests(unittest.TestCase):
                                         env={**env, "FAIL_TEST_GATE": "1" if fail_tests else ""})
                 return result.returncode, [json.loads(line) for line in calls.read_text().splitlines()]
 
-            code, steps = run(main)
+            code, steps = run(main, "--builder", "tools.base_port")
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "verify", "tests"]))
             self.assertEqual(steps[0][1:], ["--archive", str(archive)])
-            script = alias
             code, steps = run(main)
             self.assertEqual((code, steps), (0, [["build"], ["verify"], ["tests"], ["install", "--install-to", str(data)]]))
             self.assertEqual(run(main, "--", "--fail-verify"), (8, [["build", "--fail-verify"], ["verify", "--fail-verify"]]))
@@ -76,11 +73,9 @@ class LauncherTests(unittest.TestCase):
             # The main checkout must follow edits in the integration worktree.
             linked = main / "local/phase53-worktree/install.cmd"
             linked.parent.mkdir(parents=True)
-            shutil.copyfile(ROOT / "install.cmd", main / "install.cmd")
             for result in (0, 17):
                 linked.write_text(
                     f'@echo off\nif "%~1"=="" exit /b {result}\n'
                     f'if "%~1"=="--install" if "%~2"=="staging Data" exit /b {result}\nexit /b 99\n')
-                for script in (main / "install.cmd", main / "intstall.cmd"):
-                    self.assertEqual(run(main), (result, []))
-                    self.assertEqual(run(main, "--install", data.name), (result, []))
+                self.assertEqual(run(main), (result, []))
+                self.assertEqual(run(main, "--install", data.name), (result, []))

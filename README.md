@@ -14,7 +14,7 @@ The installer builds and verifies **integrated-corrections**, runs the tests, an
 
 One private Creation carries the Ukrainian base-game localization, Phase 5.1.1 corrections, all 103 approved game-data fixes, Phase 5.2 interface, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround. Retail PS5 acceptance is pending. Fallback modes are for developer investigations. [Prerequisites, hashes, consolidated retail checklist and rollback](docs/phase53.md)
 
-Developers can reproduce the historical Phase 5.1.1 build with `.\intstall.cmd -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
+Developers can reproduce the historical Phase 5.1.1 build with `.\install.cmd --builder tools.base_port -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
 
 ## Phase 1.2 · Extended PoC
 

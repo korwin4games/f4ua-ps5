@@ -1,7 +1,6 @@
 # Track project sources and reviewed metadata only. Private inputs stay outside Git.
 *
 !/.gitignore
-!/intstall.cmd
 !/AGENTS.md
 !/README.md
 !/README.uk.md
