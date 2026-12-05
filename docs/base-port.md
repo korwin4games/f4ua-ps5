@@ -48,6 +48,25 @@ The PlayStation archive is **12,133,291 bytes**, SHA-256 `1dc619157d8f33b37592de
 
 ### Vault 111 gate and interface retest
 
+With the menu archive and the gate diagnostic ESP installed, CK displayed **808 total warnings**. Its list contained 806 rows, matching the number of tagged entries in `EditorWarnings.txt`. All 806 entries already appeared byte for byte in the previous installed build’s log. Of these, 286 are 143 long interior names and one initialization summary for each of the same 143 cells. All 35 rows marked `<CURRENT>` matched the English master control. The log contained zero failed string lookups, trailing-space warnings or invalid book characters. This check covers editor loading. The private log snapshot is `local/ck-warning-check/installed-menu-808.log`.
+
+A separate CK load with the English master, stock archives and an empty ESP reproduced **484 of the other 485 rows**. Of these, 415 matched byte for byte. In 69 navigation-mesh warnings, only the displayed cell name differed. The navigation mesh and cell FormIDs and the diagnostic matched in each case. The last row is CK’s summary directing the user to the active plugin’s warnings. The private English log is `local/ck-english-808/english-gui.log`.
+
+| What CK reported | Rows |
+| --- | ---: |
+| Invalid cover data in navigation meshes | 233 |
+| Scene action IDs, dialogue distance, package lists, phase links and scene-loading messages | 105 |
+| Initialization summaries for placed references | 50 |
+| Empty or unresolved reference groups and two missing linked references | 26 |
+| Dummy object references without a leveled list | 20 |
+| Material swaps, default templates and their instance-creation summaries | 19 |
+| Door markers, location assignments, persistence and a Z coordinate | 9 |
+| Occlusion boxes and planes | 8 |
+| Default objects, one game setting and a duplicate editor ID | 6 |
+| NPC tint entries and weapon animation lookups | 4 |
+| Deleted script attachments on two placed references | 3 |
+| Log separator and final active-plugin warning summary | 2 |
+
 On PS5 the officer with the list repeatedly asked about registration even after the tester waited for the Vault-Tec representative to leave and interacted with the officer. In the installed master, the clearance response (`INFO:000CB1A2`) requires MQ101 stage 455 and sets stage 470 at the end. The fallback question (`INFO:002471BF`) is eligible before stage 470. Those conditions and stage fields match the standard ESP. The console's actual quest stage and the cause of the loop are unknown.
 
 The optional `--stock-mq101` build leaves the prologue quest, 156 topics and 415 responses to the master. The other 118,056 overrides have identical records and order. Both builds use the same BA2. The diagnostic ESP SHA-256 is `b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79`. Build and stage it for the private upload using the commands below. To restore the standard ESP on the PC, run `tools.base_port install` without the flag using the same Python interpreter.
