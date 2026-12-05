@@ -8,19 +8,27 @@ Updated / Оновлено: 2026-12-05. Target: native retail PS5, official Crea
 | 1.1 — Glyph probe / Тест символів | Retail pass / Пройдено PS5 | Ukrainian item name, restart and disable checks documented. |
 | 1.2 — Extended PoC / Розширений тест | PC validated; PS5 pending / ПК готово, PS5 очікує | Verify all observable fields of 11 overrides, subtitles, English audio, quest progression and rollback. |
 | 2 — Base converter / Конвертер | Implemented for pinned base master / Реалізовано для базової гри | Reproducible mapping/build; review token differences, gaps, nested records, conflicts and version changes. Generalization to DLC remains open. |
-| 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Resolve Vault 111 blocker, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
+| 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
 | 4 — DLC | Pending / Заплановано | Separate dependency-aware modules for all six DLC; repeat mapping, validation and retail tests. |
-| 5 — UI / Інтерфейс | Experimental build; retail pending / Експериментальна збірка | Confirm dictionary and SWF delivery; verify pause, registration, settings, map and remaining UI surfaces, controls and glyphs. |
+| 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
 
-1. **P0 — Vault 111:** compare disabled English control, standard base ESP and `--stock-mq101` on equivalent pre-gate saves. Record officer audio/subtitle, clearance and lift progression. Do not infer a root cause from static checks.
-2. **P0 — Archive delivery:** isolate ESP-only vs dictionary BA2 on retail PS5; check archive-only map text and interface keys. Record private Creation version, hashes and processing messages.
-3. **P1 — UI:** test `--stock-mq101 --menu-text` separately against dictionary-only build. Verify 16 embedded labels and controller actions; SWF loading remains unconfirmed.
-4. **P1 — Extended PoC:** complete four-run checklist (baseline, enabled, cold restart, disabled) including dialogue/audio and quest progression. Unobserved fields stay unconfirmed.
-5. **P1 — Regression:** review 303 source token differences, 28 stock-only IDs, two F4UA-only IDs, 143 long CELL names, record conflicts and gameplay-critical quest/script behavior.
-6. **P2 — DLC and release:** defer broad DLC work until base progression is stable. Research permissions and trophy eligibility in parallel; use separate test saves.
+1. **P0 — Terminal glyphs / Шрифти терміналів:** retail screenshots show Ukrainian text with missing-glyph boxes. Identify the terminal-specific font and font mappings, audit Ukrainian glyph coverage, and test an isolated compatible font fix. Do not transliterate or change source translations to hide missing glyphs.
+2. **P0 — Progression regression / Регресія проходження:** tester reports Vault 111 passage fixed. Preserve the working private build, record its exact version and hashes, and verify a fresh prologue and later quest/dialogue progression. Do not claim the root cause is proven or remove the diagnostic workaround without evidence.
+3. **P1 — Pause menu typography / Типографіка меню:** pause labels render in Ukrainian, but Installed Content is visibly smaller. Match stock layout and intended typography; verify consistent text size, no clipping, focus and controller actions. Retest registration separately.
+4. **P1 — Pip-Boy UI:** audit all tabs, sub-tabs, stats categories and values/labels, status, level indicator and controller prompts. Trace SWF, dictionary and engine-provided text separately; keep numeric values, navigation and game logic unchanged.
+5. **P1 — Perk chart / Меню розвитку:** translate seven SPECIAL headers, LEVEL indicator and button prompts; retain existing Ukrainian perk descriptions. Determine whether headers are text or graphical assets; preserve ranks, controls and effects.
+6. **P1 — Archive delivery:** isolate ESP-only vs dictionary BA2 vs menu SWF builds. Translated pause menu is visible on retail, but this does not establish dictionary, string-table or font replacement support. Check archive-only map text and UI keys; record hashes and processing messages.
+7. **P1 — Extended PoC and regression:** complete the four-run checklist, including English audio, subtitles, token differences, missing IDs, long CELL names, record conflicts and gameplay-critical quest/script behavior.
+8. **P2 — DLC and release:** defer broad DLC work until base progression is stable. Research permissions and trophy eligibility in parallel; use separate test saves.
+
+## Retail feedback / Результати тестування PS5 — 2026-12-05
+
+Tester reports Vault 111 passage fixed. Five supplied screenshots show a Ukrainian pause menu with mixed text sizes, Ukrainian terminal text with missing glyph boxes, predominantly English Pip-Boy DATA/STATS and STAT/STATUS screens, and a perk chart with Ukrainian description but English SPECIAL headers, LEVEL 1 and controls. This is partial UI evidence, not a complete Phase 1.2 or base-game pass. Exact installed build/hash, registration retest, dictionary loading and cold-restart/disable results for these screens remain to be recorded. Keep screenshots private per AGENTS.md.
+
+За звітом тестувальника прохід до Сховища 111 виправлено. На п’яти знімках видно перекладене меню паузи з різним розміром тексту, квадрати замість окремих літер у терміналі, переважно англійські вкладки й статистику Pip-Boy та англійські заголовки SPECIAL, LEVEL 1 і підказки кнопок у меню розвитку з українським описом здібності. Це часткове підтвердження UI, а не повне проходження фази 1.2 чи основної гри. Версію й контрольні суми встановленої збірки, повторний тест реєстрації, завантаження словника та перевірки після перезапуску й вимкнення ще потрібно зафіксувати.
 
 ## Evidence / Докази
 
