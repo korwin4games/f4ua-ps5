@@ -1,5 +1,7 @@
 # Fallout 4 Ukrainian localization for native PS5
 
+![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
+
 [Українська версія](README.uk.md)
 
 ## Phase 5.3 · One PS5 Creation
