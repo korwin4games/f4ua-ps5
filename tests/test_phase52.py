@@ -1,4 +1,6 @@
 import os
+import io
+import struct
 import unittest
 from pathlib import Path
 
@@ -8,6 +10,12 @@ from tools.phase12_inputs import ba2_directory
 from tools.terminal_glyphs import CELL, REQUIRED
 from tools.ui_font_audit import coverage, faces
 from tools.ui_swf import movie_data, rect_end, tags
+from tools import phase52, phase52_ui
+from tools.base_assets import UI, ui_lines
+from tools.base_menus import MAIN
+from tools.base_port import ARCHIVE, BUILD, PLUGIN
+from tools.phase12_inputs import sha
+from tools.ui_abc import MovieABC
 
 
 @unittest.skipUnless(os.environ.get("F4UA_FONT_DIR") and os.environ.get("F4UA_DATA"),
@@ -52,3 +60,90 @@ class TerminalTests(unittest.TestCase):
                     self.assertIn(terminal.MARKER.encode(), new)
                 else:
                     self.assertEqual(old, new)
+
+
+@unittest.skipUnless(os.environ.get("F4UA_FONT_DIR") and os.environ.get("F4UA_DATA"),
+                     "set F4UA_FONT_DIR and F4UA_DATA for the installed interface check")
+class InterfaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        args = (Path(os.environ["F4UA_DATA"]), BUILD / "phase51", Path(os.environ["F4UA_FONT_DIR"]),
+                os.environ.get("F4UA_JAVA", "java"))
+        cls.products, cls.stock, cls.changes, cls.overlay, cls.en, cls.values = phase52.generate(*args)
+        with (args[1] / ARCHIVE).open("rb") as f:
+            cls.base = phase52.members(f)
+
+    @staticmethod
+    def contents(movie):
+        d = movie_data(movie)
+        result = list(tags(d, rect_end(d, 0) + 4))
+        abc = next(MovieABC(b[b.index(0,4)+1:]) for k,b,_ in result if k==82)
+        return abc, {int.from_bytes(b[:2], "little"): b for k,b,_ in result if k==37}
+
+    def test_isolated_control_and_gate_workaround(self):
+        diag = phase52.members(io.BytesIO(self.products["terminal-diagnostic/" + ARCHIVE]))
+        self.assertEqual(self.overlay.keys(), diag.keys())
+        self.assertEqual([k for k in diag if diag[k] != self.overlay[k]], [phase52.TERMINAL])
+        self.assertEqual(sha(self.products[PLUGIN]), phase52.ESP_SHA)
+        for name in self.base:
+            if name.startswith(b"strings/") or name.endswith((b"specialmenu.swf", b"levelupmenu.swf")):
+                self.assertEqual(self.base[name], self.overlay[name])
+        self.assertFalse(any(n.endswith((b".fuz", b".pex", b".esm")) for n in diag))
+
+    def test_title_start_settings_guide_controls_and_dialogs(self):
+        abc, fields = self.contents(self.overlay[MAIN])
+        self.assertTrue(all(self.values["$Press any button to start"].encode() in fields[i] for i in (99, 137)))
+        for key in ("$PS5_TRANSFER_PS4_SAVES", "$CREW", "$ADD-ONS", "$UPSELL", "$DEFAULTS", "$GAMEPLAY",
+                    "$CONTROLS", "$DISPLAY", "$AUDIO", "$ON", "$OFF", "$SettingDifficultyGuideText_HC",
+                    "$CONFIRM", "$ConfirmLoad", "$Delete this save?"):
+            self.assertIn(self.values[key], abc.strings, key)
+        self.assertEqual(self.base.keys() - self.overlay.keys(), set())
+        for k in phase52_ui.OPTIONS + phase52_ui.CONTROLS:
+            key = "$" + k
+            self.assertIn(self.values[key], abc.strings, key)
+        old = self.contents(self.base[MAIN])[0]
+        before = {i:c for i,_,_,_,c,_ in old.bodies()}
+        changed = {i for i,_,_,_,c,_ in abc.bodies() if before[i]!=c}
+        self.assertEqual(changed, {262, 655, 659, 663, 680, 718, 729, 738})
+        for key in ("$New Game Difficulty", "$Settings_FrameCap", "$Very Easy", "$Look Sensitivity",
+                    "$[NEW SAVE]", "onSettingsValueChange", "OnPS5DataTransfer", "PSN_X", "SetMotd"):
+            self.assertEqual(abc.strings[old.strings.index(key)], key)
+        for name in ("messageboxmenu", "pipboymessagebox"):
+            updated = self.contents(self.overlay[f"interface/{name}.swf".encode()])[0]
+            for key in ("$SetToSurvivalConfirmMessage", "$SaveGameMissingDLCContent", "$SaveGameMissingContent"):
+                self.assertIn(self.values[key], updated.strings)
+            self.assertIn("onButtonPress", updated.strings)
+
+    def test_map_and_uniform_header_geometry(self):
+        p = b"interface/pipboymenu.swf"
+        abc, fields = self.contents(self.overlay[p])
+        prev, original = self.contents(self.base[p])
+        for k in ("CurrLocationName", "Location_tf"):
+            self.assertEqual(abc.strings[prev.strings.index(k)], k)
+        self.assertIn("Співдружність", abc.strings)
+        font = next(g for n,_,g in faces(self.stock[b"interface/fonts_en.swf"]) if n=="Roboto Condensed Bold")
+        for i,key in enumerate(phase52_ui.TAB_KEYS,45):
+            b = fields[i]
+            self.assertEqual(b, original[i].replace(b"$MAIN_Font_Bold\0\xd0\x02", b"$MAIN_Font_Bold\0\x90\x01"))
+            bits = "".join(f"{c:08b}" for c in b[2:rect_end(b,2)])
+            width = int(bits[:5], 2)
+            coords = [int(bits[5+j*width:5+(j+1)*width],2) for j in range(2)]
+            left, right = (x - (1<<width) if x & (1<<(width-1)) else x for x in coords)
+            extent = sum(font[c][1] for c in self.values[key])*20/20480
+            self.assertLessEqual(extent, (right-left)/20 - 4, key)
+
+    def test_other_ui_categories_and_preserved_phase51_runtime_lookups(self):
+        for stem, key in (("workshop","$ATTACH WIRE"), ("examinemenu","$ATTACH MOD"),
+                          ("bartermenu","$INVEST"), ("containermenu","$StoreAllJunk"),
+                          ("looksmenu","$FACIAL HAIR"), ("loadingmenu","$LEVEL"), ("hudmenu","$TAKE")):
+            name = f"interface/{stem}.swf".encode()
+            a = self.contents(self.overlay[name])[0]
+            self.assertIn(self.values[key], a.strings)
+            for k in ("$dr", "$dmg"):
+                old = self.contents(self.stock[name])[0]
+                if k in old.strings:
+                    self.assertEqual(a.strings[old.strings.index(k)], k)
+        for stem in ("pipboy_invpage", "pipboy_datapage", "pipboy_statspage"):
+            name = f"interface/{stem}.swf".encode()
+            self.assertEqual(self.contents(self.overlay[name])[0].data(),self.contents(self.base[name])[0].data())
+        self.assertEqual(ui_lines(self.overlay[UI])[1].keys(), self.en.keys())

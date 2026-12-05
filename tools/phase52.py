@@ -1,0 +1,123 @@
+"""Build the private Phase 5.2 archive overlay and its isolated terminal control."""
+import argparse
+import codecs
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+
+from tools import phase51_ui, phase52_terminal, phase52_ui
+from tools.base_assets import PRINTF, UI, extract, pack, ui_lines
+from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN
+from tools.install_phase12 import DEFAULT_DATA
+from tools.phase12 import write_atomic
+from tools.phase12_inputs import ba2_directory, file_sha, sha
+from tools.phase52_labels import LABELS
+from tools.tables import entries
+
+STOCK_SHA = "296d115c22de80c41ddeee2c33027bf40ac788cfe99f37de294509e4656dd6ab"
+ESP_SHA = "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79"
+TERMINAL = b"interface/terminalmenu.swf"
+EN_STRINGS = b"strings/fallout4_en.strings"
+
+
+def members(stream):
+    return {r[0]: extract(stream, r) for r in list(ba2_directory(stream))}
+
+
+def dictionary(baseline, english):
+    lines, values = ui_lines(baseline)
+    if not LABELS.keys() <= values.keys():
+        raise ValueError("new translations require existing localization keys")
+    values.update(LABELS)
+    for key, target in values.items():
+        if PRINTF.findall(target.encode()) != PRINTF.findall(english[key].encode()):
+            raise ValueError(f"changed placeholders in {key}")
+    updated = [s.partition("\t")[0] + "\t" + values[s.partition("\t")[0]] if s else "" for s in lines]
+    return codecs.BOM_UTF16_LE + "\r\n".join(updated).encode("utf-16le"), values
+
+
+def generate(data, baseline, font_dir, java):
+    stock = data / "Fallout4 - Interface.ba2"
+    plugin = baseline / PLUGIN
+    if file_sha(stock) != STOCK_SHA or file_sha(plugin) != ESP_SHA or file_sha(baseline / ARCHIVE) != PHASE51_ARCHIVE_SHA:
+        raise ValueError("expected the documented stock interface and verified Phase 5.1 build")
+    with (baseline / ARCHIVE).open("rb") as f:
+        overlay = members(f)
+    movies, changes = {}, {}
+    with stock.open("rb") as f:
+        directory = list(ba2_directory(f))
+        rows = {r[0]: r for r in directory}
+        if len(rows) != len(directory):
+            raise ValueError("ambiguous stock archive paths")
+        english = ui_lines(extract(f, rows[UI]))[1]
+        overlay[UI], values = dictionary(overlay[UI], english)
+        en, ua = [dict(entries(b, ".strings")) for b in (extract(f, rows[EN_STRINGS]), overlay[EN_STRINGS])]
+        # WRLD:0000003C.FULL and LCTN:00002CF0.FULL agree in both pinned tables.
+        ids = (0x3613f, 0x2d164)
+        if len({(en[k], ua[k]) for k in ids}) != 1 or en[ids[0]] != b"Commonwealth":
+            raise ValueError("ambiguous map display label")
+        location = {en[ids[0]].decode(): ua[ids[0]].decode()}
+        font = phase52_terminal.make_font(font_dir / "JetBrainsMono-Regular.ttf", font_dir / "OFL.txt",
+                                         extract(f, rows[b"interface/fonts_en.swf"]), java)
+        for name, entry in rows.items():
+            if not name.endswith(b".swf"):
+                continue
+            original = movies[name] = extract(f, entry)
+            if name == TERMINAL:
+                overlay[name] = phase52_terminal.terminal(original, font, values["$AttemptsRemaining:"])
+                continue
+            if name.count(b"/") != 1 or not name.startswith(b"interface/") or b"/fonts_" in name:
+                continue
+            source = overlay.get(name, original)
+            if name == b"interface/mainmenu.swf":
+                source = phase51_ui.pause(original, values)
+            sites = []
+            stem = Path(name.decode()).stem
+            updated = phase52_ui.movie(stem, source, values, english, location, sites)
+            if updated != original:
+                overlay[name] = updated
+            changes[name] = sites
+        selected = [(i,r) for i,r in enumerate(directory) if r[0] in overlay]
+        candidate = pack(f, selected, overlay)
+        diag = phase52_terminal.terminal(movies[TERMINAL], font, values["$AttemptsRemaining:"], True)
+        control = pack(f, selected, {**overlay, TERMINAL: diag})
+    products = {}
+    for prefix, archive in (("", candidate), ("terminal-diagnostic/", control)):
+        payload = {PLUGIN: plugin.read_bytes(), ARCHIVE: archive, PLAYSTATION_ARCHIVE: archive}
+        products.update({prefix + n: b for n,b in payload.items()})
+        products[prefix + "SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n,b in payload.items()).encode()
+    return products, movies, changes, overlay, english, values
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action", choices=["build", "verify"])
+    p.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", DEFAULT_DATA)))
+    p.add_argument("--baseline", type=Path, default=BUILD / "phase51")
+    p.add_argument("--font-dir", type=Path, default=Path(os.environ.get("F4UA_FONT_DIR", "local/phase52")))
+    p.add_argument("--java", default=os.environ.get("F4UA_JAVA", "java"))
+    p.add_argument("--out", type=Path, default=BUILD / "phase52")
+    args = p.parse_args()
+    products, movies, changes, overlay, _, _ = generate(args.data, args.baseline, args.font_dir, args.java)
+    comparison = {n.decode(): {"stock": sha(movies[n]), "candidate": sha(overlay[n]),
+                              "changed_sites": changes.get(n, [])} for n in sorted(overlay) if n in movies}
+    products["movie-comparison.json"] = (json.dumps(comparison, ensure_ascii=False, indent=2) + "\n").encode()
+    # Restrict output to independent subdirectories. In particular, do not use a
+    # baseline or a game installation as the output of this command.
+    dest = args.out.resolve()
+    if not dest.is_relative_to(BUILD.resolve()) or dest == BUILD.resolve() or any(
+            dest == d.resolve() or dest.is_relative_to(d.resolve()) for d in (args.baseline, BUILD / "phase511",
+            BUILD / "phase51", BUILD / "stock-mq101", args.data)):
+        p.error("choose a separate build directory under build/")
+    for name, blob in products.items():
+        if args.action == "build":
+            write_atomic(dest / name, blob)
+        if file_sha(dest / name) != hashlib.sha256(blob).hexdigest():
+            raise ValueError(f"rebuild mismatch: {name}")
+    print(products["SHA256SUMS"].decode(), end="")
+
+
+if __name__ == "__main__":
+    main()
