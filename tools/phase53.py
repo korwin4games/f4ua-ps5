@@ -23,10 +23,10 @@ ESP_A = "00284e2a001e819a2b7257c52ef0fecb792626723b956c8f48ac171329c079f5"
 ESP_B = "5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28"
 BASE_BA2 = "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900"
 MAP = "1efaf20763d5ecda5c7c94150ccc7713c5cc44cfe764e06ad1f80395b9b8be6c"
-PRODUCTION_BA2 = "5ea0407869ee4fa1e46489cc07493b44c07d853cd0fdceaf8d11b3d6d6a7d3bc"
+PRODUCTION_BA2 = "3ae16c6dbb368067d7332253ff62c0701d8faf8f86f0a84be7d9c5df43d118f2"
 ARCHIVE_HASHES = {MODE_A: PRODUCTION_BA2, MODE_B: PRODUCTION_BA2,
-                  "terminal-delivery": "386e4e56463feac0850939dabf2c141066003da0ba8042563cd1aca605856c5f",
-                  "terminal-diagnostic": "32b1bf36fe2684333bc59e03b04ec24c994f2c3b3666abf6e7f507bb33450e2f"}
+                  "terminal-delivery": "fe06cfdcefcdd0c9530337d576fafaca6a536364f438ed6030b608f6fa270ed1",
+                  "terminal-diagnostic": "4d3ebc0b7694962ddc0bbba6a70c6e3b32f3ab5edbb418bb9f6c6a7957d90259"}
 
 # Each entry is a unique, archive-only owner. The private report also carries both texts.
 DECISIONS = {
@@ -111,8 +111,9 @@ def reconcile_dictionary(blob):
     if not earlier.keys() <= LABELS.keys():
         raise ValueError("Expected all reviewed dictionary overlaps")
     selected, report = {}, []
-    for key, proposal in LABELS.items():
+    for key in (*LABELS, "$PS5_TRANSFER_PS4_SAVES"):
         before = values[key]
+        proposal = LABELS.get(key, before)
         if key in earlier:
             if before.strip() != earlier[key]:
                 raise ValueError(f"Missing approved caption for {key}")
@@ -125,6 +126,9 @@ def reconcile_dictionary(blob):
         elif key == "$CREW":
             chosen = proposal
             reason = "Use the developers’ credits label shown in the author’s menu screenshot."
+        elif key == "$PS5_TRANSFER_PS4_SAVES":
+            chosen = "ПЕРЕНЕСТИ З PS4"
+            reason = "Name the source console and keep the action legible in the title menu."
         else:
             chosen = proposal
             reason = "Use the 5.2 rendering-site translation outside the reviewed 5.1.1 set."

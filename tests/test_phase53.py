@@ -11,6 +11,8 @@ from tools.base_port import ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN
 from tools.phase12 import write_atomic
 from tools.phase12_inputs import sha
 from tools.tables import entries
+from tools.ui_abc import MovieABC
+from tools.ui_swf import movie_data, rect_end, tags
 
 
 @unittest.skipUnless(os.getenv("F4UA_DATA") and os.getenv("F4UA_FONT_DIR"), "requires verified private inputs")
@@ -41,7 +43,12 @@ class IntegratedPackages(unittest.TestCase):
                     with (args[0] / "Fallout4 - Interface.ba2").open("rb") as stock:
                         row = next(r for r in phase52.ba2_directory(stock) if r[0] == phase53_fonts.LIB)
                         gallery = phase53_readback.gallery_readback(members, phase52.extract(stock, row))
-                    self.assertEqual(gallery["identical_captions"], 789)
+                    self.assertEqual(gallery["identical_captions"], 788)
+                    menu = movie_data(members[b"interface/mainmenu.swf"])
+                    abc, = (b for kind, b, _ in tags(menu, rect_end(menu, 0) + 4) if kind == 82)
+                    captions = MovieABC(abc[abc.index(0, 4) + 1:]).strings
+                    self.assertIn("ПЕРЕНЕСТИ З PS4", captions)
+                    self.assertNotIn("ПЕРЕНЕСЕННЯ ЗБЕРЕЖЕНЬ", captions)
                     self.assertEqual(len(gallery["typefaces"]), 5)
                     books = dict(entries(members[phase53_books.DL], ".dlstrings"))
                     self.assertIn(phase53_books.PAPER, books[0x1A80F])

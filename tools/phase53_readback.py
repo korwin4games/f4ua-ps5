@@ -75,7 +75,9 @@ def gallery_readback(archive, stock_library):
     shared = dictionary.keys() & original.keys()
     exceptions = {k for k in shared if dictionary[k] != original[k]}
     if len(shared) != 796 or exceptions != {"$0 results found.", "$ADJUST", "$AUDIO",
-            "$BNET_FirstLine_DownloadsFailed", "$CREATION CLUB NEWS", "$CREW", "$World"} or dictionary["$CREW"] != "КОМАНДА":
+            "$BNET_FirstLine_DownloadsFailed", "$CREATION CLUB NEWS", "$CREW", "$PS5_TRANSFER_PS4_SAVES", "$World"}:
+        raise ValueError("Dictionary differs from the reviewed F4UA wording")
+    if dictionary["$CREW"] != "КОМАНДА" or dictionary["$PS5_TRANSFER_PS4_SAVES"] != "ПЕРЕНЕСТИ З PS4":
         raise ValueError("Dictionary differs from the reviewed F4UA wording")
     return dict(typefaces=result, shared_keys=len(shared), identical_captions=len(shared)-len(exceptions),
                 reviewed_exceptions=sorted(exceptions))
