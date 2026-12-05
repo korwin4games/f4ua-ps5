@@ -13,7 +13,7 @@ from unittest.mock import patch
 from tools import phase511
 from tools.base_assets import extract, ui_lines, UI
 from tools.phase511_ui import captions_for
-from tools.game_warning_repairs import FieldRepair, MQ207_TEST_DOOR, repair_game_fields
+from tools.game_warning_repairs import APPROVED, FieldRepair, repair_game_fields, validate_missing_targets
 from tools.poc import HEADER, pack_field
 from tools.base_plugin import MQ101, form_id
 from tools.base_port import generate, ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN
@@ -87,7 +87,7 @@ class ReviewTests(unittest.TestCase):
         header = struct.pack("<HHH", 6, 2, len(script)) + script
         prop = struct.pack("<H", len(name)) + name + bytes((1, 1))
         vmad = header + prop + expected
-        rule = replace(MQ207_TEST_DOOR, form=42, script=script, script_offset=4,
+        rule = replace(next(r for r in APPROVED if r.form == 0x229EC), form=42, script=script, script_offset=4,
                        property_name=name, property_offset=len(header), before=expected,
                        vmad_sha256=sha(vmad))
 
@@ -103,6 +103,14 @@ class ReviewTests(unittest.TestCase):
                            (original, (replace(rule, after=b"12345678"),))]:
             with self.assertRaises(ValueError):
                 repair_game_fields(bad, rules)
+
+    def test_resolved_formid_cannot_be_cleared(self):
+        rule = next(r for r in APPROVED if r.before[2:4] == bytes.fromhex("ffff"))
+        form = int.from_bytes(rule.before[4:], "little")
+        master = HEADER.pack(b"MISC", 0, struct.pack("<II8x", 0, form))
+        with self.assertRaisesRegex(ValueError, "exists"):
+            validate_missing_targets(master, (rule,))
+        validate_missing_targets(b"", (rule,))
 
     def apply(self, text, mapping):
         values = {".strings": {7: b"Select %s?"}}
@@ -140,6 +148,41 @@ class InstalledTests(unittest.TestCase):
         allowed = {(r["form_id"], r["field"], int(r["field_occurrence"])): changes[r["table"], r["string_id"]]
                    for r in csv.DictReader(io.StringIO(mapping.decode()))
                    if (r["table"], r["string_id"]) in changes}
+        # Independently construct every expected VMAD from the baseline and manifest.
+        # Comparing entire VMADs catches changes to adjacent properties or fragment data.
+        manifest = {}
+        with (ROOT / "reports/phase511-game-corrections.csv").open(encoding="ascii") as stream:
+            for row in csv.DictReader(stream):
+                manifest.setdefault(int(row["form_id"], 16), []).append(row)
+
+        def bindings(blob):
+            found = {}
+            for _, _, header, start, end in records(blob, 0, len(blob)):
+                owner = form_id(header)
+                if owner in manifest:
+                    body = blob[start:end]
+                    vmad, = (body[i:j] for tag, _, i, j in fields(body) if tag == b"VMAD")
+                    found[owner] = vmad
+            return found
+
+        before_vmad, after_vmad = (bindings(blob) for blob in (baseline[PLUGIN], candidate[PLUGIN]))
+        self.assertEqual(set(manifest), before_vmad.keys())
+        self.assertEqual(before_vmad.keys(), after_vmad.keys())
+        for owner, group in manifest.items():
+            original_vmad = before_vmad[owner]
+            expected = bytearray(original_vmad)
+            for row in group:
+                with self.subTest(form=row["form_id"], property=row["property"]):
+                    self.assertEqual(sha(original_vmad), row["vmad_sha256"])
+                    name = row["property"].encode()
+                    start = int(row["property_offset"])
+                    prefix = len(name).to_bytes(2, "little") + name + bytes((1, 1))
+                    self.assertTrue(original_vmad.startswith(prefix, start))
+                    start += len(prefix)
+                    self.assertEqual(original_vmad[start:start+8].hex(), row["expected"])
+                    expected[start:start+8] = bytes.fromhex(row["corrected"])
+            self.assertEqual(bytes(expected), after_vmad[owner])
+
         original = repair_game_fields(baseline[PLUGIN])
         corrected = candidate[PLUGIN]
         seen = set()

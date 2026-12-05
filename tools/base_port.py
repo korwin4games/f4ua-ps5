@@ -12,7 +12,7 @@ from tools.base_assets import archive_resources, extract, merge_tables
 from tools import phase51_ui, phase511, ui_font_audit
 from tools.phase511_ui import captions_for
 from tools.tables import compare
-from tools.game_warning_repairs import APPROVED, UnusedAliasBinding, repair_game_fields
+from tools.game_warning_repairs import APPROVED, UnusedObjectBinding, repair_game_fields, validate_missing_targets
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
 from tools.install_phase12 import DEFAULT_DATA
@@ -40,7 +40,9 @@ KNOWN_INSTALLS = {
              "d41efa1c6d8acc7f4375f3c627f78539644b64a1ea379ca58afc7246827ff239",
              "59122d8fad0a401e5e68091fcced958af3bec07895666c0c05e4342d9ba3bf7a",
              "e4dcec4b67e8b3aacc24f310e142027923878a31028dac2db0c3b4b7a797bd0e",
-             "8999954d919af3f542fa29dd308f13cb445b78d62aecd420247880847d43c876"},
+             "8999954d919af3f542fa29dd308f13cb445b78d62aecd420247880847d43c876",
+             "22ebae17d6b707000ff06015475cb7c22f3e86adfc82d07ede7c80fa6ef92e81",
+             "bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a"},
     ARCHIVE: KNOWN_ARCHIVE_HASHES,
     PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES,
 }
@@ -80,13 +82,14 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=Fal
             plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections,
                                                   stock_mq101=True, selection_texts=base_texts)
             stats["reviewed_fields"] = report
+            validate_missing_targets(master, game_repairs)
             plugin = repair_game_fields(plugin, game_repairs)
             stats["game_field_repairs"] = [
                 dict(form_id=f"{r.form:08X}", signature=r.signature.decode(), field=r.field.decode(),
                      occurrence=r.occurrence, before_sha256=sha(r.before), after_sha256=sha(r.after),
                      evidence=r.evidence, **(dict(script=r.script.decode(), property=r.property_name.decode(),
                      property_ordinal=r.property_ordinal, expected=r.before.hex(), corrected=r.after.hex(), risk=r.risk,
-                     runtime=r.runtime) if isinstance(r, UnusedAliasBinding) else {})) for r in game_repairs]
+                     runtime=r.runtime) if isinstance(r, UnusedObjectBinding) else {})) for r in game_repairs]
         stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
     archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names,
                                           additional_ui=captions_for if fix_game_warnings else None)

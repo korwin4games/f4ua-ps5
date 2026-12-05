@@ -20,3 +20,6 @@
 !/reports/phase12-id-gaps.csv
 !/reports/phase511-warning-summary.csv
 !/reports/phase511-cell-decisions.csv
+!/reports/phase511-game-corrections.csv
+!/reports/phase511-continuation.csv
+!/reports/phase511-contextual-decisions.csv
