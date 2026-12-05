@@ -62,7 +62,7 @@ def csv_bytes(rows, *, private):
     return stream.getvalue().encode("utf-8")
 
 
-def inventory(movies, overlay, english, values, scripts, credits, gfx):
+def inventory(movies, overlay, english, values, scripts, credits, gfx, *, terminal_face="F4UA Vault Mono"):
     rows = []
     def add(site, source, target, delivery, status, note="", context=""):
         ref = source if source.startswith("$") and re.fullmatch(r"\$[A-Za-z_0-9:.-]{1,55}", source) else ""
@@ -201,7 +201,7 @@ def inventory(movies, overlay, english, values, scripts, credits, gfx):
     add("Pipboy_BottomBar.redrawUIComponent / Info_mc.Location_tf", "Commonwealth", "Співдружність",
         "current map location only", "Translated", "WRLD 0000003C and LCTN 00002CF0 agree.")
     resource = "interface/terminalmenu.swf"
-    add("nine timeline fields", "$Terminal_Font", "F4UA Vault Mono", "DefineFont3 / font ID 23", PENDING,
+    add("nine timeline fields", "$Terminal_Font", terminal_face, "DefineFont3 / font ID 23", PENDING,
         "Compare the stock-font ASCII diagnostic and Ukrainian specimen on PS5.")
     resource = "interface/credits.txt"
     headings = phase52_credits.headings(credits)

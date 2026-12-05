@@ -35,7 +35,8 @@ def main():
     # Attach the specific editorial decision to each contested approved caption.
     for row in dictionary:
         key = sha(row["field"].encode())
-        if row["phase511"] == row["chosen"] and row["phase52"] != row["chosen"]:
+        if (row["phase511"] == row["chosen"] and row["phase52"] != row["chosen"]
+                and row["field"] not in {"$CREATION CLUB", "$Press any button to start"}):
             decision = decisions.pop(key)
             if decision["chosen_sha256"] != sha(row["chosen"].encode()):
                 raise ValueError(f"Chosen caption differs at {key}")

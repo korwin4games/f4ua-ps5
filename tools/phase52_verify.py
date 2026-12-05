@@ -138,7 +138,7 @@ def run(args):
            "F4UA_JAVA":str(args.java), "PYTHONIOENCODING":"utf-8"}
     if combined:
         env["F4UA_PHASE511"] = str(base_dir.resolve())
-    local = ROOT / "local" / phase
+    local = args.scratch or ROOT / "local" / phase
     local.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="readback-", dir=local) as work, tempfile.TemporaryDirectory(
             prefix=phase+"-repeat-", dir=BUILD) as repeat:
@@ -200,8 +200,8 @@ def run(args):
         if "F4UA 52 / MOVIE PRESENT" not in next(marker.rglob("Terminal.as")).read_text("utf-8-sig"):
             raise ValueError("missing stock-font delivery marker after readback")
         vals = ui_lines(current[UI])[1]
-        coverage = phase52_coverage.inventory(stock, current, en, vals, scripts, credits, gfx)
         (_name,_,font), = faces(current[phase52.TERMINAL])
+        coverage = phase52_coverage.inventory(stock, current, en, vals, scripts, credits, gfx, terminal_face=_name)
         stock_glyphs = next(g for n,_,g in faces(stock[b"interface/fonts_en.swf"]) if n=="Share-TechMono Regular")
         record_csv, record_counts, corpus = record_audit(stock_tables, current, font, coverage,
             baseline=base_dir, map_sha=mapping_sha, captions=captions)
@@ -216,12 +216,19 @@ def run(args):
                   "retail_movie_delivery":"unverified", "retail_glyphs":"unverified"}
         if combined:
             report["additional_printable_characters"] = combined_punctuation(corpus)
-            report["source_license_sha256"] = phase52.phase52_terminal.LICENSE_SHA
+            from tools import phase53_fonts
+            report.update(source_font_sha256=phase53_fonts.LIB_SHA, source_notice_sha256=phase53_fonts.NOTICE_SHA,
+                          layout=dict(ascent=17520, descent=4100, leading=1140,
+                                      capital_A_advance=font["A"][1]))
             report["production_text_field_ids"] = sorted(phase52.phase52_terminal.FIELDS)
             report["markers_read_back"] = [phase52.phase52_terminal.DELIVERY_MARKER, phase52.phase52_terminal.MARKER]
         if combined:
             with (ROOT / "reports/phase52-ui-coverage.csv").open(encoding="utf-8", newline="") as stream:
                 previous_rows = list(csv.reader(stream))[1:]
+            library, = (row for row in previous_rows if row[:2] == ["interface/fonts_en.swf", "movie"])
+            if library[3] != "installed movie":
+                raise ValueError("Unexpected original font library delivery")
+            library[3] = "BA2 movie"
             public = phase52_coverage.csv_bytes(coverage, private=False)
             observed_rows = list(csv.reader(io.StringIO(public.decode(), newline="")))[1:]
             if Counter(map(tuple, previous_rows)) != Counter(map(tuple, observed_rows)):
@@ -267,6 +274,7 @@ def json_bytes(value):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--phase53", action="store_true", help="inspect the unified Phase 5.3 package and its terminal controls")
+    p.add_argument("--scratch", type=Path, help="directory for temporary independent tool exports")
     p.add_argument("--baseline", type=Path)
     p.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA",DEFAULT_DATA)))
     p.add_argument("--font-dir", type=Path, default=Path(os.environ.get("F4UA_FONT_DIR",ROOT/"local/phase52")))

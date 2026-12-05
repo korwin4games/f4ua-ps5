@@ -49,7 +49,7 @@ def generate(data, baseline, font_dir, java):
     return build_interface(stock, plugin.read_bytes(), overlay, font_dir, java, LABELS)
 
 
-def build_interface(stock, plugin, overlay, font_dir, java, labels, *,
+def build_interface(stock, plugin, overlay, font_dir, java, labels, *, f4ua_fonts=False,
                     terminal_modes=("", "terminal-diagnostic", "terminal-delivery")):
     """Render every movie from stock or the selected overlay using the final dictionary."""
     movies, changes = {}, {}
@@ -67,8 +67,14 @@ def build_interface(stock, plugin, overlay, font_dir, java, labels, *,
         if len({(en[k], ua[k]) for k in ids}) != 1 or en[ids[0]] != b"Commonwealth":
             raise ValueError("ambiguous map display label")
         location = {en[ids[0]].decode(): ua[ids[0]].decode()}
-        font = phase52_terminal.make_font(font_dir / "JetBrainsMono-Regular.ttf", font_dir / "OFL.txt",
-                                         extract(f, rows[b"interface/fonts_en.swf"]), java)
+        stock_fonts = extract(f, rows[b"interface/fonts_en.swf"])
+        if f4ua_fonts:
+            from tools import phase53_fonts
+            assets, font = phase53_fonts.assets(stock_fonts, extract(f, rows[phase53_fonts.CONFIG]))
+            overlay.update(assets)
+        else:
+            font = phase52_terminal.make_font(font_dir / "JetBrainsMono-Regular.ttf", font_dir / "OFL.txt",
+                                             stock_fonts, java)
         for name, entry in rows.items():
             if not name.endswith(b".swf"):
                 continue

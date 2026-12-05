@@ -44,7 +44,7 @@ def entries(data, kind):
 TOKEN = re.compile(r"</?[^<>\n]+>|%%|%(?:\d+\$)?[-+ #0]*\d*(?:\.\d+)?[diufsgxX]|\{[^{}\n]+\}")
 
 
-def compare(source, translated, *, kind=None):
+def compare(source, translated, *, kind=None, display_overrides=None):
     from tools.table_syntax import check_field
     from tools.phase511_contracts import DISPLAY_CONTRACTS
     if source.keys() != translated.keys():
@@ -52,7 +52,9 @@ def compare(source, translated, *, kind=None):
     failures = []
     for key, text in source.items():
         try:
-            check_field(text, translated[key], DISPLAY_CONTRACTS.get((kind, key)), pair=(kind, key))
+            pair = kind, key
+            contract = (display_overrides or {}).get(pair, DISPLAY_CONTRACTS.get(pair))
+            check_field(text, translated[key], contract, pair=pair)
         except ValueError as exc:
             failures.append(f"{key:08X}: {exc}")
     if failures:
@@ -82,5 +84,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.source.suffix.lower() != args.translation.suffix.lower():
         parser.error("table kinds differ")
-    compare(read_texts(args.source, stock=True), read_texts(args.translation), kind=args.source.suffix.lower())
+    from tools import phase53_book_styles
+    source = read_texts(args.source, stock=True)
+    paper = hashlib.sha256(args.translation.read_bytes()).hexdigest() == phase53_book_styles.TABLE_SHA
+    compare(source, read_texts(args.translation), kind=args.source.suffix.lower(),
+            display_overrides=phase53_book_styles.contracts(source) if paper else None)
     print("IDs, UTF-8 and recognized tokens verified.")

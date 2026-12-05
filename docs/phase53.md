@@ -2,7 +2,7 @@
 
 [Українська версія](phase53.uk.md)
 
-**Retail PS5 acceptance is pending.** Test one unpublished Creation with the integrated-corrections package. It contains the base-game Ukrainian localization, Phase 5.1.1 text fixes, all 103 approved game-data corrections, Phase 5.2 interface resources, production JetBrains Mono terminals and the Vault 111 workaround.
+**Retail PS5 acceptance is pending.** Test one unpublished Creation with the integrated-corrections package. It contains the base-game Ukrainian localization, Phase 5.1.1 text fixes, all 103 approved game-data corrections, Phase 5.2 interface resources, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround.
 
 ## Install on the authoring PC
 
@@ -16,10 +16,10 @@ The command builds the package, verifies it against a fresh render and the revie
 
 | File under `build/phase53/` | SHA-256 |
 | --- | --- |
-| `F4UABase.esp` | `bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a` |
-| `F4UABase - Main.ba2` | `031f2033161e22e1cb0b27d1c4855d1b59efa17da9a477c2f8f0f5f743b196b5` |
-| `F4UABase - Main_ps.ba2` | `031f2033161e22e1cb0b27d1c4855d1b59efa17da9a477c2f8f0f5f743b196b5` |
-| `SHA256SUMS` | `5df11e9a58cb2f5f7b30ad95cf1dd4c27974445ec48a365755bd7d1955a5a574` |
+| `F4UABase.esp` | `5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28` |
+| `F4UABase - Main.ba2` | `5ea0407869ee4fa1e46489cc07493b44c07d853cd0fdceaf8d11b3d6d6a7d3bc` |
+| `F4UABase - Main_ps.ba2` | `5ea0407869ee4fa1e46489cc07493b44c07d853cd0fdceaf8d11b3d6d6a7d3bc` |
+| `SHA256SUMS` | `1029f0e4b368cfb5729d02d86eb9d167195ec2d0bdaeaaeb2a4cf3bb09797cb1` |
 
 The two BA2 names contain the same bytes. CK uses the platform-suffixed copy for PlayStation. Keep `SHA256SUMS` and the JSON/CSV reports on the authoring PC.
 
@@ -27,14 +27,20 @@ The two BA2 names contain the same bytes. CK uses the platform-suffixed copy for
 
 The verified source commits were `ebb2f2a` and `5f7ce05`. Their remote tips `7ecba94` and `e3ea889` retired the checkout-specific launcher and introduced the shared launcher. The merge keeps both branches’ tests, the 5.1.1 dictionary supplement and validator, and the reusable stock-order archive packer. The 5.2 builder still verifies the original 5.1 inputs for its historical build mode.
 
-- **Game text.** All 15 proposed 5.2 StringIDs already have reviewed 5.1.1 values. Three are archive-only GMST.DATA/STRINGS fields and twelve are MESG.DESC/DLSTRINGS fields in Fallout4.esm. Both branches agree on `00035A31`, **Розібрати %s?**, for GMST 00247801. The other 14 keep the 5.1.1 terminology, translated quest names and approved formatting, including the PlayStation store spacing control. All three table members match 5.1.1 byte for byte. The private per-ID report contains both translations, chosen text, owner, FormID, field, occurrence and decision.
-- **Dictionary and movies.** Of 157 proposed keys, 52 of the 148 overlaps agree exactly and 96 retain their reviewed 5.1.1 wording and whitespace. Eight other keys take the 5.2 caption. The ninth uses **ТВОРІННЯ** for the uppercase Creations button to match **Творіння** elsewhere. The renderer consumes that final dictionary. Relative to 5.2, only the main menu and the two message-box movies change. All 61 modified movies and all 65 members ship. Bethesda supplies the live announcement body.
-- **Records.** The ESP matches the integrated 5.1.1 ESP. The Vault 111 workaround leaves MQ101 and its child group in the master. All 103 approved VMAD edits change 423 bytes across 45 records. The manifest retains prior and corrected values, evidence and individual runtime checks. [Repair manifest](../reports/phase511-game-corrections.csv) · [Inherited findings](phase511-inherited.md)
+- **Game text.** All 15 proposed 5.2 StringIDs already have reviewed 5.1.1 values. Three are archive-only GMST.DATA/STRINGS fields and twelve are MESG.DESC/DLSTRINGS fields in Fallout4.esm. Both branches agree on `00035A31`, **Розібрати %s?**, for GMST 00247801. The other 14 keep the 5.1.1 terminology, translated quest names and approved formatting, including the PlayStation store spacing control. STRINGS and ILSTRINGS match 5.1.1 byte for byte. DLSTRINGS restores the print face on 35 book descriptions and the F4UA cover wording on nine variants of Piper’s newspaper. The private per-ID report contains both translations, chosen text, owner, FormID, field, occurrence and decision.
+- **Interface wording.** Of the 796 dictionary keys also in the F4UA archive, 789 match exactly. Four English entries have Ukrainian translations, two headings correct Latin letters to Cyrillic, and the developers’ credits use **КОМАНДА** as pictured. The main menu uses **КЛУБ ТВОРЧОСТІ**. The readback checks the seven exceptions by key.
+- **Records.** The ESP carries the same 35 book descriptions as the archive. The Vault 111 workaround leaves MQ101 and its child group in the master. All 103 approved VMAD edits change 423 bytes across 45 records. The manifest retains prior and corrected values, evidence and individual runtime checks. [Repair manifest](../reports/phase511-game-corrections.csv) · [Inherited findings](phase511-inherited.md)
 - **Host readback.** The three table pairs cover 4,759 DLSTRINGS, 74,953 ILSTRINGS and 43,933 STRINGS. All 123,645 delivered values decode as strict UTF-8. The stock-only legacy decoding path is pinned to the English table digests. The reader checks 205 contextual reviews plus two additional findings, the approved CELL decisions, 118,056 overrides and 1,249,090 unrelated fields. The 26 mapped gaps, book font fixes and reviewed captions remain delivered. [Contextual decisions](../reports/phase511-contextual-decisions.csv) · [CELL decisions](../reports/phase511-cell-decisions.csv)
+
+### Visual references
+
+All 15 author images were reviewed in gallery order. Image 1 is promotional art. Images 2, 4, 8, 9 and 12–15 show menus, Help, loading, dialogue, subtitles, workshop, perks and HUD. These use the F4UA `Roboto Condensed` regular and bold mappings. Image 5 shows the `Share-TechMono` terminal. Images 3, 6 and 7 show `B_52` print and `Handwritten_Institute` handwriting, including two faces on the same letter. Images 10 and 11 show FallUI inventory and map screens. Compare their Ukrainian labels on the native PS5 interface. [F4UA author gallery](https://www.nexusmods.com/fallout4/mods/62784?tab=images)
+
+The build reads the five face and weight definitions from the pinned private `F4UA.7z`, retains their outlines and advances, and gives each face its own right apostrophe shape for U+02BC. The game keeps its native controller symbols. The embedded Share-TechMono carries the original 2005 copyright notice. The reports and font files stay local.
 
 ## Rebuild
 
-Use Python 3.10 or compatible, Windows bsdtar with 7z support, the pinned English game data and F4UA archive, Java and the pinned JetBrains Mono v2.304 TTF and OFL.txt. For this workspace use the following PowerShell commands in `local/phase53-worktree`. On a different machine set the paths to your private inputs. The default command builds and independently verifies the unified package. [Font acquisition and versions](phase52.md)
+Use Python 3.10 or compatible, Windows bsdtar with 7z support, the pinned English game data and F4UA archive. The historical Phase 5.2 regression additionally uses Java and the pinned JetBrains Mono v2.304 TTF and OFL.txt. Run the following in `local/phase53-worktree` and adjust private paths for your machine. [Historical test prerequisites](phase52.md)
 
 ```powershell
 $env:F4UA_DATA = 'D:\Games\Steam\steamapps\common\Fallout 4\Data'
@@ -68,7 +74,7 @@ $env:F4UA_TEMPLATE = Join-Path $env:F4UA_DATA 'F4UAProbeTemplate.esp'
 & $env:F4UA_PYTHON -m unittest discover -s tests -v
 ```
 
-The table, record, dictionary, font, UI and native reports are under `build/phase53/`. The 8,106-site UI inventory includes 176 unresolved entries. Readback covers all 256 printable characters observed in terminal records, nine bound fields and the embedded OFL license. The production terminal’s ActionScript matches stock byte for byte. Diagnostic headers and alphabet specimens belong to the developer controls.
+The table, record, dictionary, font, UI and native reports are under `build/phase53/`. The 8,106-site UI inventory includes 176 unresolved entries. Readback covers all 256 printable characters observed in terminal records, nine bound fields and the original Share-TechMono attribution. The production terminal’s ActionScript matches stock byte for byte. Diagnostic headers and alphabet specimens belong to the developer controls.
 
 ## Host regression results
 
@@ -81,11 +87,11 @@ The table, record, dictionary, font, UI and native reports are under `build/phas
 | Remaining inherited FO4Dump occurrences | 235 |
 | Newly introduced actionable diagnostics | 0 |
 
-All 72 installed-data tests passed without skips, including the previous 70 and two new installer regressions. The independent rebuild covers the ESP, both BA2s, `SHA256SUMS` and six reports. BSArch verifies all 65 archive members. JPEXS exports 2,560 candidate ActionScript classes. The terminal face has 382 embedded codepoints. The audit of the 103 properties covers 7,875 compiled scripts and 242 disassemblies.
+All 72 installed-data tests passed without skips, including the previous 70 and two new installer regressions. The independent rebuild covers the ESP, both BA2s, `SHA256SUMS` and six reports. BSArch verifies all 67 archive members. JPEXS exports 2,569 candidate ActionScript classes. The terminal face has 2,950 embedded codepoints. The audit of the 103 properties covers 7,875 compiled scripts and 242 disassemblies.
 
 The CK command-line occurrences consist of 457 primary entries, 81 summaries and 31 informational entries. Twenty-four reviewed CELL names still exceed the editor’s 33-byte display threshold. The remaining FO4Dump rows are inherited technical findings. Their count is a count of occurrences, including repeats. The live MQ207 stage-50 scene binding, navmesh cover and other inherited findings keep their previous dispositions. Original NAVM and placement records remain outside the repair manifest. DLC localization follows base-game acceptance. [Diagnostic inventory](../reports/phase511-continuation.csv) · [Inherited findings](phase511-inherited.md)
 
-The retained CK and FO4Dump runs have the same staged file hashes as the unified package. After the resource, field and native checks, run `python -m tools.phase53_report`. The resulting `build/phase53/combined-regression.json` binds those results to the package hashes and records the installed-data test count. The `ui-dictionary-reconciliation.json` report retains the decisions for all 96 contested captions.
+The native comparison verifies the hashes of the separately staged package in each CK and FO4Dump run. After the resource, field and native checks, run `python -m tools.phase53_report`. The resulting `build/phase53/combined-regression.json` binds those results to the package hashes and records the installed-data test count. The `ui-dictionary-reconciliation.json` report retains the decisions for all 96 contested captions.
 
 ## Native diagnostic comparison
 
@@ -104,14 +110,14 @@ From the isolated FO4Dump root, execute `xDump64.exe -fo4 -check -d:"<absolute D
 Use English game language and voices, enable both subtitle settings, and preserve original saves. Use disposable copies for fresh-game and existing-save checkpoints. Record the PS5 game build, Creation ID/version, load order, save, location, expected/observed result and private evidence for every item. Keep unavailable triggers pending.
 
 - [ ] **Disabled baseline and enable.** With all F4UA entries disabled, cold-launch and capture the menus, terminal, Vault 111 and Institute checkpoints. Record settings and load order. In **Creations → Library** download the single authorized private entry, enable it as the only F4UA Creation and fully relaunch.
-- [ ] **Startup and menus.** Test signed-in and offline startup, title and pause actions, focus and disabled items, save/load/overwrite/delete on disposable slots, Transfer Saves, Add-ons, Installed Content, Help, credits, exit and confirmations. Record the news heading and service body separately.
+- [ ] **Startup and menus.** Test signed-in and offline startup, title and pause actions, focus and disabled items, save/load/overwrite/delete on disposable slots, Transfer Saves, Add-ons, Installed Content, Help, credits, exit and confirmations. Record the news heading and service body separately. Check the credits label **КОМАНДА** and open it.
 - [ ] **All settings.** Visit every row of Gameplay, Controls, Display and Audio. Exercise Survival warnings, binding/reset, sliders, colors, subtitles, frame rate, fidelity and channel volumes. Restore the recorded settings.
 - [ ] **Production terminals.** Use the Vault 111 security desk (TERM 001A5499) and Vault 81 logs. Expect normal game headers and body text. Inspect Ґґ, Єє, Іі, Її and apostrophes in actual entries. Check cursor advance, wrapping, long-page scroll, selection, hacking highlights, attempts and response log. Record any box or clipping with its field and location.
 - [ ] **Pip-Boy and map.** Cycle all tabs and sub-tabs. Inspect the five headings, quests and live counts, the Commonwealth and another map footer. Place a marker, fast-travel and cancel. Check long location names on maps and door prompts at Croup Manor and South Boston.
 - [ ] **Perk chart.** Check SPECIAL headings, both text layers, level, points, rank selection and descriptions at two player levels and zoom settings.
 - [ ] **Workshop, crafting and trading.** Build and wire an object, confirm and cancel scrapping two differently named items, craft a modification and trade with a vendor. Check container transfers, HUD prompts, character creation and loading screens.
 - [ ] **Dialogue, subtitles and English audio.** Follow the 11-record route with Codsworth and Valentine. Verify player/alias expansion, prompts, objectives, Ukrainian subtitles and matching English speech. [Copied-save checkpoints](../poc/phase12-retail.md)
-- [ ] **Books and holotapes.** Read long text and page through a book. Play a holotape and start, pause and quit a holotape minigame. Check text, glyphs and controls.
+- [ ] **Books and holotapes.** Compare Benson’s letter and handwritten signature, a handwritten journal, and the cover and next page of Piper’s newspaper against gallery images 3, 6 and 7. Inspect glyphs, page breaks and line clipping. Play a holotape and start, pause and quit a holotape minigame.
 - [ ] **Vault 111.** Start before registration, advance MQ101, cross the gate in both directions, check companion traversal and remote vault controls, ride the lift, exit and confirm the next objective.
 - [ ] **MQ207.** From a copied Institute checkpoint, verify doors, shutters, the child scene and Father’s conversation at stages 30/40/50. Record stage 50’s live scene binding outcome.
 - [ ] **103 approved inherited corrections.** Follow the runtime check for every manifest row on fresh and existing save copies. Record FormID, property, trigger, expected and actual quest, terminal or dialogue behavior. Link shared observations to every applicable row. [Per-property runtime checks](../reports/phase511-game-corrections.csv)

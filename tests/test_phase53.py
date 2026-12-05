@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools import phase52, phase53
+from tools import phase52, phase53, phase53_books, phase53_fonts, phase53_readback
 from tools.base_port import ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN, install
 from tools.phase12 import write_atomic
 from tools.phase12_inputs import sha
+from tools.tables import entries
 
 
 @unittest.skipUnless(os.getenv("F4UA_DATA") and os.getenv("F4UA_FONT_DIR"), "requires verified private inputs")
@@ -37,6 +38,16 @@ class IntegratedPackages(unittest.TestCase):
                 if mode == phase53.MODE_B:
                     unified = payload
                     normal = members
+                    with (args[0] / "Fallout4 - Interface.ba2").open("rb") as stock:
+                        row = next(r for r in phase52.ba2_directory(stock) if r[0] == phase53_fonts.LIB)
+                        gallery = phase53_readback.gallery_readback(members, phase52.extract(stock, row))
+                    self.assertEqual(gallery["identical_captions"], 789)
+                    self.assertEqual(len(gallery["typefaces"]), 5)
+                    books = dict(entries(members[phase53_books.DL], ".dlstrings"))
+                    self.assertIn(phase53_books.PAPER, books[0x1A80F])
+                    self.assertIn(b"$HandwrittenFont", books[0x1A80F])
+                    self.assertIn("Автор\r\n".encode(), books[0x2CC48])
+                    self.assertEqual(books[0x2CC48].count(phase53_books.PAPER), 2)
                 self.assertEqual(normal.keys(), members.keys())
                 changed = {k for k in members if normal[k] != members[k]}
                 self.assertEqual(changed, {phase52.TERMINAL} if mode.startswith("terminal-") else set())

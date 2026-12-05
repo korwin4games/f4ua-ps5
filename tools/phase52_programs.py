@@ -3,7 +3,7 @@ import re
 import struct
 
 from tools.base_menus import uint30
-from tools.phase52_terminal import FACE, tag
+from tools.phase52_terminal import tag
 from tools.ui_abc import MovieABC, Reader
 from tools.ui_swf import movie_data, rect_end, tags, transform
 
@@ -160,6 +160,7 @@ def movie(stem, stock, font_tags, values, sites):
     # A new local ID is reserved for fields authored with an external alias.
     local_id = 65534
     font_body, notice = [b for _,b,_ in tags(font_tags)]
+    face_name = font_body[5:5+font_body[4]].rstrip(b"\0")
     embedded = set()
     has_fields = False
     changed = False
@@ -172,11 +173,11 @@ def movie(stem, stock, font_tags, values, sites):
             embedded.add(ident)
             # Retain existing font IDs and their AS3 symbol linkage. Give
             # separate face names to multiple private definitions in one movie.
-            name = FACE + b" " + str(ident).encode()
+            name = face_name + b" " + str(ident).encode()
             changed = True
             if kind == 75:
-                return body[:2] + font_body[2:4] + bytes([len(name)]) + name + font_body[5+len(FACE):]
-            return body[:2] + name + notice[2+len(FACE):]
+                return body[:2] + font_body[2:4] + bytes([len(name)]) + name + font_body[5+font_body[4]:]
+            return body[:2] + name + notice[notice.index(0, 2):]
         if kind == 73:  # glyph-indexed alignment hints for the old outlines
             changed = True
             return None
@@ -197,13 +198,13 @@ def movie(stem, stock, font_tags, values, sites):
             ident = int.from_bytes(body[start:start+2],"little")
             if ident not in embedded:
                 raise ValueError("unexpected imported font ID")
-            face = FACE + b" " + str(ident).encode()
+            face = face_name + b" " + str(ident).encode()
         elif flags[1]&128:
             end = body.index(0,start)+1
             if body[start:end] not in (b"$Terminal_Font\0", b"$Grognak\0"):
                 raise ValueError(f"unexpected program font alias in {stem}")
             has_fields = True
-            ident, face = local_id, FACE
+            ident, face = local_id, face_name
             body = body[:pos]+bytes((flags[0]|1,(flags[1]&127)|1))+struct.pack("<H",ident)+body[end:]
         else:
             raise ValueError(f"unbound text field in {stem}")

@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from tools import phase511, phase511_ui, phase52, phase52_records
+from tools import phase511, phase511_ui, phase52, phase52_records, phase53_books, phase53_book_styles
 from tools.base_assets import UI, ui_lines
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install
 from tools.game_warning_repairs import APPROVED, repair_game_fields
@@ -17,14 +17,16 @@ from tools.tables import compare, entries
 MODE_A = "localization-only"
 MODE_B = "integrated-corrections"
 MODES = (MODE_A, MODE_B, "terminal-delivery", "terminal-diagnostic")
-ESP_A = "e4dcec4b67e8b3aacc24f310e142027923878a31028dac2db0c3b4b7a797bd0e"
-ESP_B = "bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a"
+BASE_ESP_A = "e4dcec4b67e8b3aacc24f310e142027923878a31028dac2db0c3b4b7a797bd0e"
+BASE_ESP_B = "bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a"
+ESP_A = "00284e2a001e819a2b7257c52ef0fecb792626723b956c8f48ac171329c079f5"
+ESP_B = "5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28"
 BASE_BA2 = "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900"
 MAP = "1efaf20763d5ecda5c7c94150ccc7713c5cc44cfe764e06ad1f80395b9b8be6c"
-PRODUCTION_BA2 = "031f2033161e22e1cb0b27d1c4855d1b59efa17da9a477c2f8f0f5f743b196b5"
+PRODUCTION_BA2 = "5ea0407869ee4fa1e46489cc07493b44c07d853cd0fdceaf8d11b3d6d6a7d3bc"
 ARCHIVE_HASHES = {MODE_A: PRODUCTION_BA2, MODE_B: PRODUCTION_BA2,
-                  "terminal-delivery": "cb8c81d1d757cb5c97b965decb2da3986d243935c57bbd86090936ab332dc877",
-                  "terminal-diagnostic": "a20078c9b1e80d808361945bb45992848d3fe4af1d3d94248d7661499aad593b"}
+                  "terminal-delivery": "386e4e56463feac0850939dabf2c141066003da0ba8042563cd1aca605856c5f",
+                  "terminal-diagnostic": "32b1bf36fe2684333bc59e03b04ec24c994f2c3b3666abf6e7f507bb33450e2f"}
 
 # Each entry is a unique, archive-only owner. The private report also carries both texts.
 DECISIONS = {
@@ -58,8 +60,8 @@ def checked(path, expected):
 
 
 def inputs(baseline):
-    a = checked(baseline / MODE_A / PLUGIN, ESP_A)
-    b = checked(baseline / PLUGIN, ESP_B)
+    a = checked(baseline / MODE_A / PLUGIN, BASE_ESP_A)
+    b = checked(baseline / PLUGIN, BASE_ESP_B)
     if repair_game_fields(a, APPROVED) != b:
         raise ValueError("game corrections differ from the approved VMAD edits")
     for directory in (baseline, baseline / MODE_A):
@@ -84,7 +86,8 @@ def reconcile_tables(stock, archive, baseline):
                 raise ValueError(f"Unexpected English {kind}")
             original = {k: phase511.stock_text(v) for k, v in entries(raw, kind)}
             final = {k: v.decode("utf-8") for k, v in entries(archive[name], kind)}
-            compare(original, final, kind=kind)
+            styles = phase53_book_styles.contracts(original) if kind == ".dlstrings" else None
+            compare(original, final, kind=kind, display_overrides=styles)
             counts[kind] = len(final)
             for (table, key), row in owners.items():
                 if "." + table != kind:
@@ -116,9 +119,12 @@ def reconcile_dictionary(blob):
             chosen = before
             reason = ("Both branches agree." if before == proposal else
                       "Preserve the reviewed 5.1.1 caption, including its terminology, format and spacing.")
-        elif key == "$CREATION CLUB":
-            chosen = values["$Creations"].upper()
-            reason = "Use the reviewed Creations product name on the uppercase title button."
+        elif key in ("$CREATION CLUB", "$Press any button to start", "$CREATION CLUB NEWS"):
+            chosen = before.replace("O", "О") if key == "$CREATION CLUB NEWS" else before
+            reason = "Use the archive caption, with Cyrillic spelling in the news heading."
+        elif key == "$CREW":
+            chosen = proposal
+            reason = "Use the developers’ credits label shown in the author’s menu screenshot."
         else:
             chosen = proposal
             reason = "Use the 5.2 rendering-site translation outside the reviewed 5.1.1 set."
@@ -133,20 +139,21 @@ def generate(data, baseline, font_dir, java, mode=MODE_B):
     if file_sha(stock) != phase52.STOCK_SHA:
         raise ValueError("Unknown stock interface archive")
     a, b, overlay = inputs(baseline)
+    overlay[phase53_books.DL], book_edits = phase53_books.changes(overlay[phase53_books.DL])
     strings, counts = reconcile_tables(stock, overlay, baseline)
     labels, dictionary = reconcile_dictionary(overlay[UI])
     terminal_mode = mode if mode.startswith("terminal-") else ""
-    plugin = b if mode == MODE_B else a
+    plugin = phase53_books.bind_inline(b if mode == MODE_B else a, book_edits)
     packages, movies, changes, overlay, _, _ = phase52.build_interface(
-        stock, plugin, overlay, font_dir, java, labels, terminal_modes=(terminal_mode,))
+        stock, plugin, overlay, font_dir, java, labels, f4ua_fonts=True, terminal_modes=(terminal_mode,))
     changed = {n: sha(v) for n, v in overlay.items() if n in movies and v != movies[n]}
-    if len(overlay) != 65 or len(changed) != 61:
+    if len(overlay) != 67 or len(changed) != 62:
         raise ValueError("Unexpected movie or archive inventory")
     products = {name.split("/")[-1]: blob for name, blob in packages.items()}
     manifest = {n: sha(products[n]) for n in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)}
     if manifest != {PLUGIN: ESP_B if mode == MODE_B else ESP_A,
                     ARCHIVE: ARCHIVE_HASHES[mode], PLAYSTATION_ARCHIVE: ARCHIVE_HASHES[mode]}:
-        raise ValueError(f"Package differs from the reviewed {mode} hashes")
+        raise ValueError(f"Package differs from the reviewed {mode} hashes: {manifest}")
     products["artifact-manifest.json"] = json_bytes({mode: manifest})
     if mode != MODE_B:
         return products
@@ -157,7 +164,7 @@ def generate(data, baseline, font_dir, java, mode=MODE_B):
         changed_sites=changes.get(n, [])) for n, digest in changed.items()})
     products["record-differences.json"] = json_bytes(dict(localization_only=ESP_A, integrated=ESP_B,
         changed_bytes=sum(x != y for x, y in zip(a, b, strict=True)), new_overrides=0,
-        differences_from_corresponding_baselines=0, changes=[
+        book_descriptions_rebound_to_paper_font=len(book_edits), changes=[
             dict(form=f"{r.form:08X}", signature=r.signature.decode(), field=r.field.decode(),
                  property=r.property_name.decode(), ordinal=r.property_ordinal, original=r.before.hex(),
                  corrected=r.after.hex(), evidence=r.evidence, runtime=r.runtime) for r in APPROVED]))

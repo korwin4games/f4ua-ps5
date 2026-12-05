@@ -10,7 +10,7 @@ from tools.phase12_inputs import file_sha
 from tools.phase511_inventory import ck_rows, dump_rows
 from tools.phase511_npc_schema import inspect, reconcile
 from tools.base_xedit import diagnostic_rows
-from tools.phase53 import BASE_BA2, ESP_A, ESP_B, MODE_A, MODE_B, json_bytes
+from tools.phase53 import BASE_BA2, BASE_ESP_A, BASE_ESP_B, MODE_A, MODE_B, json_bytes
 
 
 def read_native(folders, hashes):
@@ -55,7 +55,7 @@ def main():
     out = BUILD / "phase53"
     package = out if args.mode == MODE_B else BUILD / "phase53-developer" / args.mode
     manifest = json.loads((package / "artifact-manifest.json").read_bytes())[args.mode]
-    baseline = {PLUGIN: ESP_A if args.mode == MODE_A else ESP_B, ARCHIVE: BASE_BA2, PLAYSTATION_ARCHIVE: BASE_BA2}
+    baseline = {PLUGIN: BASE_ESP_A if args.mode == MODE_A else BASE_ESP_B, ARCHIVE: BASE_BA2, PLAYSTATION_ARCHIVE: BASE_BA2}
     before, baseline_report = read_native(args.before, baseline)
     after, final_report = read_native(args.after, manifest)
     diff = {tool: dict(added=(after[tool] - before[tool]).total(), removed=(before[tool] - after[tool]).total())
