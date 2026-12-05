@@ -108,10 +108,11 @@ def archive_resources(stock, translated_ui, merged):
             stream.seek(24 + index * ENTRY.size)
             name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
             data = names[name]
-            packed = zlib.compress(data, 9)
+            # CK seeks backwards within localized tables when resolving StringIDs.
+            # The stock interface BA2 stores all four of these resources directly.
             out_dir.extend(ENTRY.pack(name_hash, ext, folder_hash, flags, base + len(body),
-                                      len(packed), len(data), sentinel))
-            body.extend(packed)
+                                      0, len(data), sentinel))
+            body.extend(data)
             disk_name = name.replace(b"/", b"\\")
             name_table.extend(struct.pack("<H", len(disk_name)) + disk_name)
     header = struct.pack("<4sI4sIQ", b"BTDX", 1, b"GNRL", len(names), base + len(body))

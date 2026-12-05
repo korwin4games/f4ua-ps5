@@ -77,7 +77,7 @@ def verify_overrides(plugin, master, sources, texts, count):
     return intact
 
 
-def build_plugin(master, english, ukrainian, texts, held):
+def build_plugin(master, english, ukrainian, texts, held, corrections=None):
     sources, wanted = {}, set()
     parents, stats = {}, Counter()
     mapped, inlined = defaultdict(set), defaultdict(set)
@@ -124,6 +124,8 @@ def build_plugin(master, english, ukrainian, texts, held):
                 mapped[kind].add(key)
             origin = ("empty" if not key else "format-hold" if (kind, key) in held
                       else "f4ua" if key in ukrainian[kind] else "english")
+            if corrections and (kind, key) in corrections:
+                origin = "f4ua-" + corrections[(kind, key)]
             row = ("Fallout4.esm", group_label, sig.decode(), f"{form:08X}", tag.decode(),
                    occurrences[tag], offset, kind[1:], f"{key:08X}", origin)
             if key and eligible and parent and not changed:

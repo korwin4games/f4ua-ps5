@@ -1,15 +1,18 @@
+import io
 import os
 from pathlib import Path
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.base_assets import encode_table, merge_tables, merge_ui
 from tools.base_plugin import Source, build_plugin, verify_overrides
-from tools.base_port import ARCHIVE, PLAYSTATION_ARCHIVE, PLUGIN, ROOT, generate, install
-from tools.base_records import fields, inline_fields, localized, records
+from tools.base_port import ARCHIVE, PLAYSTATION_ARCHIVE, PLUGIN, PREVIOUS_SHA, ROOT, generate, install
+from tools.phase12 import write_atomic
+from tools.base_records import editor_texts, fields, inline_fields, localized, records
 from tools.base_xedit import diagnostics
-from tools.phase12_inputs import sha
+from tools.phase12_inputs import ba2_directory, sha
 from tools.poc import HEADER, pack_field
 from tools.tables import entries
 
@@ -19,6 +22,28 @@ def ui(*lines):
 
 
 class BasePortTests(unittest.TestCase):
+    def test_editor_corrections_respect_field_context_and_stock_whitespace(self):
+        def record(sig, parts):
+            raw = b"".join(pack_field(tag, struct.pack("<I", key)) for tag, key in parts)
+            return HEADER.pack(sig, len(raw), bytes(16)) + raw
+
+        en = {".strings": {1: b"name", 2: b"join ", 3: b"prefix", 4: b"cell"},
+              ".dlstrings": {5: b"body", 6: b"description"}}
+        book = "one – two\u200b".encode()
+        ua = {".strings": {1: b"new  ", 2: b"other ", 3: b"part ", 4: b"place "},
+              ".dlstrings": {5: book, 6: book}}
+        master = (record(b"NPC_", [(b"FULL", 1), (b"SHRT", 1)]) +
+                  record(b"MISC", [(b"FULL", 2)]) + record(b"INNR", [(b"WNAM", 3)]) +
+                  record(b"CELL", [(b"FULL", 4)]) + record(b"BOOK", [(b"DESC", 5)]) +
+                  record(b"PERK", [(b"DESC", 6)]))
+        result, changes = editor_texts(master, en, ua)
+        self.assertEqual(changes, {(".strings", 1): "display-name", (".dlstrings", 5): "book-text"})
+        self.assertEqual(result[".strings"], {**ua[".strings"], 1: b"new"})
+        self.assertEqual(result[".dlstrings"], {5: b"one - two", 6: book})
+        self.assertEqual(ua[".strings"][1], b"new  ")
+        with self.assertRaisesRegex(ValueError, "conflicting uses"):
+            editor_texts(master + record(b"INNR", [(b"WNAM", 1)]), en, ua)
+
     def test_fo4dump_compares_the_owner_and_reference_of_each_diagnostic(self):
         def log(adjacent, label):
             lines = [b"    NPC_ - Actor [00000009] -> Missing required members",
@@ -119,6 +144,26 @@ class BasePortTests(unittest.TestCase):
             self.assertEqual({p.name: p.read_bytes() for p in data.iterdir()},
                              {**files, PLAYSTATION_ARCHIVE: files[ARCHIVE]})
 
+    def test_known_upgrade_rolls_back_on_locked_archive_and_can_retry(self):
+        old = {PLUGIN: b"old esp", ARCHIVE: b"old ba2", PLAYSTATION_ARCHIVE: b"old ba2"}
+        new = {PLUGIN: b"new esp", ARCHIVE: b"new ba2"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(PREVIOUS_SHA, {n: sha(b) for n, b in old.items()}):
+            data = Path(tmp)
+            for name, value in old.items():
+                (data / name).write_bytes(value)
+
+            def locked(path, value):
+                if path.name == PLAYSTATION_ARCHIVE:
+                    raise PermissionError("archive in use")
+                write_atomic(path, value)
+
+            with patch("tools.base_port.write_atomic", side_effect=locked), self.assertRaises(PermissionError):
+                install(new, data)
+            self.assertEqual({p.name: p.read_bytes() for p in data.iterdir()}, old)
+            install(new, data)
+            self.assertEqual({p.name: p.read_bytes() for p in data.iterdir()},
+                             {**new, PLAYSTATION_ARCHIVE: new[ARCHIVE]})
+
     def test_quest_with_master_relative_script_keeps_its_translated_children(self):
         def record(sig, form, parts):
             header = struct.pack("<IIIHH", 0, form, 0, 131, 0)
@@ -147,8 +192,23 @@ class InstalledBasePortTests(unittest.TestCase):
         files, mapping, stats = generate(Path(os.environ["F4UA_DATA"]),
                                         Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")),
                                         os.environ.get("F4UA_TAR", "tar"))
-        self.assertEqual(sha(files[PLUGIN]), "86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9")
-        self.assertEqual(sha(files[ARCHIVE]), "53036c77af0239cb5c484581a59c51fc26d9891339750c7508246b38b9e3aec6")
+        self.assertEqual(sha(files[PLUGIN]), "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612")
+        self.assertEqual(sha(files[ARCHIVE]), "6f3b3b28058181b73e95d5f6e6fe046ada7101a77af25aa0709c97c05d0ed1d8")
+        archive = io.BytesIO(files[ARCHIVE])
+        members = list(ba2_directory(archive))
+        self.assertEqual(len(members), 4)
+        for name, offset, packed_size, size in members:
+            self.assertEqual(packed_size, 0, name)
+            if name.startswith(b"strings/"):
+                archive.seek(offset)
+                count, payload_size = struct.unpack("<II", archive.read(8))
+                self.assertEqual(size, 8 + count * 8 + payload_size)
+                for index in (count - 1, 0):
+                    archive.seek(offset + 8 + index * 8)
+                    key, position = struct.unpack("<II", archive.read(8))
+                    self.assertGreater(key, 0)
+                    self.assertLess(position, payload_size)
+        self.assertEqual(stats["editor_corrections"], {"display-name": 2312, "book-text": 8})
         self.assertEqual(stats["overrides"], 118628)
         self.assertEqual(stats["unrelated_fields_verified"], 1254675)
         self.assertEqual(stats["changed_in_package"], 120796)

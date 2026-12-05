@@ -104,6 +104,52 @@ def localized(sig, data):
     return result
 
 
+def editor_texts(master, english, merged):
+    """Apply reviewed CK text corrections only where every field using that ID agrees."""
+    proposed = {}
+    for kind, values in merged.items():
+        for key, target in values.items():
+            source = english[kind][key]
+            if source == target:
+                continue
+            if kind == ".strings" and target.endswith(b" ") and not source.endswith(b" "):
+                trimmed = target.rstrip(b" ")
+                if trimmed:
+                    proposed[(kind, key)] = ("display-name", trimmed)
+            elif kind == ".dlstrings":
+                clean = target.replace("–".encode(), b"-").replace("\u200b".encode(), b"")
+                if clean != target:
+                    proposed[(kind, key)] = ("book-text", clean)
+
+    uses = {}
+    for _, sig, detail, start, stop in records(master, 0, len(master)):
+        if sig not in SCHEMA:
+            continue
+        raw = payload(master, detail, start, stop)
+        if sig == b"REFR" and b"FULL" not in raw:
+            continue
+        for tag, _, _, _, kind, key in localized(sig, raw):
+            item = (kind, key)
+            if item not in proposed:
+                continue
+            rule, _ = proposed[item]
+            if rule == "display-name":
+                applies = (tag == b"FULL" and sig != b"CELL") or (sig, tag) == (b"NPC_", b"SHRT")
+            else:
+                applies = (sig, tag) == (b"BOOK", b"DESC")
+            if uses.setdefault(item, applies) != applies:
+                raise ValueError(f"conflicting uses for CK text correction {kind} {key:08X}")
+
+    texts = {kind: values.copy() for kind, values in merged.items()}
+    changes = {}
+    for (kind, key), applies in uses.items():
+        if applies:
+            rule, corrected = proposed[(kind, key)]
+            texts[kind][key] = corrected
+            changes[(kind, key)] = rule
+    return texts, changes
+
+
 def inline_fields(raw, slots, texts):
     chunks = []
     pos = 0
