@@ -133,7 +133,23 @@ def install_new(destination, blob):
         temporary.unlink(missing_ok=True)
 
 
-def install(files, data):
+def install(files, data, *, backup_root=None):
+    # All builds stage the same three names. Serialize the preflight, snapshot and writes.
+    lock = data / ".f4ua-install.lock"
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
+    try:
+        descriptor = os.open(lock, flags)
+    except FileExistsError as exc:
+        raise ValueError(f"Installation lock already exists at {lock}") from exc
+    try:
+        return stage_files(files, data, backup_root)
+    finally:
+        os.close(descriptor)
+        if os.name != "nt":
+            lock.unlink()
+
+
+def stage_files(files, data, backup_root):
     # The CK upload dialog looks for a platform suffix on the archive filename.
     # Both authoring copies use the verified General archive.
     files = {**files, PLAYSTATION_ARCHIVE: files[ARCHIVE]}
@@ -141,16 +157,36 @@ def install(files, data):
     previous = {}
     for name, blob in files.items():
         destination = data / name
+        if destination.is_symlink():
+            raise ValueError(f"Different file at {destination} (symbolic link). Installation stopped.")
         old = destination.read_bytes() if destination.exists() else None
-        if old == blob:
-            continue
-        if old is not None and sha(old) not in KNOWN_INSTALLS[name]:
+        if old is not None and old != blob and sha(old) not in KNOWN_INSTALLS[name]:
             raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
+    if all(old == files[path.name] for path, old in previous.items()):
+        return None
+    backup = None
+    if backup_root is not None:
+        backup_root.mkdir(parents=True, exist_ok=True)
+        backup = Path(tempfile.mkdtemp(prefix="before-", dir=backup_root))
+        before = {}
+        for path, old in previous.items():
+            before[path.name] = sha(old) if old is not None else None
+            if old is not None:
+                copy = backup / path.name
+                write_atomic(copy, old)
+                if file_sha(copy) != before[path.name]:
+                    raise ValueError(f"Backup readback failed at {copy}")
+        snapshot = dict(destination=str(data.resolve()), before=before,
+                        installed={n: sha(blob) for n, blob in files.items()})
+        write_atomic(backup / "install.json", json.dumps(snapshot, indent=2).encode())
+        print(f"Pre-install backup: {backup}", flush=True)
     written = []
     try:
         for destination, old in previous.items():
             blob = files[destination.name]
+            if old == blob:
+                continue
             if old is None:
                 try:
                     install_new(destination, blob)
@@ -177,6 +213,7 @@ def install(files, data):
                 else:
                     write_atomic(destination, previous[destination])
         raise
+    return backup
 
 
 def main():

@@ -2,6 +2,7 @@
 import argparse
 import csv
 import mmap
+import os
 import struct
 from pathlib import Path
 
@@ -9,9 +10,10 @@ from tools import phase511, phase52
 from tools.base_plugin import MQ101, Source, form_id, verify_overrides
 from tools.base_port import ARCHIVE, BUILD, PLUGIN
 from tools.base_records import fields, records
+from tools.game_warning_repairs import APPROVED, repair_game_fields
 from tools.phase12 import ENGLISH_SHA, MASTER_SHA, ROOT, write_atomic
 from tools.phase12_inputs import ba2_directory, file_sha, sha
-from tools.phase53 import ESP_A, MODE_A, json_bytes
+from tools.phase53 import ESP_A, ESP_B, MODE_A, checked, defaults, json_bytes
 from tools.phase52_coverage import walk
 from tools.phase52_terminal import FACE, FIELDS, FONT_ID, LICENSE_SHA
 from tools.ui_swf import movie_data, rect_end
@@ -43,10 +45,13 @@ def terminal_readback(stock, delivered):
                 embedded_license_sha256=LICENSE_SHA, bound_field_ids=sorted(bound))
 
 
-def audit(package, data):
-    esp = (package / PLUGIN).read_bytes()
-    if sha(esp) != ESP_A:
-        raise ValueError("Expected the localization-only ESP for the field audit")
+def audit(package, data, baseline):
+    esp = checked(package / PLUGIN, ESP_B)
+    # The master comparison expects vanilla VMAD bytes. Prove the *entire* delivered
+    # ESP from the localization reference and approved edits before comparing fields.
+    reference = checked(baseline / MODE_A / PLUGIN, ESP_A)
+    if len(APPROVED) != 103 or repair_game_fields(reference, APPROVED) != esp:
+        raise ValueError("Unified ESP differs from the 103 approved game-field edits")
     with (package / ARCHIVE).open("rb") as stream:
         archive = phase52.members(stream)
     tables = {}
@@ -91,8 +96,9 @@ def audit(package, data):
     with master_path.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as master:
         source = {form_id(h): Source(sig, h, path, i, j)
                   for path, sig, h, i, j in records(master, 0, len(master)) if form_id(h) in ids}
-        intact = verify_overrides(esp, master, source, tables, count)
-    return dict(terminal=terminal, overrides_verified=len(ids), unrelated_fields_verified=intact, contextual_decisions=len(reviews)-2,
+        intact = verify_overrides(reference, master, source, tables, count)
+    return dict(terminal=terminal, plugin_sha256=sha(esp), approved_game_field_edits=len(APPROVED),
+                overrides_verified=len(ids), localization_reference_fields_verified=intact, contextual_decisions=len(reviews)-2,
                 additional_structural_decisions=2, reviewed_cell_decisions=len(cells),
                 reviewed_cells_over_33_bytes=sum(int(row["bytes_after"]) > 33 for row in cells),
                 table_entries={k: len(v) for k, v in tables.items()})
@@ -101,8 +107,9 @@ def audit(package, data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path)
+    parser.add_argument("--baseline", type=Path, default=Path(os.getenv("F4UA_PHASE511", defaults()[0])))
     args = parser.parse_args()
     output = BUILD / "phase53"
-    report = audit(output / MODE_A, args.data)
+    report = audit(output, args.data, args.baseline)
     write_atomic(output / "field-readback.json", json_bytes(report))
     print(json_bytes(report).decode(), end="")

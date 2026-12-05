@@ -49,7 +49,8 @@ def generate(data, baseline, font_dir, java):
     return build_interface(stock, plugin.read_bytes(), overlay, font_dir, java, LABELS)
 
 
-def build_interface(stock, plugin, overlay, font_dir, java, labels):
+def build_interface(stock, plugin, overlay, font_dir, java, labels, *,
+                    terminal_modes=("", "terminal-diagnostic", "terminal-delivery")):
     """Render every movie from stock or the selected overlay using the final dictionary."""
     movies, changes = {}, {}
     with stock.open("rb") as f:
@@ -94,13 +95,18 @@ def build_interface(stock, plugin, overlay, font_dir, java, labels):
                 overlay[name] = updated
             changes[name] = sites
         selected = [(i,r) for i,r in enumerate(directory) if r[0] in overlay]
-        candidate = pack(f, selected, overlay)
-        diag = phase52_terminal.terminal(movies[TERMINAL], font, values["$AttemptsRemaining:"], True)
-        control = pack(f, selected, {**overlay, TERMINAL: diag})
-        delivery = pack(f, selected, {**overlay, TERMINAL: phase52_terminal.delivery_probe(movies[TERMINAL])})
-    products = {}
-    for prefix, archive in (("", candidate), ("terminal-diagnostic/", control), ("terminal-delivery/", delivery)):
-        products.update({prefix + n: b for n, b in package(plugin, archive).items()})
+        products = {}
+        for mode in terminal_modes:
+            assets = overlay
+            if mode == "terminal-diagnostic":
+                diagnostic = phase52_terminal.terminal(movies[TERMINAL], font, values["$AttemptsRemaining:"], True)
+                assets = {**overlay, TERMINAL: diagnostic}
+            elif mode == "terminal-delivery":
+                assets = {**overlay, TERMINAL: phase52_terminal.delivery_probe(movies[TERMINAL])}
+            elif mode:
+                raise ValueError(f"Unknown terminal mode: {mode}")
+            prefix = mode + "/" if mode else ""
+            products.update({prefix + n: b for n, b in package(plugin, pack(f, selected, assets)).items()})
     return products, movies, changes, overlay, english, values
 
 

@@ -2,27 +2,19 @@
 
 [Українська версія](README.uk.md)
 
-## Phase 5.3 · Current PS5 candidate
+## Phase 5.3 · One PS5 Creation
 
-Run `.\rebuild-phase53.cmd` in the integration checkout for a private build and independent verification. The default gameplay package is **localization-only**. Test terminal delivery, glyphs and Mode A before the optional 103 game-field corrections in Mode B. Phase 5.1 has partial retail acceptance. Phases 5.1.1 and 5.2 are host verified and transfer their outstanding console checks to this combined route. [Packages, hashes, CK staging, installation and rollback](docs/phase53.md)
-
-## Windows build and install
-
-Run `.\install.cmd` from the repository root to build and verify the standard base package and run the tests. For another checkout or builder, supply `--checkout PATH` or `--builder MODULE`. Pass the selected builder's options after `--`. The launcher uses its own checkout by default.
-
-Use `.\install.cmd --install "E:\Fallout 4\Data"` to stage the package after the tests pass. With `--install` alone, the destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Set `F4UA_DATA` for the source installation and `F4UA_PYTHON` for the Python executable. Run `.\install.cmd --help` for usage.
-
-## Rebuild the experimental Phase 5.1.1 candidate
-
-Use the shared launcher in this checkout to reproduce the historical warning-cleanup build.
+Close Creation Kit and run this command from `local/phase53-worktree`.
 
 ```powershell
-.\install.cmd -- --fix-game-warnings
+.\install.cmd
 ```
 
-The script builds the ESP and both BA2 archives in `build/phase511/`, rebuilds them to verify that the bytes match, and runs the regression tests. [Required inputs and PS5 checklist](docs/phase511.md)
+The installer builds and verifies **integrated-corrections**, runs the tests, and stages the ESP and both BA2s in `F4UA_DATA` (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`). It backs up recognized files before making changes. For build and verification alone, run `.\rebuild-phase53.cmd`. The primary files and `SHA256SUMS` are directly in `build/phase53/`.
 
-To also copy the three verified files into the game, run `.\install.cmd --install -- --fix-game-warnings`. The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. To select another Data folder, run `.\install.cmd --install "E:\Fallout 4\Data" -- --fix-game-warnings`.
+One private Creation carries the Ukrainian base-game localization, Phase 5.1.1 corrections, all 103 approved game-data fixes, Phase 5.2 interface, production JetBrains Mono terminals and the Vault 111 workaround. Retail PS5 acceptance is pending. Fallback modes are for developer investigations. [Prerequisites, hashes, consolidated retail checklist and rollback](docs/phase53.md)
+
+Developers can reproduce the historical Phase 5.1.1 build with `.\intstall.cmd -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
 
 ## Phase 1.2 · Extended PoC
 

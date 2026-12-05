@@ -53,7 +53,8 @@ def main():
         parser.add_argument(option, required=True, nargs=3, type=Path, metavar=("CK_CLI", "CK_GUI", "FO4DUMP"))
     args = parser.parse_args()
     out = BUILD / "phase53"
-    manifest = json.loads((out / "artifact-manifest.json").read_bytes())[args.mode]
+    package = out if args.mode == MODE_B else BUILD / "phase53-developer" / args.mode
+    manifest = json.loads((package / "artifact-manifest.json").read_bytes())[args.mode]
     baseline = {PLUGIN: ESP_A if args.mode == MODE_A else ESP_B, ARCHIVE: BASE_BA2, PLAYSTATION_ARCHIVE: BASE_BA2}
     before, baseline_report = read_native(args.before, baseline)
     after, final_report = read_native(args.after, manifest)

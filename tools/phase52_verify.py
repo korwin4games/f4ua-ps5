@@ -54,11 +54,12 @@ def export(java, jar, root, name, movies):
 
 
 def unpack(binary, folder, archive, expected):
-    folder.mkdir()
-    invoke([str(binary), "unpack", str(archive), str(folder)], folder.parent / (folder.name+".log"))
-    actual = {f.relative_to(folder).as_posix().lower().encode():f.read_bytes() for f in folder.rglob("*") if f.is_file()}
-    if actual != expected:
-        raise ValueError("BSArch extraction differs from independent GNRL reader")
+    with tempfile.TemporaryDirectory(prefix=folder.name, dir=folder.parent) as temporary:
+        dest = Path(temporary)
+        invoke([str(binary), "unpack", str(archive), str(dest)], folder.with_suffix(".log"))
+        actual = {f.relative_to(dest).as_posix().lower().encode():f.read_bytes() for f in dest.rglob("*") if f.is_file()}
+        if actual != expected:
+            raise ValueError("BSArch extraction differs from independent GNRL reader")
 
 
 def report_text(raw):
@@ -125,7 +126,7 @@ def run(args):
     combined = args.phase53
     base_dir = args.baseline or (Path(os.getenv("F4UA_PHASE511", phase53.defaults()[0])) if combined else BASE)
     output = BUILD / "phase53" if combined else OUT
-    normal = output / phase53.MODE_A if combined else output
+    normal = output
     phase = "phase53" if combined else "phase52"
     mapping_sha = phase53.MAP if combined else MAP_SHA
     captions = CAPTIONS
@@ -149,20 +150,23 @@ def run(args):
                 raise ValueError(f"independent rebuild differs at {path}")
         with (normal/ARCHIVE).open("rb") as f:
             current = phase52.members(f)
-        with (output/"terminal-diagnostic"/ARCHIVE).open("rb") as f:
-            diag = phase52.members(f)
-        with (output/"terminal-delivery"/ARCHIVE).open("rb") as f:
-            delivery = phase52.members(f)
+        control_movies = {}
+        for mode in ("terminal-diagnostic", "terminal-delivery"):
+            if combined:
+                archive = root / mode / PLAYSTATION_ARCHIVE
+                product = phase53.generate(args.data, base_dir, args.font_dir, args.java, mode)
+                write_atomic(archive, product[PLAYSTATION_ARCHIVE])
+            else:
+                archive = output / mode / PLAYSTATION_ARCHIVE
+            with archive.open("rb") as f:
+                variant = phase52.members(f)
+            if current.keys() != variant.keys() or {k for k in current if current[k]!=variant[k]} != {phase52.TERMINAL}:
+                raise ValueError("diagnostic must differ in exactly one movie")
+            unpack(args.bsarch, root/(mode+"-unpacked"), archive, variant)
+            control_movies[mode] = {phase52.TERMINAL: variant[phase52.TERMINAL]}
         with (base_dir/ARCHIVE).open("rb") as f:
             base = phase52.members(f)
         unpack(args.bsarch,root/"candidate-unpacked",normal/PLAYSTATION_ARCHIVE,current)
-        unpack(args.bsarch,root/"diagnostic-unpacked",output/"terminal-diagnostic"/PLAYSTATION_ARCHIVE,diag)
-        unpack(args.bsarch,root/"delivery-unpacked",output/"terminal-delivery"/PLAYSTATION_ARCHIVE,delivery)
-        if combined:
-            unpack(args.bsarch, root/"integrated-unpacked", output/phase53.MODE_B/PLAYSTATION_ARCHIVE, current)
-        for variant in (diag,delivery):
-            if current.keys() != variant.keys() or {k for k in current if current[k]!=variant[k]} != {phase52.TERMINAL}:
-                raise ValueError("diagnostic must differ in exactly one movie")
         with (args.data/"Fallout4 - Interface.ba2").open("rb") as f:
             rows = list(ba2_directory(f))
             stock = {r[0]:extract(f,r) for r in rows if r[0].endswith(b".swf")}
@@ -178,8 +182,8 @@ def run(args):
         before = export(args.java,args.jpexs,root,"phase51",{k:v for k,v in base.items() if k.endswith(b".swf")})
         candidate = {k:v for k,v in current.items() if k.endswith(b".swf")}
         after = export(args.java,args.jpexs,root,"candidate",candidate)
-        control = export(args.java,args.jpexs,root,"diagnostic",{phase52.TERMINAL:diag[phase52.TERMINAL]})
-        marker = export(args.java,args.jpexs,root,"delivery",{phase52.TERMINAL:delivery[phase52.TERMINAL]})
+        control = export(args.java,args.jpexs,root,"diagnostic",control_movies["terminal-diagnostic"])
+        marker = export(args.java,args.jpexs,root,"delivery",control_movies["terminal-delivery"])
         for key in candidate:
             name = Path(key.decode()).name
             previous = before if key in base else scripts
@@ -262,7 +266,7 @@ def json_bytes(value):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--phase53", action="store_true", help="inspect all four combined Phase 5.3 packages")
+    p.add_argument("--phase53", action="store_true", help="inspect the unified Phase 5.3 package and its terminal controls")
     p.add_argument("--baseline", type=Path)
     p.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA",DEFAULT_DATA)))
     p.add_argument("--font-dir", type=Path, default=Path(os.environ.get("F4UA_FONT_DIR",ROOT/"local/phase52")))

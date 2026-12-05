@@ -15,10 +15,17 @@ def main(argv):
     parser = argparse.ArgumentParser(prog="install.cmd", description=__doc__,
                                      epilog="Pass builder options after --.")
     parser.add_argument("--checkout", type=Path, default=ROOT, help="checkout to build (default: launcher checkout)")
-    parser.add_argument("--builder", default="tools.base_port", help="builder module (default: tools.base_port)")
-    parser.add_argument("--install", type=Path, nargs="?", const=DEFAULT_DATA, metavar="DATA",
+    parser.add_argument("--unified", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--builder", help="override the launcher's default builder module")
+    configured_data = Path(os.environ.get("F4UA_DATA", DEFAULT_DATA))
+    parser.add_argument("--install", type=Path, nargs="?", const=configured_data, metavar="DATA",
                         help="stage after successful tests (default destination: %(const)s)")
     args = parser.parse_args(argv[:boundary])
+    if args.unified and args.builder is None:
+        args.builder = "tools.phase53"
+        if args.install is None:
+            args.install = configured_data
+    args.builder = args.builder or "tools.base_port"
     builder_args = argv[boundary + 1:]
     checkout = args.checkout.resolve()
     if not (checkout / "tools").is_dir() or not (checkout / "tests").is_dir():
@@ -40,9 +47,14 @@ def main(argv):
     env["F4UA_ARCHIVE"] = str(archive)
     if args.builder == "tools.base_port":
         builder_args = ["--archive", str(archive), *builder_args]
+    if args.builder == "tools.phase53":
+        font = checkout / "local/phase52"
+        if checkout.parent.name == "local" and not (font / "OFL.txt").exists():
+            font = checkout.parent / "phase52"
+        env.setdefault("F4UA_FONT_DIR", str(font))
     builder = [sys.executable, "-m", args.builder]
     steps = [[*builder, "build", *builder_args]]
-    if args.install is None:
+    if args.install is None or args.builder == "tools.phase53":
         steps.append([*builder, "verify", *builder_args])
     steps.append([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
     if args.install is not None:

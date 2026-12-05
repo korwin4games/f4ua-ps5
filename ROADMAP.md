@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено: 2026-12-05. Target: native retail PS5, official Creations, no gameplay changes. / Ціль: нативна PS5, офіційні Creations, без змін ігрового процесу.
+Updated / Оновлено 2026-12-05. Target / Ціль — native retail PS5, official Creations / нативна PS5, офіційні Creations.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -14,14 +14,14 @@ Updated / Оновлено: 2026-12-05. Target: native retail PS5, official Crea
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
 | 5.2 — Complete UI localization / Повна локалізація інтерфейсу | Host verified, retail checks transferred to 5.3 / Перевірено на ПК, консольні перевірки перенесено до 5.3 | Prove terminal movie delivery, glyphs, layout, native menus and progression through cold launch and rollback. Resolve outstanding coverage entries. [EN](docs/phase52.md) · [УК](docs/phase52.uk.md) |
-| 5.3 — Unified integration / Об’єднана збірка | Host verified, retail pending / Перевірено на ПК, очікує PS5 | All remaining 5.1.1 and 5.2 retail checks move here. Mode A is the release baseline. Mode B adds 103 optional repairs across 45 records. Усі решта консольних перевірок перенесено сюди. Базовий режим A, режим B містить 103 необов’язкові виправлення у 45 записах. [EN](docs/phase53.md) · [УК](docs/phase53.uk.md) |
+| 5.3 — Unified integration / Об’єднана збірка | Host verified, retail pending / Перевірено на ПК, очікує PS5 | One Creation includes all 103 approved repairs across 45 records, the production terminal and the integrated localization. Один твір містить усі 103 погоджені виправлення у 45 записах, робочий термінал і повну інтегровану локалізацію. [EN](docs/phase53.md) · [УК](docs/phase53.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
 
-Run the disabled baseline, delivery control, glyph diagnostic, localization-only candidate, optional integrated candidate and cold rollback on native retail PS5. The 176 unresolved UI entries and inherited CK/FO4Dump findings remain tracked. After base-game acceptance, the next major development milestone is dependency-aware localization of the six DLC. [Unified test procedure](docs/phase53.md)
+Test the unified Creation once on native PS5, covering the outstanding 5.1.1 and 5.2 scenarios, all approved repairs, cold restart and rollback. Record console evidence for each item. The 176 unresolved UI entries and inherited CK/FO4Dump findings remain tracked. Dependency-aware localization of the six DLC follows base-game acceptance. [Retail checklist](docs/phase53.md#retail-ps5-checklist)
 
-На нативній PS5 перевірте початковий стан, доставлення термінала, гліфи, лише локалізацію, необов’язкову інтегровану збірку й відкат із повним перезапуском. 176 нерозв’язаних позицій інтерфейсу та успадковані зауваження CK/FO4Dump залишаються на обліку. Наступний великий етап після приймання базової гри — локалізація шести доповнень з урахуванням залежностей. [Об’єднаний маршрут](docs/phase53.uk.md)
+На нативній PS5 пройдіть єдиний маршрут для об’єднаного твору. Перевірте відкриті сценарії 5.1.1 і 5.2, усі погоджені виправлення, повний перезапуск і відкат. Зафіксуйте результат на консолі для кожного пункту. В обліку залишаються 176 нерозв’язаних позицій інтерфейсу та успадковані зауваження CK/FO4Dump. Після приймання базової гри заплановано локалізацію шести доповнень з урахуванням залежностей. [Перелік перевірок](docs/phase53.uk.md#перелік-перевірок-на-роздрібній-ps5)
 
 ## Retail feedback / Результати тестування PS5 — 2026-12-05
 

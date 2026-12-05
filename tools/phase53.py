@@ -1,4 +1,4 @@
-"""Build the four private Phase 5.3 packages from authenticated Phase 5.1.1 outputs."""
+"""Build the unified Phase 5.3 Creation or one explicitly selected developer fallback."""
 import argparse
 import json
 import os
@@ -21,6 +21,10 @@ ESP_A = "e4dcec4b67e8b3aacc24f310e142027923878a31028dac2db0c3b4b7a797bd0e"
 ESP_B = "bed498028ef9162170b517cafa31bf30420c6d36fdae3472398de6e993cc124a"
 BASE_BA2 = "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900"
 MAP = "1efaf20763d5ecda5c7c94150ccc7713c5cc44cfe764e06ad1f80395b9b8be6c"
+PRODUCTION_BA2 = "031f2033161e22e1cb0b27d1c4855d1b59efa17da9a477c2f8f0f5f743b196b5"
+ARCHIVE_HASHES = {MODE_A: PRODUCTION_BA2, MODE_B: PRODUCTION_BA2,
+                  "terminal-delivery": "cb8c81d1d757cb5c97b965decb2da3986d243935c57bbd86090936ab332dc877",
+                  "terminal-diagnostic": "a20078c9b1e80d808361945bb45992848d3fe4af1d3d94248d7661499aad593b"}
 
 # Each entry is a unique, archive-only owner. The private report also carries both texts.
 DECISIONS = {
@@ -124,23 +128,28 @@ def reconcile_dictionary(blob):
     return selected, report
 
 
-def generate(data, baseline, font_dir, java):
+def generate(data, baseline, font_dir, java, mode=MODE_B):
     stock = data / "Fallout4 - Interface.ba2"
     if file_sha(stock) != phase52.STOCK_SHA:
         raise ValueError("Unknown stock interface archive")
     a, b, overlay = inputs(baseline)
     strings, counts = reconcile_tables(stock, overlay, baseline)
     labels, dictionary = reconcile_dictionary(overlay[UI])
-    packages, movies, changes, overlay, _, _ = phase52.build_interface(stock, a, overlay, font_dir, java, labels)
+    terminal_mode = mode if mode.startswith("terminal-") else ""
+    plugin = b if mode == MODE_B else a
+    packages, movies, changes, overlay, _, _ = phase52.build_interface(
+        stock, plugin, overlay, font_dir, java, labels, terminal_modes=(terminal_mode,))
     changed = {n: sha(v) for n, v in overlay.items() if n in movies and v != movies[n]}
     if len(overlay) != 65 or len(changed) != 61:
         raise ValueError("Unexpected movie or archive inventory")
-    products = {k if "/" in k else MODE_A + "/" + k: v for k, v in packages.items()}
-    for n, v in phase52.package(b, packages[ARCHIVE]).items():
-        products[MODE_B + "/" + n] = v
-    manifest = {mode: {n: sha(products[mode + "/" + n]) for n in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)}
-                for mode in MODES}
-    products["artifact-manifest.json"] = json_bytes(manifest)
+    products = {name.split("/")[-1]: blob for name, blob in packages.items()}
+    manifest = {n: sha(products[n]) for n in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)}
+    if manifest != {PLUGIN: ESP_B if mode == MODE_B else ESP_A,
+                    ARCHIVE: ARCHIVE_HASHES[mode], PLAYSTATION_ARCHIVE: ARCHIVE_HASHES[mode]}:
+        raise ValueError(f"Package differs from the reviewed {mode} hashes")
+    products["artifact-manifest.json"] = json_bytes({mode: manifest})
+    if mode != MODE_B:
+        return products
     products["stringid-reconciliation.json"] = json_bytes(strings)
     products["dictionary-reconciliation.json"] = json_bytes(dictionary)
     products["strict-tables.json"] = json_bytes(counts)
@@ -175,27 +184,31 @@ def main():
     parser.add_argument("--font-dir", type=Path, default=Path(os.getenv("F4UA_FONT_DIR", font)))
     parser.add_argument("--java", default=os.getenv("F4UA_JAVA", "java"))
     parser.add_argument("--out", type=Path, default=BUILD / "phase53")
-    parser.add_argument("--mode", choices=MODES)
+    parser.add_argument("--mode", choices=MODES, default=MODE_B,
+                        help="default: integrated-corrections; other modes are developer fallbacks")
     parser.add_argument("--install-to", type=Path)
     args = parser.parse_args()
-    if args.action != "install" and (args.mode or args.install_to):
-        parser.error("--mode and --install-to apply only to install")
-    if args.action == "install" and not (args.install_to and args.install_to.is_dir()):
-        parser.error("install requires --install-to and an existing staging directory")
+    if args.action != "install" and args.install_to:
+        parser.error("--install-to applies only to install")
+    stage = args.install_to or args.data
+    if args.action == "install" and not stage.is_dir():
+        parser.error(f"installation directory does not exist: {stage}")
     dest = args.out.resolve()
     if dest.parent != BUILD.resolve() or not (dest.name == "phase53" or dest.name.startswith("phase53-repeat-")):
         parser.error("use build/phase53 or an independent build/phase53-repeat-* directory")
-    products = generate(args.data, args.baseline, args.font_dir, args.java)
+    if args.mode != MODE_B:
+        dev_root = BUILD / "phase53-developer" if dest.name == "phase53" else dest / "developer"
+        dest = dev_root / args.mode
+    products = generate(args.data, args.baseline, args.font_dir, args.java, args.mode)
     for name, blob in products.items():
         if args.action == "build":
             write_atomic(dest / name, blob)
         if file_sha(dest / name) != sha(blob):
             raise ValueError(f"Independent build differs at {dest / name}")
     if args.action == "install":
-        mode = args.mode or MODE_A
-        install({n: products[mode + "/" + n] for n in (PLUGIN, ARCHIVE)}, args.install_to)
-        print(f"Verified {mode} in {args.install_to}")
-    print(dest / "artifact-manifest.json")
+        install({n: products[n] for n in (PLUGIN, ARCHIVE)}, stage, backup_root=BUILD / "phase53-backups")
+        print(f"Verified {args.mode} in {stage}")
+    print(dest / "SHA256SUMS")
 
 
 if __name__ == "__main__":

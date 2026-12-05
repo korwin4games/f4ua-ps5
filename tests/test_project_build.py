@@ -23,9 +23,11 @@ class LauncherTests(unittest.TestCase):
                 (checkout / "tests").mkdir()
                 fixture = ("import json, sys\n"
                            "with open('calls', 'a') as f: print(json.dumps(sys.argv[1:]), file=f)\n"
-                           "sys.exit(9 if '--fail-build' in sys.argv else 0)\n")
+                           "if '--fail-build' in sys.argv: sys.exit(9)\n")
                 (checkout / "tools/base_port.py").write_text(fixture)
                 (checkout / "tools/alternate.py").write_text(fixture)
+                (checkout / "tools/phase53.py").write_text(
+                    fixture + "if sys.argv[1] == 'verify' and '--fail-verify' in sys.argv: sys.exit(8)\n")
                 (checkout / "tests/test_gate.py").write_text(
                     "import os, unittest\nclass Gate(unittest.TestCase):\n"
                     "    def test_gate(self):\n"
@@ -40,7 +42,8 @@ class LauncherTests(unittest.TestCase):
             data.mkdir()
             archive = parent / "F4UA.7z"
             archive.touch()
-            env = {**os.environ, "F4UA_PYTHON": sys.executable, "F4UA_ARCHIVE": str(archive)}
+            env = {**os.environ, "F4UA_PYTHON": sys.executable, "F4UA_ARCHIVE": str(archive),
+                   "F4UA_DATA": str(data)}
 
             def run(checkout, *args, fail_tests=False):
                 calls = checkout / "calls"
@@ -53,6 +56,12 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "verify", "tests"]))
             self.assertEqual(steps[0][1:], ["--archive", str(archive)])
             script = alias
+            code, steps = run(main)
+            self.assertEqual((code, steps), (0, [["build"], ["verify"], ["tests"], ["install", "--install-to", str(data)]]))
+            self.assertEqual(run(main, "--", "--fail-verify"), (8, [["build", "--fail-verify"], ["verify", "--fail-verify"]]))
+            code, steps = run(main, fail_tests=True)
+            self.assertNotEqual(code, 0)
+            self.assertEqual(steps, [["build"], ["verify"], ["tests"]])
             selector = ("--checkout", str(other), "--builder", "tools.alternate")
             code, steps = run(other, *selector, "--install", data.name, "--", "--my-option", "two words")
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "tests", "install"]))
