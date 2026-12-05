@@ -9,7 +9,8 @@ from tools.phase12_inputs import ba2_directory
 from tools.terminal_glyphs import CELL, REQUIRED
 from tools.ui_font_audit import coverage, faces
 from tools.ui_swf import movie_data, rect_end, tags
-from tools import phase52, phase52_ui
+from tools import phase52, phase52_records, phase52_ui
+from tools.tables import entries
 from tools.base_assets import UI, ui_lines
 from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLUGIN
@@ -97,9 +98,19 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual([k for k in diag if diag[k] != self.overlay[k]], [phase52.TERMINAL])
         self.assertEqual(sha(self.products[PLUGIN]), phase52.ESP_SHA)
         for name in self.base:
-            if name.startswith(b"strings/") or name.endswith((b"specialmenu.swf", b"levelupmenu.swf")):
+            if name.endswith((b".ilstrings", b"specialmenu.swf", b"levelupmenu.swf")):
                 self.assertEqual(self.base[name], self.overlay[name])
         self.assertFalse(any(n.endswith((b".fuz", b".pex", b".esm")) for n in diag))
+
+    def test_archive_only_record_captions_and_dynamic_placeholders(self):
+        for (_, _, kind), targets in phase52_records.CAPTIONS.items():
+            name = b"strings/fallout4_en." + kind.encode()
+            before, after = (dict(entries(a[name], "." + kind)) for a in (self.base, self.overlay))
+            self.assertEqual(before.keys(), after.keys())
+            self.assertEqual({i for i in before if before[i] != after[i]}, {i for _, i in targets})
+            for (_, i), text in targets.items():
+                self.assertEqual(after[i].decode(), text)
+        self.assertIn("%s", phase52_records.CAPTIONS["GMST", "DATA", "strings"][0x247801, 0x35A31])
 
     def test_delivery_probe_has_stock_fonts_and_one_changed_header_setter(self):
         control = phase52.members(io.BytesIO(self.products["terminal-delivery/" + ARCHIVE]))

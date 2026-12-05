@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from tools import phase51_ui, phase52_programs, phase52_terminal, phase52_ui
+from tools import phase51_ui, phase52_programs, phase52_records, phase52_terminal, phase52_ui
 from tools.base_assets import PRINTF, UI, extract, pack, ui_lines
 from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN
 from tools.install_phase12 import DEFAULT_DATA
@@ -45,6 +45,7 @@ def generate(data, baseline, font_dir, java):
         raise ValueError("expected the documented stock interface and verified Phase 5.1 build")
     with (baseline / ARCHIVE).open("rb") as f:
         overlay = members(f)
+    phase52_records.apply(baseline / "base-mapping.csv", overlay)
     movies, changes = {}, {}
     with stock.open("rb") as f:
         directory = list(ba2_directory(f))

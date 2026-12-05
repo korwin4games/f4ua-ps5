@@ -18,12 +18,12 @@ from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ROOT, write_atomic
 from tools.phase12_inputs import ba2_directory, file_sha, sha
 from tools.phase52_terminal import REQUIRED
+from tools.phase52_records import CAPTIONS, MAP_SHA
 from tools.tables import entries
 from tools.ui_font_audit import faces
 
 OUT = BUILD / "phase52"
 BASE = BUILD / "phase51"
-MAP_SHA = "14195b98aa61c44331bf87b465e1a42bc241baa4ba7bf7702cff9353f571c4ef"
 RECORD_SCREEN = {"INFO":"dialogue", "DIAL":"dialogue", "LSCR":"loading", "TERM":"terminal",
                  "PERK":"perk chart", "AVIF":"SPECIAL", "GMST":"engine settings / messages", "MESG":"modal",
                  "SNCT":"audio category", "WRLD":"world map", "LCTN":"current location", "QUST":"objectives"}
@@ -70,7 +70,7 @@ def report_text(raw):
         return raw.decode("cp1252", "backslashreplace")
 
 
-def record_audit(stock_tables, current, font):
+def record_audit(stock_tables, current, font, coverage):
     if file_sha(BASE / "base-mapping.csv") != MAP_SHA:
         raise ValueError("unexpected Phase 5.1 record mapping")
     tables = {kind: dict(entries(current[name], "." + kind)) for name,kind in (
@@ -89,6 +89,16 @@ def record_audit(stock_tables, current, font):
             original = report_text(stock_tables[kind][key])
             target = report_text(tables[kind][key])
             status = "Already localized through game records" if original != target else "Retail verification pending"
+            form = int(r["form_id"], 16)
+            reviewed = CAPTIONS.get((sig, r["field"], kind), {})
+            if (form, key) in reviewed:
+                if target != reviewed[form, key]:
+                    raise ValueError(f"archive readback mismatch for {sig} {form:08X}")
+                status = "Translated"
+                resource = f"strings/fallout4_en.{kind}"
+                coverage.append((resource, f'{sig} {form:08X}.{r["field"]}', f'StringID {key:08X}',
+                                 "archive-only game record", RECORD_SCREEN[sig], status,
+                                 "Pinned base master; checked archive readback.", original, target))
             writer.writerow((RECORD_SCREEN[sig],r["owner"],r["form_id"],sig,r["field"],r["field_occurrence"],kind,
                              r["string_id"],r["delivery"],status,original,target))
             counts[sig] += 1
@@ -166,7 +176,7 @@ def run(args):
         coverage = phase52_coverage.inventory(stock, current, en, vals, scripts, credits, gfx)
         (_name,_,font), = faces(current[phase52.TERMINAL])
         stock_glyphs = next(g for n,_,g in faces(stock[b"interface/fonts_en.swf"]) if n=="Share-TechMono Regular")
-        record_csv, record_counts, corpus = record_audit(stock_tables,current,font)
+        record_csv, record_counts, corpus = record_audit(stock_tables,current,font,coverage)
         details = {f"U+{ord(c):04X}": {"text":c,"stock_advance":stock_glyphs.get(c,("",None))[1],
                    "candidate_advance":font[c][1],"outline_sha256":sha(font[c][0]),"terminal_occurrences":corpus[c]}
                    for c in REQUIRED+"№"}
