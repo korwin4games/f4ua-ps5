@@ -4,6 +4,12 @@
 !/AGENTS.md
 !/README.md
 !/README.uk.md
+!/VERSION
+!/releases/
+!/releases/*.md
+!/.github/
+!/.github/workflows/
+!/.github/workflows/release.yml
 !/F4UA.png
 !/F4UAHeader.png
 !/docs/

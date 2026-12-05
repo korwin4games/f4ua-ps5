@@ -6,6 +6,8 @@ Keep only original source, original test text, documentation and metadata in Git
 
 After each completed change, verify it, commit your own edits and push the working branch to `origin`. Leave unrelated local edits for their author.
 
+For each player-facing update, prepare bilingual notes under `releases/X.Y.Z.md` and use a new version for the existing Bethesda Creation. Once the author confirms the update is live, advance `VERSION` on `main` to that same number. This triggers the matching GitHub Release. Use a patch increment for fixes and a minor increment for a new feature. Repository maintenance alone keeps the current version.
+
 Keep the main project folder’s `install.cmd` pointed at the worktree containing the current retail fixes. Verify that entry point after each fix.
 
 Use stock game assets and official Bethesda Creations for console delivery. Tools on the authoring machine may use Python's standard library and the Creation Kit. The console must run independently of those tools, F4SE, scripts supplied by PC mods and modified system software.

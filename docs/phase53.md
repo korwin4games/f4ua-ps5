@@ -2,7 +2,7 @@
 
 [Українська версія](phase53.uk.md)
 
-**Retail PS5 acceptance is pending.** Test one unpublished Creation with the integrated-corrections package. It contains the base-game Ukrainian localization, Phase 5.1.1 text fixes, all 103 approved game-data corrections, Phase 5.2 interface resources, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround.
+**Retail PS5 acceptance is pending.** Use the integrated-corrections package and record the installed Creation version for each check. The package contains the base-game Ukrainian localization, Phase 5.1.1 text fixes, all 103 approved game-data corrections, Phase 5.2 interface resources, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround. [Published Creation and release process](../README.md#install-on-ps5)
 
 ## Install on the authoring PC
 
@@ -99,17 +99,17 @@ Collect separate GenerateWarnings, active-file GUI and FO4Dump runs in isolated 
 
 From the isolated FO4Dump root, execute `xDump64.exe -fo4 -check -d:"<absolute Data>" "<absolute Data>\F4UABase.esp" 1>dump.out 2>dump.err` in **cmd.exe** to retain raw bytes. Require **All Done.** in `dump.err`. From the integration checkout run `python -m tools.phase53_diagnostics integrated-corrections --before <baseline-CLI> <baseline-GUI> <baseline-FO4Dump> --after <candidate-CLI> <candidate-GUI> <candidate-FO4Dump>`. The comparison authenticates the staged master and packages, reconciles NAM7 by FormID, and counts duplicate occurrences. Keep the raw logs and separate the GUI counter from tagged log entries.
 
-## Private Creation and rollback on the authoring PC
+## Updating the Creation and rolling back on the authoring PC
 
 1. Before staging, the installer checks all three F4UABase names. If any existing file is unknown, staging stops. On a change it writes the complete previous state to a new `build/phase53-backups/before-*/` directory and prints the path. Its `install.json` records the destination, old hashes (or `null` for absence) and installed hashes. A failed write rolls back the files already replaced. Every install writes fresh copies of all three files, even when the contents match. The installer reads them back and prints each destination path and SHA-256. An identical reinstall keeps the previous rollback backup.
-2. In CK use **File → Data**, set **F4UABase.esp** active, check its sole master is **Fallout4.esm**, and load it without resaving. After separate authorization for a private upload, select **Upload Plugin and Archives to Bethesda.net**, **PlayStation** and **Include Archives**. Check that CK lists **F4UABase - Main_ps.ba2**. Leave **Include Extra Files** and **Upload as Light Master** clear. Keep the single entry **Unpublished**, credit Skolopendra and the F4UA team, and record the CK build, upload messages, ID, version and hashes. Upload and publication are manual.
+2. In CK use **File → Data**, set **F4UABase.esp** active, check its sole master is **Fallout4.esm**, and load it without resaving. After authorization to upload an update to the existing Creation, select **Upload Plugin and Archives to Bethesda.net**, **PlayStation** and **Include Archives**. Check that CK lists **F4UABase - Main_ps.ba2**. Leave **Include Extra Files** and **Upload as Light Master** clear. Select the existing entry linked in the README and check its ID before uploading. Credit Skolopendra and the F4UA team. Record the CK build, upload messages, Creation ID, new version and local package hashes. The author publishes each update manually.
 3. For PC rollback, close CK. Check the recorded destination, all three installed hashes and all available backup hashes against `install.json` before changing anything. Stop and review any discrepancy. Restore each previously present file and remove only the verified test files recorded as previously absent. Recheck the three resulting states.
 
 ## Retail PS5 checklist
 
 Use English game language and voices, enable both subtitle settings, and preserve original saves. Use disposable copies for fresh-game and existing-save checkpoints. Record the PS5 game build, Creation ID/version, load order, save, location, expected/observed result and private evidence for every item. Keep unavailable triggers pending.
 
-- [ ] **Disabled baseline and enable.** With all F4UA entries disabled, cold-launch and capture the menus, terminal, Vault 111 and Institute checkpoints. Record settings and load order. In **Creations → Library** download the single authorized private entry, enable it as the only F4UA Creation and fully relaunch.
+- [ ] **Disabled baseline and enable.** With all F4UA entries disabled, cold-launch and capture the menus, terminal, Vault 111 and Institute checkpoints. Record settings and load order. In **Creations → Library** download the Creation version under test, enable it as the only F4UA Creation and fully relaunch.
 - [ ] **Startup and menus.** Test signed-in and offline startup, title and pause actions, focus and disabled items, save/load/overwrite/delete on disposable slots, Add-ons, Installed Content, Help, credits, exit and confirmations. Record the news heading and service body separately. Check that **ПЕРЕНЕСТИ З PS4** stays as legible as **ЗАВАНТАЖИТИ** with and without focus, then open and cancel the transfer prompt. Check the credits label **КОМАНДА** and open it.
 - [ ] **All settings.** Visit every row of Gameplay, Controls, Display and Audio. Exercise Survival warnings, binding/reset, sliders, colors, subtitles, frame rate, fidelity and channel volumes. Restore the recorded settings.
 - [ ] **Production terminals.** Use the Vault 111 security desk (TERM 001A5499) and Vault 81 logs. Expect normal game headers and body text. Inspect Ґґ, Єє, Іі, Її and apostrophes in actual entries. Check cursor advance, wrapping, long-page scroll, selection, hacking highlights, attempts and response log. Record any box or clipping with its field and location.
