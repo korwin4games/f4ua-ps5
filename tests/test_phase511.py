@@ -22,7 +22,8 @@ class ReviewTests(unittest.TestCase):
 
     def apply(self, text, mapping):
         values = {".strings": {7: b"Select %s?"}}
-        with patch.object(phase511, "REPLACEMENTS", {self.owner: text}), patch.object(phase511, "MARKUP", {}):
+        with (patch.object(phase511, "REPLACEMENTS", {self.owner: text}),
+              patch.object(phase511, "BOOK_FONTS", {}), patch.object(phase511, "MARKUP", {})):
             return phase511.apply_text(values, values, mapping)
 
     def test_exact_owner_and_no_shared_or_unresolved_target(self):
@@ -91,6 +92,7 @@ class InstalledTests(unittest.TestCase):
                 self.assertEqual(left.keys(), right.keys())
                 for key in left:
                     right[key].decode()
+                    self.assertNotIn(b"face='$Papier_font'", right[key])
                     if left[key] != right[key]:
                         archive_changes[kind, f"{key:08X}"] = sha(right[key])
             elif path == UI:
