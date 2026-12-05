@@ -4,13 +4,13 @@
 
 ## Windows build and install
 
-Run `.\intstall.cmd` from the repository root to build and verify the standard base package and run the tests. For another checkout or builder, supply `--checkout PATH` or `--builder MODULE`. Pass the selected builder's options after `--`. The launcher uses its own checkout by default.
+To install the unified Phase 5.3 package, close Creation Kit and run `.\install.cmd` in the main `f4ua-ps5` folder. It forwards to the current installer in `local/phase53-worktree`, which builds, verifies, runs the tests and copies the files into `F4UA_DATA`. Use the same command after each fix.
 
-Use `.\intstall.cmd --install "E:\Fallout 4\Data"` to stage the package after the tests pass. With `--install` alone, the destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Set `F4UA_DATA` for the source installation and `F4UA_PYTHON` for the Python executable. Run `.\intstall.cmd --help` for usage.
+The default destination is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. The earlier spelling `.\intstall.cmd` with no arguments also installs the unified package in this workspace. To reproduce a historical build in this checkout, select its builder explicitly, for example `.\intstall.cmd --builder tools.base_port`.
 
-## Base-game build for the next PS5 test
+## Earlier Phase 5.2 builds
 
-Phase 5.1 received partial retail acceptance. For the next private PS5 test, use the **Phase 5.2** terminal delivery control, Ukrainian alphabet specimen and gameplay candidate. The candidate retains the Vault 111 ESP and includes the menu, settings and Pip-Boy corrections. [Packages, CK staging and PS5 checklist](docs/phase52.md) · [Earlier base builds](docs/base-port.md)
+Phase 5.1 received partial retail acceptance. The Phase 5.2 guide documents the terminal controls and gameplay candidate that preceded the unified package. [Phase 5.2 packages](docs/phase52.md) · [Earlier base builds](docs/base-port.md)
 
 ## Phase 1.2 · Extended PoC
 

@@ -2,6 +2,7 @@
 *
 !/.gitignore
 !/intstall.cmd
+!/install.cmd
 !/AGENTS.md
 !/README.md
 !/README.uk.md
