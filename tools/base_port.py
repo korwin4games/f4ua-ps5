@@ -138,7 +138,7 @@ def install_new(destination, blob):
         temporary.unlink(missing_ok=True)
 
 
-def install(files, data, *, backup_root=None):
+def install(files, data, *, backup_root=None, refresh_matching=False):
     # All builds stage the same three names. Serialize the preflight, snapshot and writes.
     lock = data / ".f4ua-install.lock"
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
@@ -147,14 +147,14 @@ def install(files, data, *, backup_root=None):
     except FileExistsError as exc:
         raise ValueError(f"Installation lock already exists at {lock}") from exc
     try:
-        return stage_files(files, data, backup_root)
+        return stage_files(files, data, backup_root, refresh_matching=refresh_matching)
     finally:
         os.close(descriptor)
         if os.name != "nt":
             lock.unlink()
 
 
-def stage_files(files, data, backup_root):
+def stage_files(files, data, backup_root, *, refresh_matching=False):
     # The CK upload dialog looks for a platform suffix on the archive filename.
     # Both authoring copies use the verified General archive.
     files = {**files, PLAYSTATION_ARCHIVE: files[ARCHIVE]}
@@ -168,10 +168,11 @@ def stage_files(files, data, backup_root):
         if old is not None and old != blob and sha(old) not in KNOWN_INSTALLS[name]:
             raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
-    if all(old == files[path.name] for path, old in previous.items()):
+    content_changed = any(old != files[path.name] for path, old in previous.items())
+    if not content_changed and not refresh_matching:
         return None
     backup = None
-    if backup_root is not None:
+    if content_changed and backup_root is not None:
         backup_root.mkdir(parents=True, exist_ok=True)
         backup = Path(tempfile.mkdtemp(prefix="before-", dir=backup_root))
         before = {}
@@ -190,23 +191,26 @@ def stage_files(files, data, backup_root):
     try:
         for destination, old in previous.items():
             blob = files[destination.name]
-            if old == blob:
+            if old == blob and not refresh_matching:
                 continue
             if old is None:
                 try:
                     install_new(destination, blob)
                 except FileExistsError:
-                    if destination.read_bytes() == blob:
+                    if not refresh_matching and destination.read_bytes() == blob:
                         continue
                     raise
             else:
+                if destination.is_symlink():
+                    raise ValueError(f"Different file at {destination} (symbolic link). Installation stopped.")
                 current = destination.read_bytes()
-                if current == blob:
+                if current == blob and not refresh_matching:
                     continue
                 if current != old:
                     raise ValueError(f"Different file at {destination}. Installation stopped.")
                 write_atomic(destination, blob)
-            written.append(destination)
+            if old != blob:
+                written.append(destination)
         for name, blob in files.items():
             if (data / name).read_bytes() != blob:
                 raise ValueError(f"Staged file mismatch at {data / name}")

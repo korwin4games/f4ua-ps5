@@ -213,9 +213,13 @@ def main():
         if file_sha(dest / name) != sha(blob):
             raise ValueError(f"Independent build differs at {dest / name}")
     if args.action == "install":
-        install({n: products[n] for n in (PLUGIN, ARCHIVE)}, stage, backup_root=BUILD / "phase53-backups")
-        print(f"Verified {args.mode} in {stage}")
-    print(dest / "SHA256SUMS")
+        stage = stage.resolve()
+        install({n: products[n] for n in (PLUGIN, ARCHIVE)}, stage,
+                backup_root=BUILD / "phase53-backups", refresh_matching=True)
+        for name in (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE):
+            print(f"Copied and verified {stage / name}  SHA-256 {sha(products[name])}")
+    else:
+        print(dest / "SHA256SUMS")
 
 
 if __name__ == "__main__":

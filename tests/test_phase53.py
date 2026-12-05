@@ -76,13 +76,13 @@ class InstallerTests(unittest.TestCase):
             ps = stage / PLAYSTATION_ARCHIVE
             ps.write_bytes(b"unknown")
             with self.assertRaisesRegex(ValueError, "Different file"):
-                install(new, stage, backup_root=backups)
+                install(new, stage, backup_root=backups, refresh_matching=True)
             self.assertFalse(backups.exists())
             self.assertEqual((stage / PLUGIN).read_bytes(), old[PLUGIN])
             self.assertEqual(ps.read_bytes(), b"unknown")
             ps.unlink()
             with patch("tools.base_port.install_new", side_effect=PermissionError("locked")), self.assertRaises(PermissionError):
-                install(new, stage, backup_root=backups)
+                install(new, stage, backup_root=backups, refresh_matching=True)
             self.assertEqual({p.name: p.read_bytes() for p in stage.iterdir()}, old)
             backup = install(new, stage, backup_root=backups)
             record = json.loads((backup / "install.json").read_bytes())
@@ -120,3 +120,30 @@ class InstallerTests(unittest.TestCase):
                 write_atomic(normal / "SHA256SUMS", original["SHA256SUMS"])
                 run("install")
                 self.assertEqual((stage / PLUGIN).read_bytes(), b"integrated-corrections")
+                names = (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE)
+                backups = root / "phase53-backups"
+                receipts = list(backups.glob("before-*/install.json"))
+                self.assertEqual(len(receipts), 1)
+                receipt = receipts[0].read_bytes()
+                for name in names:
+                    os.utime(stage / name, (946684800, 946684800))
+                with patch("tools.base_port.write_atomic", wraps=write_atomic) as copy:
+                    with patch("sys.stdout", new_callable=io.StringIO) as output:
+                        run("install")
+                self.assertEqual([call.args[0] for call in copy.call_args_list], [stage / n for n in names])
+                for name in names:
+                    target = stage / name
+                    self.assertGreater(target.stat().st_mtime, 946684800)
+                    self.assertEqual(target.read_bytes(), original[name])
+                    self.assertIn(f"Copied and verified {target}  SHA-256 {sha(original[name])}", output.getvalue())
+                self.assertEqual(list(backups.glob("before-*/install.json")), receipts)
+                self.assertEqual(receipts[0].read_bytes(), receipt)
+
+                def truncate_last_copy(path, blob):
+                    write_atomic(path, blob[:-1] if path.name == PLAYSTATION_ARCHIVE else blob)
+
+                with patch("tools.base_port.write_atomic", side_effect=truncate_last_copy):
+                    with patch("sys.stdout", new_callable=io.StringIO) as output:
+                        with self.assertRaisesRegex(ValueError, "Staged file mismatch"):
+                            run("install")
+                self.assertNotIn("Copied and verified", output.getvalue())

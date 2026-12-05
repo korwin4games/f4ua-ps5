@@ -10,7 +10,7 @@ Close Creation Kit and run this command from the main `f4ua-ps5` folder. Its lau
 .\install.cmd
 ```
 
-The installer builds and verifies **integrated-corrections**, runs the tests, and stages the ESP and both BA2s in `F4UA_DATA` (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`). It backs up recognized files before making changes. For build and verification alone, run `.\rebuild-phase53.cmd` from the main folder or integration worktree. The primary files and `SHA256SUMS` are in that worktree’s `build/phase53/`.
+The installer builds and verifies **integrated-corrections**, runs the tests, and stages the ESP and both BA2s in `F4UA_DATA` (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`). Every install copies all three files again and prints each verified path and SHA-256. A change in content triggers a rollback backup. For build and verification alone, run `.\rebuild-phase53.cmd` from the main folder or integration worktree. The primary files and `SHA256SUMS` are in that worktree’s `build/phase53/`.
 
 One private Creation carries the Ukrainian base-game localization, Phase 5.1.1 corrections, all 103 approved game-data fixes, Phase 5.2 interface, F4UA’s original menu, terminal, handwriting and print faces and the Vault 111 workaround. Retail PS5 acceptance is pending. Fallback modes are for developer investigations. [Prerequisites, hashes, consolidated retail checklist and rollback](docs/phase53.md)
 

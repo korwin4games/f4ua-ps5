@@ -59,6 +59,7 @@ def main(argv):
     steps.append([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
     if args.install is not None:
         steps.append([*builder, "install", *builder_args, "--install-to", str(args.install.resolve())])
+        print(f"Install destination: {args.install.resolve()}", flush=True)
     for step in steps:
         print(f"[{checkout}] {subprocess.list2cmdline(step)}", flush=True)
         result = subprocess.run(step, cwd=checkout, env=env)
