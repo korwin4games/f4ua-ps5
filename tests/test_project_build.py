@@ -33,6 +33,8 @@ class LauncherTests(unittest.TestCase):
                     "        self.assertFalse(os.getenv('FAIL_TEST_GATE'))\n")
             script = main / "intstall.cmd"
             shutil.copyfile(ROOT / script.name, script)
+            alias = main / "install.cmd"
+            shutil.copyfile(ROOT / alias.name, alias)
             shutil.copyfile(ROOT / "tools/project_build.py", main / "tools/project_build.py")
             data = parent / "staging Data"
             data.mkdir()
@@ -50,6 +52,7 @@ class LauncherTests(unittest.TestCase):
             code, steps = run(main)
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "verify", "tests"]))
             self.assertEqual(steps[0][1:], ["--archive", str(archive)])
+            script = alias
             selector = ("--checkout", str(other), "--builder", "tools.alternate")
             code, steps = run(other, *selector, "--install", data.name, "--", "--my-option", "two words")
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "tests", "install"]))

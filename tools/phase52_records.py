@@ -32,12 +32,12 @@ CAPTIONS = {
 }
 
 
-def apply(mapping, archive):
-    if file_sha(mapping) != MAP_SHA:
+def reviewed_owners(mapping, digest=MAP_SHA, *, corrected=False):
+    if file_sha(mapping) != digest:
         raise ValueError("unreviewed base record mapping")
     owners = {(table, key): (sig, field, form) for (sig, field, table), texts in CAPTIONS.items()
               for form, key in texts}
-    seen = set()
+    seen = {}
     with mapping.open(encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
             owner = (row["table"], int(row["string_id"], 16))
@@ -47,12 +47,19 @@ def apply(mapping, archive):
             # The existing scrap prompt failed Phase 5.1's format-token check,
             # so that package used the English value.
             expected_source = "format-hold" if owner == ("strings", 0x35A31) else "english"
+            if corrected:
+                expected_source = "f4ua-phase511"
             if (owner in seen or owners[owner] != actual or row["owner"] != "Fallout4.esm" or
                     row["delivery"] != "archive" or row["text_source"] != expected_source or row["field_occurrence"] != "0"):
                 raise ValueError(f"ambiguous archive-only record field: {owner}")
-            seen.add(owner)
-    if seen != owners.keys():
+            seen[owner] = row
+    if seen.keys() != owners.keys():
         raise ValueError("one or more archive-only owners are missing")
+    return seen
+
+
+def apply(mapping, archive):
+    reviewed_owners(mapping)
     for (_, _, kind), texts in CAPTIONS.items():
         name = b"strings/fallout4_en." + kind.encode()
         values = dict(entries(archive[name], "." + kind))

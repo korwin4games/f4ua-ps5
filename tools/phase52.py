@@ -26,11 +26,11 @@ def members(stream):
     return {r[0]: extract(stream, r) for r in list(ba2_directory(stream))}
 
 
-def dictionary(baseline, english):
+def dictionary(baseline, english, labels=LABELS):
     lines, values = ui_lines(baseline)
-    if not LABELS.keys() <= values.keys():
+    if not labels.keys() <= values.keys():
         raise ValueError("new translations require existing localization keys")
-    values.update(LABELS)
+    values.update(labels)
     for key, target in values.items():
         if PRINTF.findall(target.encode()) != PRINTF.findall(english[key].encode()):
             raise ValueError(f"changed placeholders in {key}")
@@ -46,6 +46,11 @@ def generate(data, baseline, font_dir, java):
     with (baseline / ARCHIVE).open("rb") as f:
         overlay = members(f)
     phase52_records.apply(baseline / "base-mapping.csv", overlay)
+    return build_interface(stock, plugin.read_bytes(), overlay, font_dir, java, LABELS)
+
+
+def build_interface(stock, plugin, overlay, font_dir, java, labels):
+    """Render every movie from stock or the selected overlay using the final dictionary."""
     movies, changes = {}, {}
     with stock.open("rb") as f:
         directory = list(ba2_directory(f))
@@ -54,7 +59,7 @@ def generate(data, baseline, font_dir, java):
             raise ValueError("ambiguous stock archive paths")
         english = ui_lines(extract(f, rows[UI]))[1]
         credits = phase52_credits.headings(phase52_credits.lines(extract(f, rows[b"interface/credits.txt"])))
-        overlay[UI], values = dictionary(overlay[UI], english)
+        overlay[UI], values = dictionary(overlay[UI], english, labels)
         en, ua = [dict(entries(b, ".strings")) for b in (extract(f, rows[EN_STRINGS]), overlay[EN_STRINGS])]
         # WRLD:0000003C.FULL and LCTN:00002CF0.FULL agree in both pinned tables.
         ids = (0x3613f, 0x2d164)
@@ -95,10 +100,14 @@ def generate(data, baseline, font_dir, java):
         delivery = pack(f, selected, {**overlay, TERMINAL: phase52_terminal.delivery_probe(movies[TERMINAL])})
     products = {}
     for prefix, archive in (("", candidate), ("terminal-diagnostic/", control), ("terminal-delivery/", delivery)):
-        payload = {PLUGIN: plugin.read_bytes(), ARCHIVE: archive, PLAYSTATION_ARCHIVE: archive}
-        products.update({prefix + n: b for n,b in payload.items()})
-        products[prefix + "SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n,b in payload.items()).encode()
+        products.update({prefix + n: b for n, b in package(plugin, archive).items()})
     return products, movies, changes, overlay, english, values
+
+
+def package(plugin, archive):
+    payload = {PLUGIN: plugin, ARCHIVE: archive, PLAYSTATION_ARCHIVE: archive}
+    manifest = "".join(f"{sha(b)}  {n}\n" for n, b in payload.items()).encode()
+    return {**payload, "SHA256SUMS": manifest}
 
 
 def main():

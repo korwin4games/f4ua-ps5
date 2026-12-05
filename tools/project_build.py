@@ -12,7 +12,7 @@ DEFAULT_DATA = Path(r"D:\Games\Steam\steamapps\common\Fallout 4\Data")
 
 def main(argv):
     boundary = argv.index("--") if "--" in argv else len(argv)
-    parser = argparse.ArgumentParser(prog="intstall.cmd", description=__doc__,
+    parser = argparse.ArgumentParser(prog="install.cmd", description=__doc__,
                                      epilog="Pass builder options after --.")
     parser.add_argument("--checkout", type=Path, default=ROOT, help="checkout to build (default: launcher checkout)")
     parser.add_argument("--builder", default="tools.base_port", help="builder module (default: tools.base_port)")
@@ -34,6 +34,8 @@ def main(argv):
     archive = checkout.parent / "F4UA.7z"
     if not archive.is_file():
         archive = ROOT.parent / "F4UA.7z"
+    if not archive.is_file() and checkout.parent.name == "local":
+        archive = checkout.parents[2] / "F4UA.7z"
     archive = Path(env.get("F4UA_ARCHIVE", archive)).resolve()
     env["F4UA_ARCHIVE"] = str(archive)
     if args.builder == "tools.base_port":

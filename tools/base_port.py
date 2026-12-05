@@ -28,7 +28,16 @@ DICTIONARY_ARCHIVE_SHA = "6f3b3b28058181b73e95d5f6e6fe046ada7101a77af25aa0709c97
 MENU_ARCHIVE_SHA = "1dc619157d8f33b37592de8e5e928cf7d4b1ec2a2a06ad239da359c7ca269292"
 PHASE51_ARCHIVE_SHA = "9ec2d45a6761be4abbfa70a6604af856b4e99f42dbb7f95a666fd7b1d992e0e5"
 PHASE511_ARCHIVE_SHA = "df8fba2ca9c2f2cc037c8817b68a2240a9baffbc98cd00b9c2f907809635fda4"
-KNOWN_ARCHIVE_HASHES = frozenset((PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA,
+UI_ARCHIVE_HASHES = frozenset((
+    # Release manifests for the normal, delivery and glyph packages.
+    "21b806bab8e2e56f6805584af8db7a80503e476cfa687ec36f611d2ed7415f23",
+    "9fad8f74afabc71556f26cf11264c9d7374a95af1bf6967eb3310d49e9a4573c",
+    "315961e41795176c34afe6cf2620f9c140206bda045c2549c200957fb61c3c49",
+    "031f2033161e22e1cb0b27d1c4855d1b59efa17da9a477c2f8f0f5f743b196b5",
+    "cb8c81d1d757cb5c97b965decb2da3986d243935c57bbd86090936ab332dc877",
+    "a20078c9b1e80d808361945bb45992848d3fe4af1d3d94248d7661499aad593b",
+))
+KNOWN_ARCHIVE_HASHES = UI_ARCHIVE_HASHES | frozenset((PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA,
                                  PHASE51_ARCHIVE_SHA, PHASE511_ARCHIVE_SHA,
                                  "6f10964c605601fe7f9e4798dc9209867f1ea878a8fbbcca2b89afd004a0efdf",
                                  "631a3ebd2fcae32ad282baaafa40f21e478e4b521af521cf6a8c15b77a590f42",
@@ -136,7 +145,7 @@ def install(files, data):
         if old == blob:
             continue
         if old is not None and sha(old) not in KNOWN_INSTALLS[name]:
-            raise ValueError(f"Different file at {destination}. Installation stopped.")
+            raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
     written = []
     try:

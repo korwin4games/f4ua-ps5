@@ -25,3 +25,5 @@
 !/reports/phase511-continuation.csv
 !/reports/phase511-contextual-decisions.csv
 !/reports/phase52-ui-coverage.csv
+!/install.cmd
+!/rebuild-phase53.cmd
