@@ -72,3 +72,15 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual([s[0] for s in steps], ["build", "tests"])
             self.assertEqual(run(main, "--", "--fail-build")[0], 9)
             self.assertEqual(run(main, "--invalid"), (2, []))
+
+            # The main checkout must follow edits in the integration worktree.
+            linked = main / "local/phase53-worktree/install.cmd"
+            linked.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / "install.cmd", main / "install.cmd")
+            for result in (0, 17):
+                linked.write_text(
+                    f'@echo off\nif "%~1"=="" exit /b {result}\n'
+                    f'if "%~1"=="--install" if "%~2"=="staging Data" exit /b {result}\nexit /b 99\n')
+                for script in (main / "install.cmd", main / "intstall.cmd"):
+                    self.assertEqual(run(main), (result, []))
+                    self.assertEqual(run(main, "--install", data.name), (result, []))

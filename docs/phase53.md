@@ -6,7 +6,7 @@
 
 ## Install on the authoring PC
 
-Close CK and run this from the integration worktree.
+Close CK and run this command from the main `f4ua-ps5` folder. It uses the current installer in `local/phase53-worktree` after every fix. The build paths and developer commands below are relative to that integration worktree.
 
 ```powershell
 .\install.cmd
