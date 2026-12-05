@@ -12,7 +12,7 @@ from tools.base_assets import archive_resources, extract, merge_tables
 from tools import phase51_ui, phase511, ui_font_audit
 from tools.phase511_ui import captions_for
 from tools.tables import compare
-from tools.game_warning_repairs import APPROVED, repair_game_fields
+from tools.game_warning_repairs import APPROVED, UnusedAliasBinding, repair_game_fields
 from tools.base_plugin import build_plugin
 from tools.base_records import editor_texts
 from tools.install_phase12 import DEFAULT_DATA
@@ -31,19 +31,23 @@ PHASE511_ARCHIVE_SHA = "df8fba2ca9c2f2cc037c8817b68a2240a9baffbc98cd00b9c2f90780
 KNOWN_ARCHIVE_HASHES = frozenset((PREVIOUS_ARCHIVE_SHA, DICTIONARY_ARCHIVE_SHA, MENU_ARCHIVE_SHA,
                                  PHASE51_ARCHIVE_SHA, PHASE511_ARCHIVE_SHA,
                                  "6f10964c605601fe7f9e4798dc9209867f1ea878a8fbbcca2b89afd004a0efdf",
-                                 "631a3ebd2fcae32ad282baaafa40f21e478e4b521af521cf6a8c15b77a590f42"))
+                                 "631a3ebd2fcae32ad282baaafa40f21e478e4b521af521cf6a8c15b77a590f42",
+                                 "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900"))
 KNOWN_INSTALLS = {
     PLUGIN: {"86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
              "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612",
              "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79",
              "d41efa1c6d8acc7f4375f3c627f78539644b64a1ea379ca58afc7246827ff239",
-             "59122d8fad0a401e5e68091fcced958af3bec07895666c0c05e4342d9ba3bf7a"},
+             "59122d8fad0a401e5e68091fcced958af3bec07895666c0c05e4342d9ba3bf7a",
+             "e4dcec4b67e8b3aacc24f310e142027923878a31028dac2db0c3b4b7a797bd0e",
+             "8999954d919af3f542fa29dd308f13cb445b78d62aecd420247880847d43c876"},
     ARCHIVE: KNOWN_ARCHIVE_HASHES,
     PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES,
 }
 
 
-def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=False, fix_game_warnings=False):
+def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=False, fix_game_warnings=False,
+             game_repairs=APPROVED):
     phase51 = phase51 or fix_game_warnings
     stock = data / "Fallout4 - Interface.ba2"
     if file_sha(f4ua) != ARCHIVE_SHA:
@@ -76,11 +80,13 @@ def generate(data, f4ua, tar, *, stock_mq101=False, menu_text=False, phase51=Fal
             plugin, mapping, stats = build_plugin(master, en, ua, texts, held, corrections,
                                                   stock_mq101=True, selection_texts=base_texts)
             stats["reviewed_fields"] = report
-            plugin = repair_game_fields(plugin)
+            plugin = repair_game_fields(plugin, game_repairs)
             stats["game_field_repairs"] = [
                 dict(form_id=f"{r.form:08X}", signature=r.signature.decode(), field=r.field.decode(),
                      occurrence=r.occurrence, before_sha256=sha(r.before), after_sha256=sha(r.after),
-                     evidence=r.evidence) for r in APPROVED]
+                     evidence=r.evidence, **(dict(script=r.script.decode(), property=r.property_name.decode(),
+                     property_ordinal=r.property_ordinal, expected=r.before.hex(), corrected=r.after.hex(), risk=r.risk,
+                     runtime=r.runtime) if isinstance(r, UnusedAliasBinding) else {})) for r in game_repairs]
         stat_names = phase51_ui.misc_stats(master, en, texts) if phase51 else None
     archive, ui_stats = archive_resources(stock, ui, texts, menu_text=menu_text, phase51_stats=stat_names,
                                           additional_ui=captions_for if fix_game_warnings else None)
@@ -176,7 +182,11 @@ def main():
     p.add_argument("--phase51", action="store_true",
                    help="build the PS5 UI and terminal candidate with the stock MQ101 workaround")
     p.add_argument("--fix-game-warnings", action="store_true", help="use the experimental Phase 5.1.1 candidate")
+    p.add_argument("--without-game-field-repairs", action="store_true",
+                   help="build the localized warning candidate with stock gameplay fields")
     args = p.parse_args()
+    if args.without_game_field_repairs and not args.fix_game_warnings:
+        p.error("--without-game-field-repairs requires --fix-game-warnings")
     if args.install_to is not None and args.action != "install":
         p.error("--install-to requires the install action")
     destination = args.install_to or args.data
@@ -184,7 +194,8 @@ def main():
         p.error(f"installation directory does not exist: {destination}")
     files, mapping, stats = generate(args.data, args.archive, args.tar,
                                      stock_mq101=args.stock_mq101, menu_text=args.menu_text, phase51=args.phase51,
-                                     fix_game_warnings=args.fix_game_warnings)
+                                     fix_game_warnings=args.fix_game_warnings,
+                                     game_repairs=() if args.without_game_field_repairs else APPROVED)
     directory = BUILD / "stock-mq101" if args.stock_mq101 else BUILD
     if args.menu_text:
         directory = directory / "menu-text"
@@ -192,6 +203,8 @@ def main():
         directory = BUILD / "phase51"
     if args.fix_game_warnings:
         directory = BUILD / "phase511"
+        if args.without_game_field_repairs:
+            directory /= "localization-only"
     summary = json.dumps(stats, indent=2, sort_keys=True) + "\n"
     products = dict(files, **{"base-mapping.csv": mapping, "base-summary.json": summary.encode()})
     if args.phase51 or args.fix_game_warnings:

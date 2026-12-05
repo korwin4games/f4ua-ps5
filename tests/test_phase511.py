@@ -13,7 +13,7 @@ from unittest.mock import patch
 from tools import phase511
 from tools.base_assets import extract, ui_lines, UI
 from tools.phase511_ui import captions_for
-from tools.game_warning_repairs import FieldRepair, repair_game_fields
+from tools.game_warning_repairs import FieldRepair, MQ207_TEST_DOOR, repair_game_fields
 from tools.poc import HEADER, pack_field
 from tools.base_plugin import MQ101, form_id
 from tools.base_port import generate, ARCHIVE, KNOWN_INSTALLS, PLAYSTATION_ARCHIVE, PLUGIN
@@ -70,7 +70,7 @@ class ReviewTests(unittest.TestCase):
         data = pack_field(b"DATA", b"1234") + pack_field(b"DATA", b"5678")
         plugin = HEADER.pack(b"MISC", len(data), struct.pack("<II8x", 0, 42)) + data
         rule = FieldRepair(42, b"MISC", b"DATA", 1, b"5678", b"abcd", "synthetic fixture")
-        self.assertEqual(repair_game_fields(plugin), plugin)
+        self.assertEqual(repair_game_fields(plugin, ()), plugin)
         self.assertEqual(repair_game_fields(plugin, (rule,)), plugin[:-4] + b"abcd")
         from dataclasses import replace
         for rules in [(rule, rule), (replace(rule, field=b"VMAD"),), (replace(rule, field=b"FULL"),),
@@ -78,6 +78,31 @@ class ReviewTests(unittest.TestCase):
                       (replace(rule, occurrence=0),), (replace(rule, form=43),)]:
             with self.assertRaises(ValueError):
                 repair_game_fields(plugin, rules)
+
+    def test_only_reviewed_orphan_object_binding_may_be_unset(self):
+        from dataclasses import replace
+        name = b"Example"
+        script = b"TestFragment"
+        expected = struct.pack("<HhI", 0, 4, 42)
+        header = struct.pack("<HHH", 6, 2, len(script)) + script
+        prop = struct.pack("<H", len(name)) + name + bytes((1, 1))
+        vmad = header + prop + expected
+        rule = replace(MQ207_TEST_DOOR, form=42, script=script, script_offset=4,
+                       property_name=name, property_offset=len(header), before=expected,
+                       vmad_sha256=sha(vmad))
+
+        def plugin(data, alias):
+            body = pack_field(b"VMAD", data) + pack_field(b"ALST", struct.pack("<I", alias))
+            return HEADER.pack(b"QUST", len(body), struct.pack("<II8x", 0, 42)) + body
+
+        original = plugin(vmad, 5)
+        self.assertEqual(repair_game_fields(original, (rule,)), plugin(header + prop + rule.after, 5))
+        for bad, rules in [(plugin(vmad, 4), (rule,)), (plugin(vmad + b"x", 5), (rule,)),
+                           (original, (replace(rule, property_offset=3),)),
+                           (original, (replace(rule, script=b"Wrong"),)),
+                           (original, (replace(rule, after=b"12345678"),))]:
+            with self.assertRaises(ValueError):
+                repair_game_fields(bad, rules)
 
     def apply(self, text, mapping):
         values = {".strings": {7: b"Select %s?"}}
@@ -115,7 +140,7 @@ class InstalledTests(unittest.TestCase):
         allowed = {(r["form_id"], r["field"], int(r["field_occurrence"])): changes[r["table"], r["string_id"]]
                    for r in csv.DictReader(io.StringIO(mapping.decode()))
                    if (r["table"], r["string_id"]) in changes}
-        original = baseline[PLUGIN]
+        original = repair_game_fields(baseline[PLUGIN])
         corrected = candidate[PLUGIN]
         seen = set()
         for a, b in zip(records(original, 0, len(original)), records(corrected, 0, len(corrected)), strict=True):
