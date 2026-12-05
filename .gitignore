@@ -10,6 +10,7 @@
 !/poc/*.md
 !/tools/
 !/tools/*.py
+!/tools/TerminalOutlines.java
 !/tests/
 !/tests/*.py
 !/reports/

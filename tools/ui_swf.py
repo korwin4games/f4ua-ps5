@@ -36,13 +36,13 @@ def tags(data, start=0):
         pos = end
 
 
-def transform(movie, edit, *, definitions=b""):
+def transform(movie, edit, *, definitions=b"", before_tag=82):
     data = movie_data(movie)
 
     def visit(stream, parent):
         result = bytearray()
         for kind, body, raw in tags(stream):
-            if definitions and parent is None and kind == 82:
+            if definitions and parent is None and kind == before_tag:
                 result.extend(definitions)
             if kind == 39:
                 new = body[:4] + visit(body[4:], int.from_bytes(body[:2], "little"))
