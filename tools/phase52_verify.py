@@ -70,8 +70,8 @@ def report_text(raw):
         return raw.decode("cp1252", "backslashreplace")
 
 
-def record_audit(stock_tables, current, font, coverage):
-    if file_sha(BASE / "base-mapping.csv") != MAP_SHA:
+def record_audit(stock_tables, current, font, coverage, *, baseline=BASE, map_sha=MAP_SHA, captions=CAPTIONS):
+    if file_sha(baseline / "base-mapping.csv") != map_sha:
         raise ValueError("unexpected Phase 5.1 record mapping")
     tables = {kind: dict(entries(current[name], "." + kind)) for name,kind in (
         (b"strings/fallout4_en.strings","strings"), (b"strings/fallout4_en.dlstrings","dlstrings"),
@@ -81,7 +81,7 @@ def record_audit(stock_tables, current, font, coverage):
     stream = io.StringIO(newline="")
     writer = csv.writer(stream, lineterminator="\n", quoting=csv.QUOTE_ALL)
     writer.writerow(("context","owner","form","type","field","occurrence","table","id","delivery","status","english","ukrainian"))
-    with (BASE/"base-mapping.csv").open(encoding="utf-8", newline="") as source:
+    with (baseline/"base-mapping.csv").open(encoding="utf-8", newline="") as source:
         for r in csv.DictReader(source):
             sig,kind,key = r["signature"],r["table"],int(r["string_id"],16)
             if sig not in RECORD_SCREEN or not key:
@@ -90,7 +90,7 @@ def record_audit(stock_tables, current, font, coverage):
             target = report_text(tables[kind][key])
             status = "Already localized through game records" if original != target else "Retail verification pending"
             form = int(r["form_id"], 16)
-            reviewed = CAPTIONS.get((sig, r["field"], kind), {})
+            reviewed = captions.get((sig, r["field"], kind), {})
             if (form, key) in reviewed:
                 if target != reviewed[form, key]:
                     raise ValueError(f"archive readback mismatch for {sig} {form:08X}")
@@ -111,31 +111,55 @@ def record_audit(stock_tables, current, font, coverage):
     return stream.getvalue().encode(),counts,corpus
 
 
+def combined_punctuation(corpus):
+    printable = {c for c in corpus if c.isprintable()}
+    added = {"–", "’"}
+    if not added <= printable or sha("".join(sorted(printable - added)).encode()) != (
+            "d4f3c428b9259fb135b803fc5609d660ff3d0a95b020aea05c9f4e71612e9d5e"):
+        raise ValueError("Terminal corpus differs from the 254 reviewed codepoints plus two punctuation marks")
+    return {f"U+{ord(c):04X}": corpus[c] for c in sorted(added)}
+
+
 def run(args):
+    from tools import phase53
+    combined = args.phase53
+    base_dir = args.baseline or (Path(os.getenv("F4UA_PHASE511", phase53.defaults()[0])) if combined else BASE)
+    output = BUILD / "phase53" if combined else OUT
+    normal = output / phase53.MODE_A if combined else output
+    phase = "phase53" if combined else "phase52"
+    mapping_sha = phase53.MAP if combined else MAP_SHA
+    captions = CAPTIONS
+    if combined:
+        captions = {(sig, field, kind): {(form, key): phase53.phase511.REPLACEMENTS[form, sig, field, "." + kind, key]
+                    for form, key in rows} for (sig, field, kind), rows in CAPTIONS.items()}
     env = {**os.environ, "F4UA_DATA":str(args.data), "F4UA_MASTER":str(args.data/"Fallout4.esm"),
            "F4UA_TEMPLATE":str(args.data/"F4UAProbeTemplate.esp"), "F4UA_FONT_DIR":str(args.font_dir),
            "F4UA_JAVA":str(args.java), "PYTHONIOENCODING":"utf-8"}
-    local = ROOT/"local/phase52"
+    if combined:
+        env["F4UA_PHASE511"] = str(base_dir.resolve())
+    local = ROOT / "local" / phase
     local.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="readback-", dir=local) as work, tempfile.TemporaryDirectory(
-            prefix="phase52-repeat-", dir=BUILD) as repeat:
+            prefix=phase+"-repeat-", dir=BUILD) as repeat:
         root, repeat = Path(work), Path(repeat)
-        invoke([sys.executable, "-m", "tools.phase52", "build", "--out", str(repeat)], root/"repeat.log", env=env)
+        invoke([sys.executable, "-m", "tools."+phase, "build", "--baseline", str(base_dir), "--out", str(repeat)], root/"repeat.log", env=env)
         files = sorted(p.relative_to(repeat) for p in repeat.rglob("*") if p.is_file())
         for path in files:
-            if file_sha(OUT/path) != file_sha(repeat/path):
+            if file_sha(output/path) != file_sha(repeat/path):
                 raise ValueError(f"independent rebuild differs at {path}")
-        with (OUT/ARCHIVE).open("rb") as f:
+        with (normal/ARCHIVE).open("rb") as f:
             current = phase52.members(f)
-        with (OUT/"terminal-diagnostic"/ARCHIVE).open("rb") as f:
+        with (output/"terminal-diagnostic"/ARCHIVE).open("rb") as f:
             diag = phase52.members(f)
-        with (OUT/"terminal-delivery"/ARCHIVE).open("rb") as f:
+        with (output/"terminal-delivery"/ARCHIVE).open("rb") as f:
             delivery = phase52.members(f)
-        with (BASE/ARCHIVE).open("rb") as f:
+        with (base_dir/ARCHIVE).open("rb") as f:
             base = phase52.members(f)
-        unpack(args.bsarch,root/"candidate-unpacked",OUT/PLAYSTATION_ARCHIVE,current)
-        unpack(args.bsarch,root/"diagnostic-unpacked",OUT/"terminal-diagnostic"/PLAYSTATION_ARCHIVE,diag)
-        unpack(args.bsarch,root/"delivery-unpacked",OUT/"terminal-delivery"/PLAYSTATION_ARCHIVE,delivery)
+        unpack(args.bsarch,root/"candidate-unpacked",normal/PLAYSTATION_ARCHIVE,current)
+        unpack(args.bsarch,root/"diagnostic-unpacked",output/"terminal-diagnostic"/PLAYSTATION_ARCHIVE,diag)
+        unpack(args.bsarch,root/"delivery-unpacked",output/"terminal-delivery"/PLAYSTATION_ARCHIVE,delivery)
+        if combined:
+            unpack(args.bsarch, root/"integrated-unpacked", output/phase53.MODE_B/PLAYSTATION_ARCHIVE, current)
         for variant in (diag,delivery):
             if current.keys() != variant.keys() or {k for k in current if current[k]!=variant[k]} != {phase52.TERMINAL}:
                 raise ValueError("diagnostic must differ in exactly one movie")
@@ -175,7 +199,8 @@ def run(args):
         coverage = phase52_coverage.inventory(stock, current, en, vals, scripts, credits, gfx)
         (_name,_,font), = faces(current[phase52.TERMINAL])
         stock_glyphs = next(g for n,_,g in faces(stock[b"interface/fonts_en.swf"]) if n=="Share-TechMono Regular")
-        record_csv, record_counts, corpus = record_audit(stock_tables,current,font,coverage)
+        record_csv, record_counts, corpus = record_audit(stock_tables, current, font, coverage,
+            baseline=base_dir, map_sha=mapping_sha, captions=captions)
         details = {f"U+{ord(c):04X}": {"text":c,"stock_advance":stock_glyphs.get(c,("",None))[1],
                    "candidate_advance":font[c][1],"outline_sha256":sha(font[c][0]),"terminal_occurrences":corpus[c]}
                    for c in REQUIRED+"№"}
@@ -183,8 +208,21 @@ def run(args):
                   "source_font_sha256":phase52.phase52_terminal.FONT_SHA, "font_tag":"DefineFont3",
                   "layout":{"ascent":17510,"descent":4096,"leading":1024,"normal_cell":11059},
                   "tested":details, "corpus_printable_characters":sum(c.isprintable() for c in corpus),
-                  "stock_config_and_F4UA_libraries":json.loads((BASE/"base-summary.json").read_bytes())["interface"]["fonts"],
+                  "stock_config_and_F4UA_libraries":json.loads((base_dir/"base-summary.json").read_bytes())["interface"]["fonts"],
                   "retail_movie_delivery":"unverified", "retail_glyphs":"unverified"}
+        if combined:
+            report["additional_printable_characters"] = combined_punctuation(corpus)
+            report["source_license_sha256"] = phase52.phase52_terminal.LICENSE_SHA
+            report["production_text_field_ids"] = sorted(phase52.phase52_terminal.FIELDS)
+            report["markers_read_back"] = [phase52.phase52_terminal.DELIVERY_MARKER, phase52.phase52_terminal.MARKER]
+        if combined:
+            with (ROOT / "reports/phase52-ui-coverage.csv").open(encoding="utf-8", newline="") as stream:
+                previous_rows = list(csv.reader(stream))[1:]
+            public = phase52_coverage.csv_bytes(coverage, private=False)
+            observed_rows = list(csv.reader(io.StringIO(public.decode(), newline="")))[1:]
+            if Counter(map(tuple, previous_rows)) != Counter(map(tuple, observed_rows)):
+                write_atomic(output / "ui-coverage-metadata.csv", public)
+                raise ValueError("UI coverage metadata differs from the reviewed Phase 5.2 inventory")
         log = invoke([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], root/"tests.log", env=env)
         tests = re.findall(r"^(test_\S+) \(([^)]+)\) \.\.\. ok$", log, re.M)
         if not re.search(r"^OK\s*\Z", log, re.M) or len(tests) != int(re.search(r"Ran (\d+) tests",log)[1]):
@@ -194,7 +232,7 @@ def run(args):
                    "jpexs_classes":len(list(after.rglob("*.as"))), "bsarch_members_per_variant":len(current),
                    "deterministic_files":[p.as_posix() for p in files],
                    "record_fields_by_type":dict(record_counts), "coverage_by_status":dict(Counter(r[5] for r in set(coverage))),
-                   "sha256":{p.as_posix():file_sha(OUT/p) for p in files},
+                   "sha256":{p.as_posix():file_sha(output/p) for p in files},
                    "retail":"pending"}
         full_csv = phase52_coverage.csv_bytes(coverage, private=True)
         public_csv = phase52_coverage.csv_bytes(coverage, private=False)
@@ -213,7 +251,7 @@ def run(args):
                             ("ui-coverage-metadata.csv",public_csv),
                             ("ui-record-fields.csv",record_csv), ("terminal-font-report.json",json_bytes(report)),
                             ("regression-report.json",json_bytes(summary))):
-            write_atomic(OUT/name,value)
+            write_atomic(output/name,value)
         print(json.dumps({k:summary[k] for k in ("tests_passed","stock_movies","candidate_movies","bsarch_members_per_variant",
                                                 "jpexs_classes","coverage_by_status")},indent=2))
 
@@ -224,6 +262,8 @@ def json_bytes(value):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--phase53", action="store_true", help="inspect all four combined Phase 5.3 packages")
+    p.add_argument("--baseline", type=Path)
     p.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA",DEFAULT_DATA)))
     p.add_argument("--font-dir", type=Path, default=Path(os.environ.get("F4UA_FONT_DIR",ROOT/"local/phase52")))
     p.add_argument("--java", default=os.environ.get("F4UA_JAVA","java"))
