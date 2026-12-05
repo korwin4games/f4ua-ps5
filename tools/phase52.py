@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from tools import phase51_ui, phase52_programs, phase52_records, phase52_terminal, phase52_ui
+from tools import phase51_ui, phase52_credits, phase52_programs, phase52_records, phase52_terminal, phase52_ui
 from tools.base_assets import PRINTF, UI, extract, pack, ui_lines
 from tools.base_port import ARCHIVE, BUILD, PHASE51_ARCHIVE_SHA, PLAYSTATION_ARCHIVE, PLUGIN
 from tools.install_phase12 import DEFAULT_DATA
@@ -53,6 +53,7 @@ def generate(data, baseline, font_dir, java):
         if len(rows) != len(directory):
             raise ValueError("ambiguous stock archive paths")
         english = ui_lines(extract(f, rows[UI]))[1]
+        credits = phase52_credits.headings(phase52_credits.lines(extract(f, rows[b"interface/credits.txt"])))
         overlay[UI], values = dictionary(overlay[UI], english)
         en, ua = [dict(entries(b, ".strings")) for b in (extract(f, rows[EN_STRINGS]), overlay[EN_STRINGS])]
         # WRLD:0000003C.FULL and LCTN:00002CF0.FULL agree in both pinned tables.
@@ -83,7 +84,7 @@ def generate(data, baseline, font_dir, java):
                 source = phase51_ui.pause(original, values)
             sites = []
             stem = Path(name.decode()).stem
-            updated = phase52_ui.movie(stem, source, values, english, location, sites)
+            updated = phase52_ui.movie(stem, source, values, english, location, sites, credits)
             if updated != original:
                 overlay[name] = updated
             changes[name] = sites

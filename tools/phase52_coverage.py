@@ -6,9 +6,8 @@ import re
 import zlib
 from pathlib import Path
 
-from tools import phase52_programs, phase52_ui
+from tools import phase52_credits, phase52_programs, phase52_ui
 from tools.phase12_inputs import sha
-from tools.phase52_credits import HEADINGS
 from tools.ui_abc import MovieABC
 from tools.ui_swf import movie_data, rect_end, tags
 
@@ -189,15 +188,18 @@ def inventory(movies, overlay, english, values, scripts, credits, gfx):
     add("nine timeline fields", "$Terminal_Font", "F4UA Vault Mono", "DefineFont3 / font ID 23", PENDING,
         "Compare the stock-font ASCII diagnostic and Ukrainian specimen on PS5.")
     resource = "interface/credits.txt"
-    for i,line in enumerate(credits.splitlines(),1):
+    headings = phase52_credits.headings(credits)
+    for i,line in enumerate(credits,1):
         if not line.strip():
             continue
-        target = HEADINGS.get(line)
+        target = headings.get(line)
         if target:
             add(f"credit line {i}", line, target.upper(), "CreditsMenu.appendCredits", "Translated")
         elif line.isupper():
-            add(f"credit line {i}", line, "", "engine credit roll", "Unresolved",
-                "Check role heading vs credited name, studio or work title.")
+            add(f"credit line {i}", line, line, "engine credit roll", TECH,
+                "Cast billing." if 862 <= i < 1298 else
+                "Work title or rights notice." if 3687 <= i <= 4042 or line.strip() == "DO NOT DUPLICATE."
+                else "Product or organization name.")
         else:
             add(f"credit line {i}", line, "", "engine credit roll", ENGINE, "Attribution, formatting or legal text.")
     for path, blob in sorted(gfx.items()):

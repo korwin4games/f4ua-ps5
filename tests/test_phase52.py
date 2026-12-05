@@ -9,13 +9,13 @@ from tools.phase12_inputs import ba2_directory
 from tools.terminal_glyphs import CELL, REQUIRED
 from tools.ui_font_audit import coverage, faces
 from tools.ui_swf import movie_data, rect_end, tags
-from tools import phase52, phase52_records, phase52_ui
+from tools import phase52, phase52_credits, phase52_records, phase52_ui
 from tools.tables import entries
 from tools.base_assets import UI, ui_lines
 from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLUGIN
 from tools.phase12_inputs import sha
-from tools.ui_abc import MovieABC
+from tools.ui_abc import MovieABC, Reader
 from tools.phase52_coverage import csv_bytes
 from tools.phase52_verify import report_text
 
@@ -199,6 +199,44 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual(changed, {222})
         self.assertIn("ПРОВІДНИЙ ПРОГРАМІСТ", new.strings)
         self.assertNotIn(b"interface/credits.txt", self.overlay)
+        data = Path(os.environ["F4UA_DATA"]) / "Fallout4 - Interface.ba2"
+        with data.open("rb") as f:
+            source = phase52_credits.lines(extract(f, next(r for r in ba2_directory(f)
+                                                       if r[0] == b"interface/credits.txt")))
+        labels = phase52_credits.headings(source)
+        self.assertEqual(sum(t in labels for t in source), 685)
+        code = next(c for i, _, _, _, c, _ in new.bodies() if i == 222)
+        self.assertTrue(code.endswith(before[222]))
+        prefix = code[:-len(before[222])]
+        # Execute the generated dispatch prefix for every line, including glyphs
+        # outside ASCII, trailing spaces, repeated roles and untouched attributions.
+        for line in set(source):
+            arg, stack, r = line, [], Reader(prefix)
+            steps = 0
+            while r.pos < len(prefix):
+                steps += 1
+                self.assertLess(steps, 85)
+                op = r.byte()
+                if op == 0xd1:
+                    stack.append(arg)
+                elif op == 0x2c:
+                    stack.append(new.strings[r.u()])
+                elif op == 0xd5:
+                    arg = stack.pop()
+                else:
+                    delta = int.from_bytes(prefix[r.pos:r.pos + 3], "little", signed=True)
+                    r.pos += 3
+                    if op == 0x10:
+                        jump = True
+                    elif op == 0x12:
+                        jump = not stack.pop()
+                    else:
+                        right, left = stack.pop(), stack.pop()
+                        self.assertIn(op, (0x15, 0x1a))
+                        jump = left < right if op == 0x15 else left != right
+                    if jump:
+                        r.pos += delta
+            self.assertEqual((arg, stack, r.pos), (labels.get(line, line), [], len(prefix)))
 
     def test_holotape_display_traits_and_fonts_preserve_game_code(self):
         def blocks(movie):

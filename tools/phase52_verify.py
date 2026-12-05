@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from tools import phase52, phase52_coverage
+from tools import phase52, phase52_coverage, phase52_credits
 from tools.base_assets import UI, extract, ui_lines
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN
 from tools.install_phase12 import DEFAULT_DATA
@@ -144,8 +144,7 @@ def run(args):
             stock = {r[0]:extract(f,r) for r in rows if r[0].endswith(b".swf")}
             gfx = {r[0]:extract(f,r) for r in rows if r[0].endswith(b".gfx")}
             en = ui_lines(extract(f,next(r for r in rows if r[0]==UI)))[1]
-            credits = "\n".join(report_text(line) for line in extract(
-                f,next(r for r in rows if r[0]==b"interface/credits.txt")).splitlines())
+            credits = phase52_credits.lines(extract(f,next(r for r in rows if r[0]==b"interface/credits.txt")))
             stock_tables = {}
             for r in rows:
                 if r[0].startswith(b"strings/fallout4_en."):
