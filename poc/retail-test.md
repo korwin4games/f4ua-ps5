@@ -1,6 +1,6 @@
 # Retail PS5 test record / Журнал перевірки на роздрібній PS5
 
-**Status / Стан** — PS5 download attempt failed with `052`. In-game checks pending. / Помилка `052` під час спроби завантаження на PS5. Перевірка в грі попереду.
+**Status / Стан** — Ukrainian label verified in the retail PS5 Pip-Boy. Cold relaunch and disable checks pending. / Українську назву підтверджено в Pip-Boy на роздрібній PS5. Залишилися перевірки після перезапуску й вимкнення модифікації.
 
 **Expected / Зразок** — `Шпилька Ґґ Єє Іі Її п’ять`
 
@@ -25,13 +25,13 @@ Complete one copy of this record per build and locale. Keep screenshots and priv
 | Creation visibility / Видимість модифікації | Tester reports in Creations Admin / За даними тестувальника в Creations Admin: **Status** `Unpublished`, **Platforms** `PlayStation`. |
 | ESP SHA-256 / SHA-256 плагіна | `a92ff66cde82d5e2d81e0119a5065a3136195d249ec41110cfbce9a61e4df49a` (398 B) |
 | Bethesda.net binary status / Стан обробки файла | CK service log for this Content ID: `STATUS_BINARY_PASSED`, `published=false`, platforms `PLAYSTATION4` and `PLAYSTATION5`, PS5 version name `1.00`. / Дані журналу CK для цієї збірки. |
-| Retail PS5 download / Завантаження на роздрібній PS5 | Tester reports error `052` when attempting to download the probe. Full message and result for a separate published Creation are unknown. / Тестувальник повідомив про помилку `052` під час завантаження. Очікуємо повний текст і результат для окремої опублікованої модифікації. |
+| Retail PS5 download / Завантаження на роздрібній PS5 | The first reported download attempt returned `052`. The tester subsequently confirmed success and supplied in-game evidence. / Після помилки `052` тестувальник підтвердив успіх і надав знімок із гри. |
 | Save, load order, baseline label, weight and value / Збереження, порядок завантаження, початкові назва, вага й вартість | — |
-| Enabled, observed label including punctuation / Після ввімкнення, фактична назва з розділовими знаками | — |
-| Glyphs, clipping, weight and value / Гліфи, обрізання тексту, вага й вартість | — |
+| Enabled, observed label including punctuation / Після ввімкнення, фактична назва з розділовими знаками | `f4.jpg` · INV → MISC · `Шпилька Ґґ Єє Іі Її п’ять (217)` · Stack count / Кількість у стосі: 217. |
+| Glyphs, clipping, weight and value / Гліфи, обрізання тексту, вага й вартість | Entire label visible, including Ґґ, Єє, Іі, Її and the apostrophe. Weight 0, Value 1. / Видно весь напис, обидва регістри літер та апостроф. Вага 0, вартість 1. |
 | Cold relaunch and reload / Після повного перезапуску й завантаження | — |
 | Disabled, baseline restored / Після вимкнення, відновлення початкової назви | — |
-| Result, defects, private evidence reference / Результат, дефекти, посилання на приватні матеріали | — |
+| Result, defects, private evidence reference / Результат, дефекти, посилання на приватні матеріали | Enabled-state evidence / Знімок із увімкненим плагіном: `f4.jpg` · SHA-256 `0a252536029fe6c685fdf1ef3c9c0156aa9605f56b9328a801b922cbbd95097b`. |
 
 Mark **Pass / Пройдено** when the official Creation installs on retail PS5, the entire expected label is legible in the Pip-Boy before and after relaunch, value and weight match baseline, and disabling the plugin restores the baseline label. Record a failure at the step where it occurs. Leave unexecuted checks pending.
 
