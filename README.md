@@ -6,8 +6,6 @@ The Ukrainian localization is available through the in-game **Creations** menu o
 
 The original PC translation, **F4UA 2.5 NEXTGEN**, is the work of **Skolopendra and the F4UA team**. [Original translation on Nexus Mods](https://www.nexusmods.com/fallout4/mods/62784)
 
-![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
-
 <a id="install-on-ps5"></a>
 
 ## Install through Creations
@@ -20,11 +18,6 @@ The original PC translation, **F4UA 2.5 NEXTGEN**, is the work of **Skolopendra 
 
 If the item names are Ukrainian but the main menu is still in English on Steam, check the profile settings in the [Steam installation guide](docs/phase54.md#install-on-steam).
 
-## Roadmap
+[Updating an existing installation](releases/README.md)
 
-- **PS5** — The base-game localization is available. We’re checking menu fonts, subtitle readability and quest progression on console.
-- **Windows PC** — On Steam, we’ve tested the main menu, keyboard and mouse input, and loading a Sanctuary Hills save. Gameplay and controller checks are next, along with testing the Microsoft Store and Epic editions.
-- **Xbox Series X/S** — The package has passed checks on PC. Installation and gameplay still need testing on both console models.
-- **DLC** — After the base game passes testing, we plan to port and test each of the six official add-ons as a separate module.
-
-[Full roadmap](ROADMAP.md) · [Build, installation and testing guide](docs/phase54.md) · [Release notes](releases)
+![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
