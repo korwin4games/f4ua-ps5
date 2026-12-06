@@ -12,7 +12,7 @@
 .\install.cmd --install
 ```
 
-Скрипт збирає пакет, звіряє його з повторною збіркою та погодженими гешами, запускає регресійні тести й встановлює три перевірені файли в налаштовану теку Data. Задайте `F4UA_DATA`, якщо вона відрізняється від `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Для збирання й перевірки без встановлення виконайте `.\rebuild-phase53.cmd`.
+Скрипт збирає пакет, звіряє його з повторною збіркою та погодженими гешами, запускає регресійні тести й встановлює три перевірені файли в налаштовану теку Data. Задайте `F4UA_DATA`, якщо вона відрізняється від `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Для збирання й перевірки без встановлення виконайте `.\install.cmd phase53`.
 
 | Файл у `build/phase53/` | SHA-256 |
 | --- | --- |
@@ -49,7 +49,7 @@ $env:F4UA_PYTHON = 'D:\Programs\Python3.10\python.exe'
 $env:F4UA_JAVA = 'D:\Programs\java\jdk11\bin\java.exe'
 $env:F4UA_FONT_DIR = 'D:\projects\fallout4\f4ua-ps5\local\phase52'
 $env:F4UA_PHASE511 = 'D:\projects\fallout4\f4ua-ps5\local\phase511-worktree\build\phase511'
-.\rebuild-phase53.cmd
+.\install.cmd phase53
 ```
 
 Якщо в новій робочій копії немає перевірених базових пакетів, спочатку створіть їх у її порожньому дереві збірки з тими самими змінними середовища. Історичний тест 5.2 також використовує `build/phase51/`. Перед створенням інтерфейсу збирач звіряє обидва ESP 5.1.1, обидві назви BA2, геш карти відповідностей і результат повторного застосування 103 погоджених виправлень.
@@ -63,7 +63,7 @@ $env:F4UA_PHASE511 = 'D:\projects\fallout4\f4ua-ps5\local\phase511-worktree\buil
 $env:F4UA_PHASE511 = (Resolve-Path build/phase511).Path
 ```
 
-Команда `.\rebuild-phase53.cmd build` збирає об’єднаний пакет, а `.\rebuild-phase53.cmd verify` окремо перевіряє його без запису. Для повторної перевірки ресурсів і записів виконайте команди нижче. Зберігайте результати нативних інструментів приватно.
+Команда `.\install.cmd phase53 build` збирає об’єднаний пакет, а `.\install.cmd phase53 verify` окремо перевіряє його без запису. Для повторної перевірки ресурсів і записів виконайте команди нижче. Зберігайте результати нативних інструментів приватно.
 
 ```powershell
 $env:F4UA_MASTER = Join-Path $env:F4UA_DATA 'Fallout4.esm'
@@ -125,4 +125,4 @@ $env:F4UA_TEMPLATE = Join-Path $env:F4UA_DATA 'F4UAProbeTemplate.esp'
 
 ## Резервні режими для розробників
 
-Для розслідування конкретної проблеми виконайте `.\rebuild-phase53.cmd build --mode terminal-diagnostic`. Для перевірки доставлення SWF виберіть `terminal-delivery`, а для перевірки зі штатними ігровими полями й робочим інтерфейсом — `localization-only`. Звірте збірку командою `.\rebuild-phase53.cmd verify --mode <режим>`. Файли вибраного режиму лежать у `build/phase53-developer/<режим>/`. Для встановлення в окрему тестову теку виконайте `.\rebuild-phase53.cmd install --mode <режим> --install-to "<тека Data>"`. Для звичайної перевірки на PS5 достатньо одного об’єднаного твору.
+Для розслідування конкретної проблеми виконайте `.\install.cmd phase53 build --mode terminal-diagnostic`. Для перевірки доставлення SWF виберіть `terminal-delivery`, а для перевірки зі штатними ігровими полями й робочим інтерфейсом — `localization-only`. Звірте збірку командою `.\install.cmd phase53 verify --mode <режим>`. Файли вибраного режиму лежать у `build/phase53-developer/<режим>/`. Для встановлення в окрему тестову теку виконайте `.\install.cmd phase53 install --mode <режим> --install-to "<тека Data>"`. Для звичайної перевірки на PS5 достатньо одного об’єднаного твору.

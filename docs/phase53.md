@@ -12,7 +12,7 @@ Close CK and run this command from the root of your `main` checkout. If you also
 .\install.cmd --install
 ```
 
-The command builds the package, verifies it against a fresh render and the reviewed hashes, runs the regression tests and installs the three verified game files in the configured Fallout 4 Data directory. Set `F4UA_DATA` if it differs from `D:\Games\Steam\steamapps\common\Fallout 4\Data`. For a build and verification without staging, use `.\rebuild-phase53.cmd`.
+The command builds the package, verifies it against a fresh render and the reviewed hashes, runs the regression tests and installs the three verified game files in the configured Fallout 4 Data directory. Set `F4UA_DATA` if it differs from `D:\Games\Steam\steamapps\common\Fallout 4\Data`. For a build and verification without staging, use `.\install.cmd phase53`.
 
 | File under `build/phase53/` | SHA-256 |
 | --- | --- |
@@ -49,7 +49,7 @@ $env:F4UA_PYTHON = 'D:\Programs\Python3.10\python.exe'
 $env:F4UA_JAVA = 'D:\Programs\java\jdk11\bin\java.exe'
 $env:F4UA_FONT_DIR = 'D:\projects\fallout4\f4ua-ps5\local\phase52'
 $env:F4UA_PHASE511 = 'D:\projects\fallout4\f4ua-ps5\local\phase511-worktree\build\phase511'
-.\rebuild-phase53.cmd
+.\install.cmd phase53
 ```
 
 For a fresh checkout without the authenticated baseline packages, first generate the prerequisites in its own empty build tree using the same environment. The historical 5.2 regression also uses `build/phase51/`. The combined builder checks both 5.1.1 ESPs, both BA2 names, the map digest and the reconstructed 103 approved repairs before rendering.
@@ -63,7 +63,7 @@ For a fresh checkout without the authenticated baseline packages, first generate
 $env:F4UA_PHASE511 = (Resolve-Path build/phase511).Path
 ```
 
-Run `.\rebuild-phase53.cmd build` to build or `.\rebuild-phase53.cmd verify` for a separate read-only verification. To repeat the resource and record regression use the following commands. Keep native outputs private.
+Run `.\install.cmd phase53 build` to build or `.\install.cmd phase53 verify` for a separate read-only verification. To repeat the resource and record regression use the following commands. Keep native outputs private.
 
 ```powershell
 $env:F4UA_MASTER = Join-Path $env:F4UA_DATA 'Fallout4.esm'
@@ -125,4 +125,4 @@ Use English game language and voices, enable both subtitle settings, and preserv
 
 ## Developer fallbacks
 
-For a specific investigation, run `.\rebuild-phase53.cmd build --mode terminal-diagnostic`. Substitute `terminal-delivery` for a movie-delivery probe or `localization-only` for stock gameplay fields with production UI. Verify with `.\rebuild-phase53.cmd verify --mode <mode>`. The selected files go to `build/phase53-developer/<mode>/`. To stage one for an investigation, use `.\rebuild-phase53.cmd install --mode <mode> --install-to "<staging Data>"`. Normal retail testing uses only the unified Creation.
+For a specific investigation, run `.\install.cmd phase53 build --mode terminal-diagnostic`. Substitute `terminal-delivery` for a movie-delivery probe or `localization-only` for stock gameplay fields with production UI. Verify with `.\install.cmd phase53 verify --mode <mode>`. The selected files go to `build/phase53-developer/<mode>/`. To stage one for an investigation, use `.\install.cmd phase53 install --mode <mode> --install-to "<staging Data>"`. Normal retail testing uses only the unified Creation.

@@ -2,6 +2,8 @@
 
 [Українська версія](phase54.uk.md)
 
+The hashes and runtime observations below describe the Phase 5.4 baseline. [Current font and subtitle candidate](phase542.md)
+
 | Target | Evidence and scope, 5–6 December 2026 |
 | --- | --- |
 | Native PS5 | The existing 0.5.0 Creation has positive preliminary retail feedback. Long-term testing continues. The revised news heading awaits PS5 verification. |
@@ -31,14 +33,14 @@ To prepare all platforms for Creation Kit, close CK and run `.\install.cmd` with
 Start with the Python 3.10+, bsdtar, pinned English Data, original F4UA archive and Phase 5.1.1 inputs described in the Phase 5.3 guide. Building Xbox additionally uses the installed Fallout 4 CK **1.11.246.0**, Steam build **25654420**, and `Tools\Archive2\Archive2.exe`. Historical tests also use the documented Java and font inputs. No player target requires F4SE. [Source build and private prerequisites](phase53.md#rebuild)
 
 ```powershell
-.\build.cmd
-.\build.cmd build --platform xbox --from-phase53 local/phase53-worktree/build/phase53
-.\build.cmd verify --platform all
+.\install.cmd build
+.\install.cmd build --platform xbox --from-phase53 local/phase53-worktree/build/phase53
+.\install.cmd verify --platform all
 .\install.cmd --platform pc
 .\install.cmd --platform xbox --install-to "D:\Games\Steam\steamapps\common\Fallout 4\Data"
 ```
 
-`build.cmd` renders the unified source once for all targets. Select `pc`, `ps5`, `xbox` or `all`. The optional import authenticates the Phase 5.3 ESP, both archives, SHA256SUMS and JSON manifest before applying the shared heading correction. Each target has a `Data/` tree, `manifest.json` and `SHA256SUMS` under `build/phase54/`. Identical private build files use hard links where available. Installation copies verified files. Unknown destination files with the same names stop staging before replacement. Changed installations save their previous state in `build/phase54-backups/before-*/install.json`. Follow its previous and installed hashes when rolling back, including before switching back to an older installer. [Verified rollback procedure](phase53.md#updating-the-creation-and-rolling-back-on-the-authoring-pc)
+`install.cmd build` renders the unified source once for all targets. Select `pc`, `ps5`, `xbox` or `all`. The optional import authenticates the Phase 5.3 ESP, both archives, SHA256SUMS and JSON manifest before applying the shared heading correction. Each target has a `Data/` tree, `manifest.json` and `SHA256SUMS` under `build/phase54/`. Identical private build files use hard links where available. Installation copies verified files. Unknown destination files with the same names stop staging before replacement. Changed installations save their previous state in `build/phase54-backups/before-*/install.json`. Follow its previous and installed hashes when rolling back, including before switching back to an older installer. [Verified rollback procedure](phase53.md#updating-the-creation-and-rolling-back-on-the-authoring-pc)
 
 For a real Steam install, `install.cmd --platform pc` uses `F4UA_DATA` and configures the Windows Documents player profile. Enable the ESP in the load order. To use another profile, pass `--profile "<profile directory>"`. An explicit `--install-to` alone stages files only, including when preparing PC data for CK. The repository's `python -m tools.pc_profile --remove` removes the early mount. Add `--profile` when using a manager-specific profile. The helper backs up changed custom INIs alongside the original. The PC install keeps the Data transaction open until profile configuration succeeds; a profile failure rolls back changed game files. A failed profile write restores the exact previous INI when its current bytes still match the installer output; unexpected concurrent changes are preserved and reported with the backup path. For individual staging, select `--platform pc`, `--platform ps5` or `--platform xbox`.
 
