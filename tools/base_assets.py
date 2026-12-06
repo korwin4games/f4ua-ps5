@@ -140,13 +140,18 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_
         return pack(stream, stock_entries, names), stats
 
 
-def pack(stream, stock_entries, names, *, renamed_stems=None):
+def directory_headers(stream, stock_entries):
+    for index, (name, *_) in stock_entries:
+        stream.seek(24 + index * ENTRY.size)
+        yield name, read_exact(stream, ENTRY.size)
+
+
+def pack(stream, stock_entries, names, *, renamed_stems=None, extra_headers=()):
     # Reuse Bethesda path hashes, extension, flags, sentinel and directory order.
     out_dir, body, name_table = bytearray(), bytearray(), bytearray()
     base = 24 + ENTRY.size * len(names)
-    for index, (name, *_) in stock_entries:
-        stream.seek(24 + index * ENTRY.size)
-        name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
+    for name, header in [*directory_headers(stream, stock_entries), *extra_headers]:
+        name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(header)
         if renamed_stems and name in renamed_stems:
             folder, filename = name.rsplit(b"/", 1)
             stem, extension = filename.rsplit(b".", 1)

@@ -65,10 +65,12 @@ KNOWN_INSTALLS = {
     ARCHIVE: KNOWN_ARCHIVE_HASHES | {"e1e4e8abd36d1a584337de4dbe65a24756e2532f584fcee677d455b1e34705fa",
                                      "bf7c09f6b4ec5fb08ed85e9b68d36650e1980f6615ebc508abe99995c395a967",
                                      "4dd29160ee45890514538995fa8878b2aa89a5b8377ad8e9e4b5d131b5a73226",
+                                     "70856527334cd06ab9f701611156b63c20c603bf0e526060aa185602e844b73a",
                                      "390dd0cd42407d2163342fb494e6e44598bbbbf35c117f18ac3bb8ac53bb5c14"},
     PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES | {"53bb21117fe66898ee4e829f9334c70feb998a97faf544ed9698ff5203a8afb0",
                                                  "2eac5dadcb4dd49abe8bf33a1f1e346969d5f2a87f6459e5d7021bbc2cb0e397",
                                                  "94f0277796edbec00769d5f49f95e91edf56465d49cf8972a3ce804f507b2cee",
+                                                 "89e0ac214493aa910aa5368c47acd981f76baa8fb1317f60ebfde40ed0524bce",
                                                  "5dc4ffb589c7a4298715ca6bdf920278926228862492afa232fded444bba7f0c"},
     "F4UABase - Main_xbox.ba2": {"6d05390d22c5548718791726d2b55293d29c3e9c69bf785e5ebf4d273a7c55b0",
                                  "07fa5106cde9070f302faa9a26ebf0162a571354ed248bae7bdb49c095ea01d9",
@@ -76,6 +78,7 @@ KNOWN_INSTALLS = {
                                  "cec67dbe9ef2f7802ade454faece0de13997a83863c46ff6f039df9bc2171ee6",
                                  "e254534c99f72fd1140c330255b4e1f6be8024b6175659815be82f0d76fea738",
                                  "d7fe78ee34d5af8f83e340543a65f55e59e42707c1c888eff03d3aa7e77dceea",
+                                 "186252fc2e5af7d2e566e00a16bdbb57b76cf8a5ce5cba7e5494e1104d32a894",
                                  "269167af0ee64cb8c43bef7e51750aecb7a610c41115b87b1f09e3ac76aaa3c7"},
 }
 

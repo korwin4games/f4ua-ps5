@@ -10,9 +10,9 @@ import unittest
 from unittest.mock import call, patch
 import zipfile
 
-from tools import base_port, phase52, phase53, phase54
+from tools import base_port, enclave_weapon_paint, phase52, phase53, phase54
 from tools.base_assets import UI, ui_lines
-from tools.base_menus import MAIN
+from tools.base_menus import MAIN, uint30
 from tools.base_port import ARCHIVE, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
 from tools.phase12_inputs import sha
 from tools.ui_abc import MovieABC
@@ -212,7 +212,7 @@ class PlatformInterface(unittest.TestCase):
         baseline, font = phase53.defaults()
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
                                     Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
-        general = phase54.shared_interface(rendered[ARCHIVE])
+        general = phase54.shared_interface(rendered[ARCHIVE], data)
         xbox = phase54.build_xbox_archive(general, tool)
         self.assertEqual(xbox[:12], b"BTDX\x08\0\0\0GNRL")
         self.assertEqual(sha(xbox), phase54.XBOX_SHA)
@@ -225,10 +225,13 @@ class PlatformInterface(unittest.TestCase):
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
                                     Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
         before = phase52.members(io.BytesIO(rendered[ARCHIVE]))
-        overlay = phase52.members(io.BytesIO(phase54.shared_interface(rendered[ARCHIVE])))
-        self.assertEqual(overlay.keys(), before.keys())
-        self.assertEqual({n for n in overlay if overlay[n] != before[n]},
-                         {UI, MAIN, b"interface/hudmenu.swf", b"interface/fonts_en.swf", b"interface/pipboymenu.swf"})
+        overlay = phase52.members(io.BytesIO(phase54.shared_interface(rendered[ARCHIVE], data)))
+        paint, _ = enclave_weapon_paint.localized_tables(data)
+        self.assertEqual(overlay.keys(), before.keys() | paint.keys())
+        self.assertEqual({n: overlay[n] for n in paint}, paint)
+        self.assertEqual({n for n in before if overlay[n] != before[n]},
+                         {UI, MAIN, b"interface/hudmenu.swf", b"interface/fonts_en.swf", b"interface/pipboymenu.swf",
+                          b"interface/containermenu.swf", b"interface/bartermenu.swf", b"interface/examinemenu.swf"})
         old_title = ui_lines(before[UI])[1]["$CREATION CLUB NEWS"]
         self.assertEqual(movie_data(before[MAIN]).count(old_title.encode()), 1)
         self.assertIn(phase54.NEWS_HEADING.encode(), movie_data(overlay[MAIN]))
@@ -261,3 +264,35 @@ class PlatformInterface(unittest.TestCase):
                         if old.strings[old.names[name][1][1]] == "BSButtonHintData")
         methods = [{i: code for i, _, _, _, code, _ in m.bodies()} for m in (old, new)]
         self.assertEqual(methods[0][constructor], methods[1][constructor])
+
+        # Read back the actual caption operands at the setters/fields. Merely
+        # finding a translation elsewhere in a movie missed the reported leaks.
+        def check_pairs(movie, index, pairs):
+            code = next(c for i, _, _, _, c, _ in movie.bodies() if i == index)
+            for source, translated in pairs:
+                for value in (source, translated):
+                    self.assertIn(b"\x2c" + uint30(movie.strings.index(value)), code, (index, value))
+
+        stats = [(en[k], ua[k]) for k in ("$dmg", "$dr", "$ROF", "$rng", "$acc", "$wt", "$val")]
+        for stem, standard, multi in (("containermenu", 290, 544), ("bartermenu", 294, 548),
+                                      ("examinemenu", 331, 641)):
+            path = f"interface/{stem}.swf".encode()
+            movie = abc(overlay[path])
+            for index in (standard, multi):
+                check_pairs(movie, index, stats)
+            if stem == "examinemenu":
+                check_pairs(movie, 191, [("EXIT", ua["$EXIT"])])
+                check_pairs(movie, 731, [("MODS", ua["$MOD SLOTS"])])
+            else:
+                header, sort = (194, 611) if stem == "containermenu" else (198, 615)
+                check_pairs(movie, header, [(ua[k[:-4]] + "Mine", ua[k]) for k in ua if k.endswith("Mine")])
+                check_pairs(movie, sort, [(en[k], ua[k]) for k in ua if k.startswith("$SORT")])
+            old_movie = abc(before[path])
+            for token in ("$dmg", "$dr", "PSN_A", "Xenon_A", "Mods" if stem == "examinemenu" else "Mine"):
+                self.assertEqual(movie.strings[old_movie.strings.index(token)], token)
+
+        hud = abc(overlay[b"interface/hudmenu.swf"])
+        check_pairs(hud, 91, [(en[k], ua[k]) for k in ("$CRAFT", "$WORKSHOP", "$TAKE")])
+        first_listener = abc(before[b"interface/hudmenu.swf"]).layout()[1][0]
+        check_pairs(hud, first_listener, [("HP", ua["$HP"])])
+        check_pairs(hud, first_listener + 1, zip("NSEW", ("Пн", "Пд", "Сх", "Зх")))

@@ -9,6 +9,7 @@ import tempfile
 import zipfile
 
 from tools import pc_profile, phase52, phase53, phase53_fonts, phase53_readback, phase542_fonts, phase542_subtitles
+from tools import enclave_weapon_paint, workshop_ui
 from tools.base_assets import UI, pack, ui_lines
 from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
@@ -19,9 +20,9 @@ from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-GENERAL_SHA = "4dd29160ee45890514538995fa8878b2aa89a5b8377ad8e9e4b5d131b5a73226"
-PLAYSTATION_SHA = "94f0277796edbec00769d5f49f95e91edf56465d49cf8972a3ce804f507b2cee"
-XBOX_SHA = "d7fe78ee34d5af8f83e340543a65f55e59e42707c1c888eff03d3aa7e77dceea"
+GENERAL_SHA = "70856527334cd06ab9f701611156b63c20c603bf0e526060aa185602e844b73a"
+PLAYSTATION_SHA = "89e0ac214493aa910aa5368c47acd981f76baa8fb1317f60ebfde40ed0524bce"
+XBOX_SHA = "186252fc2e5af7d2e566e00a16bdbb57b76cf8a5ce5cba7e5494e1104d32a894"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
@@ -29,7 +30,7 @@ OUT = BUILD / "phase54"
 NEWS_HEADING = "Оновлення Fallout 4"
 
 
-def shared_interface(general):
+def shared_interface(general, data):
     stream = io.BytesIO(general)
     rows = list(phase52.ba2_directory(stream))
     stream.seek(0)
@@ -55,11 +56,20 @@ def shared_interface(general):
         raise ValueError("missing or duplicate main-menu news heading")
     hud = phase542_subtitles.HUD
     members[hud] = phase542_subtitles.outline(members[hud])
+    with (data / "Fallout4 - Interface.ba2").open("rb") as stock:
+        entry, = (r for r in phase52.ba2_directory(stock) if r[0] == UI)
+        english = ui_lines(phase52.extract(stock, entry))[1]
+    ukrainian = ui_lines(members[UI])[1]
+    for stem in (*workshop_ui.ITEM_CARDS, "hudmenu"):
+        path = f"interface/{stem}.swf".encode()
+        members[path] = workshop_ui.localize(stem, members[path], english, ukrainian)
     pipboy = phase542_fonts.PIPBOY
     members[pipboy] = phase542_fonts.uniform_pipboy_tabs(members[pipboy])
     library = phase53_fonts.LIB
     members[library] = phase542_fonts.include_roboto_license(members[library])
-    return pack(stream, list(enumerate(rows)), members)
+    paint, headers = enclave_weapon_paint.localized_tables(data)
+    members.update(paint)
+    return pack(stream, list(enumerate(rows)), members, extra_headers=headers)
 
 
 def build_xbox_archive(general, archive2):
@@ -175,7 +185,7 @@ def run(args, out):
         else:
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
-        archive = shared_interface(archive)
+        archive = shared_interface(archive, args.data)
         if sha(archive) != GENERAL_SHA:
             raise ValueError("Shared interface differs from the reviewed general archive")
     else:

@@ -129,7 +129,7 @@ class ProductionTypefaceReadback(unittest.TestCase):
 
     def test_ps_fields_resolve_to_pc_outlines_and_preserve_layout(self):
         data = Path(os.environ["F4UA_DATA"])
-        general = phase54.shared_interface(self.archive)
+        general = phase54.shared_interface(self.archive, data)
         pc = phase52.members(io.BytesIO(general))
         original_members = self.original_members
         pipboy = records(pc[fonts.PIPBOY])
@@ -157,6 +157,8 @@ class ProductionTypefaceReadback(unittest.TestCase):
                 self.assertEqual((kind, new_kind), (26, 70))
                 self.assertEqual(new, old[:1] + b"\x01" + old[1:] + subtitles.OUTLINE)
                 placements.append(old.rstrip(b"\0").split(b"\0")[-1])
+            elif kind == 82:
+                self.assertNotEqual(new, old)  # Runtime workshop and HUD captions.
             else:
                 self.assertEqual(new, old)
         self.assertEqual(len(placements), 2)

@@ -67,11 +67,16 @@ def rendered(keys, english, values):
     return {k: v for k, v in result.items() if k != v}
 
 
-def display_argument(abc, mapping, index, digest, *, multiline=()):
+def display_argument(abc, mapping, index, digest, *, multiline=(), instance_name=None):
     """Change only the string argument at a caption setter, before HTML/layout."""
     def rewrite(code, limits):
         prefix = Code()
         limits[0] = max(limits[0], 2)
+        if instance_name is not None:
+            prefix.op(0xd0)
+            prefix.op(0x66, abc.qname("name"))
+            prefix.op(0x2c, abc.string_id(instance_name))
+            prefix.branch(0x1a, "done")
         prefix.op(0xd1)
         prefix.branch(0x12, "done")
         for source, target in sorted(mapping.items()):

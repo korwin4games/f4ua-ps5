@@ -4,7 +4,7 @@ import struct
 from xml.sax.saxutils import escape
 
 from tools import phase52, phase53_fonts
-from tools.base_assets import pack
+from tools.base_assets import directory_headers, pack
 from tools.base_menus import uint30
 from tools.phase12 import ROOT
 from tools.phase52_coverage import walk
@@ -180,7 +180,8 @@ def bind_movie(name, movie):
 
 
 def playstation(general, stock):
-    members = phase52.members(io.BytesIO(general))
+    shared = io.BytesIO(general)
+    members = phase52.members(shared)
     members[LIB] = library(members.pop(phase53_fonts.LIB))
     members[phase53_fonts.CONFIG] = FONTLIB_LINE + members[phase53_fonts.CONFIG]
     with stock.open("rb") as source:
@@ -194,4 +195,11 @@ def playstation(general, stock):
                 if updated != movie:
                     members[name] = updated
         selected = [(i, r) for i, r in enumerate(rows) if r[0] in members or r[0] == phase53_fonts.LIB]
-        return pack(source, selected, members, renamed_stems={phase53_fonts.LIB: b"f4ua_fonts"})
+        # Creation-owned tables carry their original BA2 directory metadata in
+        # the general package. The stock base interface has no rows for them.
+        base_names = {r[0] for r in rows}
+        shared.seek(0)
+        extra = [(i, r) for i, r in enumerate(phase52.ba2_directory(shared))
+                 if r[0].startswith(b"strings/") and r[0] not in base_names]
+        return pack(source, selected, members, renamed_stems={phase53_fonts.LIB: b"f4ua_fonts"},
+                    extra_headers=directory_headers(shared, extra))

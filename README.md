@@ -6,6 +6,8 @@
 
 ## PC and Xbox development builds
 
+Candidate 0.6.4 fixes the English text reported in seven workshop and inventory screenshots, including the Enclave weapon paint. Building it requires the installed `ccBGSFO4110-WS_Enclave.esl` and its Main BA2 in the authoring Data directory. [Changes and in-game checks](releases/0.6.4.md)
+
 The Phase 5.4.2 candidate binds PS menu text to the five PC faces and adds a black glyph edge to subtitle fields on all three targets. The normal test uses the existing unified Creation. [Build hashes, evidence and short retail checklist](docs/phase542.md)
 
 Phase 5.4 builds from one translation source. Steam 1.11.240.0 has been tested in the title menu and a Sanctuary Hills save, with keyboard and mouse input. Xbox Series X and Series S have a CK-format candidate awaiting console testing. Microsoft Store PC, Epic and Xbox One remain unverified. The published PS5 version has positive preliminary retail feedback and long-term testing continues.
