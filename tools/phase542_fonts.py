@@ -27,8 +27,25 @@ FONTLIB_LINE = b'fontlib "Interface\\f4ua_fonts.swf"\r\n'
 
 
 def uniform_pipboy_tabs(movie):
-    """Keep the authored 20 px bold size of all five page names during bounds calculation."""
+    """Enlarge the five primary page labels without touching the subheadings or controls."""
+    page_ids = range(45, 50)
+    resized = []
+
     def edit(kind, body, parent):
+        if kind == 37 and int.from_bytes(body[:2], "little") in page_ids:
+            field = int.from_bytes(body[:2], "little")
+            font = rect_end(body, 2) + 2
+            family = b"$MAIN_Font_Bold\0"
+            height = font + len(family)
+            if body[font:height+2] != family + struct.pack("<H", 400):
+                raise ValueError("Unexpected source face or size for a Pip-Boy page")
+            if field == 45:
+                prefix, separator, label = body[:-1].rpartition(b"\0")
+                if label != "ПАРАМЕТРИ".encode() or not separator or body[-1:] != b"\0":
+                    raise ValueError("Unexpected Pip-Boy stats caption")
+                body = prefix + separator + "ПАРАМ".encode() + b"\0"
+            resized.append(field)
+            return body[:height] + struct.pack("<H", 800) + body[height+2:]  # 40 stage px
         if kind != 82:
             return body
         start = body.index(0, 4) + 1
@@ -47,7 +64,10 @@ def uniform_pipboy_tabs(movie):
         abc.edit_method(605, "1309a4bc63e794e265f39056c99f4a6e7b8442cbbcc5964be3444691bbd5decf", fixed_size)
         return body[:start] + abc.data()
 
-    return transform(movie, edit)
+    result = transform(movie, edit)
+    if sorted(resized) != list(page_ids):
+        raise ValueError("Expected one text field for each primary Pip-Boy page")
+    return result
 
 
 def include_roboto_license(movie):

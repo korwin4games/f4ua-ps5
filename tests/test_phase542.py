@@ -42,6 +42,20 @@ def symbols(body):
 
 
 class FontBinding(unittest.TestCase):
+    def test_primary_page_labels_double_without_resizing_subheadings(self):
+        family = b"$MAIN_Font_Bold\0"
+        def field(ident, label, height):
+            return (struct.pack("<H", ident) + b"\x08\0\x84\x81" + family +
+                    struct.pack("<H", height) + b"\0" + label.encode() + b"\0")
+        names = ("ПАРАМЕТРИ", "ПРЕД", "ІНФО", "МАПА", "РАДІО")
+        unrelated = field(38, names[0], 400)
+        source = [tag(37, field(i, label, 400)) for i, label in enumerate(names, 45)]
+        out = fonts.uniform_pipboy_tabs(fixture(tag(37, unrelated), *source))
+        expected = [field(i, label, 800) for i, label in enumerate(("ПАРАМ", *names[1:]), 45)]
+        self.assertEqual([body for kind, body in records(out) if kind == 37], [unrelated, *expected])
+        with self.assertRaisesRegex(ValueError, "each primary"):
+            fonts.uniform_pipboy_tabs(fixture(*source[:-1]))
+
     def test_nested_fields_share_one_import_and_keep_layout_and_icons(self):
         def field(ident, alias):
             return tag(37, struct.pack("<H", ident) + b"\x08\0\x04\x81" + alias + b"\0\x40\x01\0")
@@ -88,10 +102,17 @@ class FontBinding(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("F4UA_DATA") and os.getenv("F4UA_FONT_DIR"), "requires private game inputs")
 class ProductionTypefaceReadback(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        data = Path(os.environ["F4UA_DATA"])
+        baseline, font = phase53.defaults()
+        original = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
+                                    Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
+        cls.archive = original[ARCHIVE]
+        cls.original_members = phase52.members(io.BytesIO(cls.archive))
+
     def test_pipboy_disables_shrink_only_in_primary_page_measurement(self):
-        with (Path(os.environ["F4UA_DATA"]) / "Fallout4 - Interface.ba2").open("rb") as stream:
-            row = next(row for row in phase52.ba2_directory(stream) if row[0] == fonts.PIPBOY)
-            original = phase52.extract(stream, row)
+        original = self.original_members[fonts.PIPBOY]
         def abc_body(movie):
             body, = (body for kind, body in records(movie) if kind == 82)
             return MovieABC(body[body.index(0, 4)+1:])
@@ -108,26 +129,23 @@ class ProductionTypefaceReadback(unittest.TestCase):
 
     def test_ps_fields_resolve_to_pc_outlines_and_preserve_layout(self):
         data = Path(os.environ["F4UA_DATA"])
-        baseline, font = phase53.defaults()
-        original = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
-                                    Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
-        general = phase54.shared_interface(original[ARCHIVE])
+        general = phase54.shared_interface(self.archive)
         pc = phase52.members(io.BytesIO(general))
-        original_members = phase52.members(io.BytesIO(original[ARCHIVE]))
+        original_members = self.original_members
         pipboy = records(pc[fonts.PIPBOY])
         self.assertEqual(pc[fonts.PIPBOY], fonts.uniform_pipboy_tabs(original_members[fonts.PIPBOY]))
         bold = next(g for name, weight, g in faces(pc[phase53_fonts.LIB]) if name == "Roboto Condensed" and weight)
         tabs = [b for k, b in pipboy if k == 37 and int.from_bytes(b[:2], "little") in range(45, 50)]
         self.assertEqual(len(tabs), 5)
-        for body, name in zip(tabs, ("ПАРАМЕТРИ", "ПРЕД", "ІНФО", "МАПА", "РАДІО")):
+        for body, name in zip(tabs, ("ПАРАМ", "ПРЕД", "ІНФО", "МАПА", "РАДІО")):
             pos = rect_end(body, 2)
-            self.assertTrue(body[pos+2:].startswith(b"$MAIN_Font_Bold\0\x90\x01"))  # 400 twips
+            self.assertTrue(body[pos+2:].startswith(b"$MAIN_Font_Bold\0" + struct.pack("<H", 800)))
             self.assertTrue(body.endswith(name.encode() + b"\0"))
             bits = "".join(f"{byte:08b}" for byte in body[2:pos])
             n = int(bits[:5], 2)
             # The five pinned fields have positive local X bounds.
             left, right = (int(bits[start:start+n], 2) for start in (5, 5+n))
-            width = sum(bold[c][1] for c in name) * 20 / 20480
+            width = sum(bold[c][1] for c in name) * 40 / 20480
             self.assertLessEqual(width + 4, (right-left)/20)
         old_hud = records(original_members[subtitles.HUD])
         new_hud = records(pc[subtitles.HUD])
