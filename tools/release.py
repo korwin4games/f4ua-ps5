@@ -39,15 +39,21 @@ def main():
         raise ValueError(f"Release version {version} must be newer than {previous}")
     print(f"{previous} -> {tag} at {head} using {notes_path}", flush=True)
     if args.publish:
-        # An ordinary tag push is retryable at the same commit and rejects a conflicting tag.
-        subprocess.run(["git", "push", "origin", f"{head}:refs/tags/{tag}"], check=True)
+        # An existing published release is immutable. It may already have been
+        # tagged on a feature branch that is now being integrated into main.
         existing = subprocess.run(["gh", "release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"],
                                   capture_output=True, text=True)
         if existing.returncode == 0:
-            if existing.stdout.strip() == "true":
-                raise ValueError(f"An existing draft for {tag} needs review")
-            print(f"GitHub Release {tag} already exists.")
+            if existing.stdout.strip() != "false":
+                raise ValueError(f"An existing draft or unknown release state for {tag} needs review")
+            tagged = git("rev-parse", f"refs/tags/{tag}^{{commit}}")
+            if git("show", f"{tagged}:VERSION") != version:
+                raise ValueError(f"Existing tag {tag} has a different VERSION")
+            subprocess.run(["git", "merge-base", "--is-ancestor", tagged, head], check=True)
+            print(f"GitHub Release {tag} already exists at ancestor {tagged}; leaving it unchanged.")
             return
+        # An ordinary tag push is retryable at the same commit and rejects a conflicting tag.
+        subprocess.run(["git", "push", "origin", f"{head}:refs/tags/{tag}"], check=True)
         subprocess.run(["gh", "release", "create", tag, "--verify-tag", "--title",
                         f"Fallout 4 Ukrainian Localization {version}", "--notes-file", "-"],
                        input=notes.encode("utf-8"), check=True)
