@@ -4,7 +4,9 @@
 
 The Ukrainian localization is available through the in-game **Creations** menu on all three supported platforms — **PlayStation, Xbox and Windows PC**. We adapt quest text, dialogue subtitles, item names and interface fonts for the base game. Voice acting stays in English.
 
-The original PC translation, **F4UA 2.5 NEXTGEN**, is the work of **Skolopendra and the F4UA team**. [Original translation on Nexus Mods](https://www.nexusmods.com/fallout4/mods/62784)
+The original PC translation, **F4UA 2.5 NEXTGEN**, is the work of **scolopendra** (credited as **Skolopendra** on Nexus Mods) and the **F4UA team**. [Original translation on Nexus Mods](https://www.nexusmods.com/fallout4/mods/62784)
+
+To read how the translation came together, open the **#Історія перекладу** channel on the [Fallout4_UA Discord server](https://discord.gg/7xgAdGw4PW).
 
 <a id="install-on-ps5"></a>
 
