@@ -140,13 +140,21 @@ def archive_resources(stock, translated_ui, merged, *, menu_text=False, phase51_
         return pack(stream, stock_entries, names), stats
 
 
-def pack(stream, stock_entries, names):
+def pack(stream, stock_entries, names, *, renamed_stems=None):
     # Reuse Bethesda path hashes, extension, flags, sentinel and directory order.
     out_dir, body, name_table = bytearray(), bytearray(), bytearray()
     base = 24 + ENTRY.size * len(names)
     for index, (name, *_) in stock_entries:
         stream.seek(24 + index * ENTRY.size)
         name_hash, ext, folder_hash, flags, _, _, _, sentinel = ENTRY.unpack(read_exact(stream, ENTRY.size))
+        if renamed_stems and name in renamed_stems:
+            folder, filename = name.rsplit(b"/", 1)
+            stem, extension = filename.rsplit(b".", 1)
+            if name_hash != (zlib.crc32(stem, 0xffffffff) ^ 0xffffffff):
+                raise ValueError("Unexpected BA2 source filename hash")
+            stem = renamed_stems[name]
+            name_hash = zlib.crc32(stem, 0xffffffff) ^ 0xffffffff
+            name = folder + b"/" + stem + b"." + extension
         data = names[name]
         # CK seeks backwards in string tables. Store every member uncompressed.
         out_dir.extend(ENTRY.pack(name_hash, ext, folder_hash, flags, base + len(body), 0, len(data), sentinel))

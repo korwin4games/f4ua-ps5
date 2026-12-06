@@ -27,9 +27,9 @@ class PlatformPackages(unittest.TestCase):
             shared = {}
             for target, names in targets.items():
                 dest = Path(tmp) / target
-                first = phase54.products(target, b"plugin", b"archive")
+                first = phase54.products(target, b"plugin", b"archive", playstation=b"PS archive")
                 phase54.write_products(dest, first, shared)
-                again = phase54.products(target, b"plugin", b"archive")
+                again = phase54.products(target, b"plugin", b"archive", playstation=b"PS archive")
                 self.assertEqual(first, again)
                 phase54.write_products(dest, again, shared)
                 phase54.verify_products(dest, first)
@@ -78,10 +78,10 @@ class PlatformPackages(unittest.TestCase):
             self.assertEqual(list(dest.iterdir()), [])
 
     @unittest.skipUnless(os.name == "nt", "root Windows launcher")
-    def test_platform_route_bypasses_historical_integration_launcher(self):
+    def test_platform_actions_reject_unknown_targets(self):
         env = {**os.environ, "F4UA_PYTHON": sys.executable}
-        for script, action in (("install.cmd", []), ("build.cmd", ["verify"])):
-            result = subprocess.run([str(phase54.ROOT / script), *action, "--platform", "invalid"],
+        for action in ([], ["verify"], ["build"]):
+            result = subprocess.run([str(phase54.ROOT / "install.cmd"), *action, "--platform", "invalid"],
                                     capture_output=True, env=env)
             self.assertEqual(result.returncode, 2)
             self.assertIn(b"invalid choice", result.stderr)
@@ -94,10 +94,11 @@ class CreationStaging(unittest.TestCase):
         self.out = Path(temporary.name) / "build"
         self.data = Path(temporary.name) / "game Data"
         self.data.mkdir()
-        self.expected = {PLUGIN: b"plugin", ARCHIVE: b"general", PLAYSTATION_ARCHIVE: b"general",
+        self.expected = {PLUGIN: b"plugin", ARCHIVE: b"general", PLAYSTATION_ARCHIVE: b"PS archive",
                          phase54.XBOX_ARCHIVE: b"xbox"}
         for target, names in phase54.NAMES.items():
-            files = phase54.products(target, self.expected[PLUGIN], self.expected[names[1]])
+            files = phase54.products(target, self.expected[PLUGIN], self.expected[names[1]],
+                                     playstation=self.expected[PLAYSTATION_ARCHIVE])
             phase54.write_products(self.out / target, files, {})
         self.args = argparse.Namespace(action="install", platform="all", install_to=None, profile=None,
                                        data=self.data, baseline=Path("baseline"))
@@ -107,6 +108,7 @@ class CreationStaging(unittest.TestCase):
         self.patch(phase54, "BUILD", self.out)
         self.patch(phase53, "ESP_B", sha(b"plugin"))
         self.patch(phase54, "GENERAL_SHA", sha(b"general"))
+        self.patch(phase54, "PLAYSTATION_SHA", sha(b"PS archive"))
         self.patch(phase54, "XBOX_SHA", sha(b"xbox"))
 
     def patch(self, obj, name, *args, **kwargs):
@@ -117,7 +119,8 @@ class CreationStaging(unittest.TestCase):
     def test_all_stages_four_verified_files_once_and_preserves_profile(self):
         phase54.run(self.args, self.out)
         self.assertEqual(self.audit.call_args_list, [
-            call(self.out / target / "Data", self.data, self.args.baseline, archive_name=names[1])
+            call(self.out / target / "Data", self.data, self.args.baseline,
+                 archive_name=PLAYSTATION_ARCHIVE if target == "ps5" else names[1])
             for target, names in phase54.NAMES.items()])
         phase54.run(self.args, self.out)
         self.profile.assert_not_called()
@@ -209,7 +212,7 @@ class PlatformInterface(unittest.TestCase):
         baseline, font = phase53.defaults()
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
                                     Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
-        general = phase54.localize_news_heading(rendered[ARCHIVE])
+        general = phase54.shared_interface(rendered[ARCHIVE])
         xbox = phase54.build_xbox_archive(general, tool)
         self.assertEqual(xbox[:12], b"BTDX\x08\0\0\0GNRL")
         self.assertEqual(sha(xbox), phase54.XBOX_SHA)
@@ -222,9 +225,10 @@ class PlatformInterface(unittest.TestCase):
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
                                     Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
         before = phase52.members(io.BytesIO(rendered[ARCHIVE]))
-        overlay = phase52.members(io.BytesIO(phase54.localize_news_heading(rendered[ARCHIVE])))
+        overlay = phase52.members(io.BytesIO(phase54.shared_interface(rendered[ARCHIVE])))
         self.assertEqual(overlay.keys(), before.keys())
-        self.assertEqual({n for n in overlay if overlay[n] != before[n]}, {UI, MAIN})
+        self.assertEqual({n for n in overlay if overlay[n] != before[n]},
+                         {UI, MAIN, b"interface/hudmenu.swf", b"interface/fonts_en.swf", b"interface/pipboymenu.swf"})
         old_title = ui_lines(before[UI])[1]["$CREATION CLUB NEWS"]
         self.assertEqual(movie_data(before[MAIN]).count(old_title.encode()), 1)
         self.assertIn(phase54.NEWS_HEADING.encode(), movie_data(overlay[MAIN]))

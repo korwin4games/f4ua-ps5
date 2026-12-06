@@ -79,22 +79,19 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(run(main, "--", "--fail-build")[0], 9)
             self.assertEqual(run(main, "--invalid"), (2, []))
 
-            # Historical arguments still select the integration worktree. CK preparation uses this checkout.
-            linked = main / "local/phase53-worktree/install.cmd"
-            linked.parent.mkdir(parents=True)
-            for result in (0, 17):
-                linked.write_text(
-                    f'@echo off\nif "%~1"=="" exit /b {result}\n'
-                    f'if "%~1"=="--install" if "%~2"=="staging Data" exit /b {result}\nexit /b 99\n')
-                self.assertEqual(run(main), (0, preparation))
-                self.assertEqual(run(main, "--install", data.name), (result, []))
+            self.assertEqual(run(main, "phase53"), (0, [["build"], ["verify"]]))
+            self.assertEqual(run(main, "phase53", "verify", "--fail-verify"), (8, [["verify", "--fail-verify"]]))
 
-            script = main / "rebuild-phase53.cmd"
-            shutil.copyfile(ROOT / script.name, script)
-            self.assertEqual(run(main), (0, [["build"], ["verify"]]))
-            self.assertEqual(run(main, "verify", "--fail-verify"), (8, [["verify", "--fail-verify"]]))
-            (linked.parent / script.name).write_text(
-                '@echo off\nif "%~1"=="" exit /b 0\n'
-                'if "%~1"=="build" if "%~2"=="--mode" if "%~3"=="terminal-delivery" exit /b 17\nexit /b 99\n')
-            self.assertEqual(run(main), (0, []))
-            self.assertEqual(run(main, "build", "--mode", "terminal-delivery"), (17, []))
+            # An optional historical checkout needs no batch files of its own.
+            linked = main / "local/phase53-worktree"
+            shutil.copytree(other, linked)
+            self.assertEqual(run(main), (0, preparation))
+            self.assertEqual(run(main, "build"), (0, [["build", "--platform", "all"]]))
+            self.assertEqual(run(main, "verify", "--platform", "xbox"), (0, [["verify", "--platform", "xbox"]]))
+            self.assertEqual(run(main, "--platform", "pc"), (0, [["install", "--platform", "pc"]]))
+            self.assertEqual(run(main, "verify", fail_step="verify"), (12, [["verify", "--platform", "all"]]))
+            self.assertEqual(run(linked, "phase53", "build", "--mode", "terminal-delivery"),
+                             (0, [["build", "--mode", "terminal-delivery"]]))
+            self.assertEqual(run(linked, "--install", data.name),
+                             (0, [["build"], ["verify"], ["tests"], ["install", "--install-to", str(data)]]))
+            self.assertEqual(run(other, *selector), (0, [["build"], ["verify"], ["tests"]]))

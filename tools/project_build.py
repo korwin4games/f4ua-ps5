@@ -10,10 +10,35 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = Path(r"D:\Games\Steam\steamapps\common\Fallout 4\Data")
 
 
+def launch(argv):
+    if not argv:
+        return main(["--builder", "tools.phase54", "--install", "--", "--platform", "all"])
+    first = argv[0]
+    if first in ("build", "verify", "install", "--platform") or first.startswith("--platform="):
+        args = ["install", *argv] if first.startswith("--platform") else list(argv)
+        if not any(arg == "--platform" or arg.startswith("--platform=") for arg in args):
+            args.extend(["--platform", "all"])
+        return subprocess.run([sys.executable, "-m", "tools.phase54", *args], cwd=ROOT).returncode
+
+    historical = ROOT / "local/phase53-worktree"
+    checkout = historical if (historical / "tools/phase53.py").is_file() else ROOT
+    if first == "phase53":
+        steps = [argv[1:]] if argv[1:] else [["build"], ["verify"]]
+        for step in steps:
+            code = subprocess.run([sys.executable, "-m", "tools.phase53", *step], cwd=checkout).returncode
+            if code:
+                return code
+        return 0
+    return main(["--unified", "--checkout", str(checkout), *argv])
+
+
 def main(argv):
     boundary = argv.index("--") if "--" in argv else len(argv)
     parser = argparse.ArgumentParser(prog="install.cmd", description=__doc__,
-                                     epilog="Pass builder options after --.")
+                                     epilog="With no arguments, build, verify, test and stage all three CK targets. "
+                                            "Use build, verify or install [--platform pc|ps5|xbox|all] for a single "
+                                            "operation, or phase53 [action] for the historical package. "
+                                            "Pass custom builder options after --.")
     parser.add_argument("--checkout", type=Path, default=ROOT, help="checkout to build (default: launcher checkout)")
     parser.add_argument("--unified", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--builder", help="override the launcher's default builder module")
@@ -69,4 +94,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    argv = sys.argv[1:]
+    sys.exit(launch(argv[1:]) if argv[:1] == ["--launcher"] else main(argv))

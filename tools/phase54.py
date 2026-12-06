@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from tools import pc_profile, phase52, phase53, phase53_readback
+from tools import pc_profile, phase52, phase53, phase53_fonts, phase53_readback, phase542_fonts, phase542_subtitles
 from tools.base_assets import UI, pack, ui_lines
 from tools.base_menus import MAIN
 from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
@@ -19,8 +19,9 @@ from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-GENERAL_SHA = "13b1d0426ea9a16072c72aaaff0a3240f38608b4de132a1cfee7cd46b584e4d7"
-XBOX_SHA = "4b6336928d60a947ab580062710931d4c8ab64b884fddafd536606bef4640e99"
+GENERAL_SHA = "bf7c09f6b4ec5fb08ed85e9b68d36650e1980f6615ebc508abe99995c395a967"
+PLAYSTATION_SHA = "2eac5dadcb4dd49abe8bf33a1f1e346969d5f2a87f6459e5d7021bbc2cb0e397"
+XBOX_SHA = "e254534c99f72fd1140c330255b4e1f6be8024b6175659815be82f0d76fea738"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
@@ -28,7 +29,7 @@ OUT = BUILD / "phase54"
 NEWS_HEADING = "Оновлення Fallout 4"
 
 
-def localize_news_heading(general):
+def shared_interface(general):
     stream = io.BytesIO(general)
     rows = list(phase52.ba2_directory(stream))
     stream.seek(0)
@@ -52,6 +53,12 @@ def localize_news_heading(general):
     members[MAIN] = transform(members[MAIN], title)
     if changed != [141]:
         raise ValueError("missing or duplicate main-menu news heading")
+    hud = phase542_subtitles.HUD
+    members[hud] = phase542_subtitles.outline(members[hud])
+    pipboy = phase542_fonts.PIPBOY
+    members[pipboy] = phase542_fonts.uniform_pipboy_tabs(members[pipboy])
+    library = phase53_fonts.LIB
+    members[library] = phase542_fonts.include_roboto_license(members[library])
     return pack(stream, list(enumerate(rows)), members)
 
 
@@ -73,7 +80,7 @@ def build_xbox_archive(general, archive2):
         subprocess.run([str(archive2), "-create=" + str(result), "-sourceFile=" + str(listing),
                         "-root=" + str(data), "-format=General", "-compression=None", "-quiet"],
                        cwd=root, check=True)
-        archive = phase53.checked(result, XBOX_SHA)
+        archive = result.read_bytes()
         if phase52.members(io.BytesIO(archive)) != members:
             raise ValueError("Xbox Archive2 output changed the contents of the localization")
         return archive
@@ -90,8 +97,12 @@ def mod_manager_zip(payload):
     return stream.getvalue()
 
 
-def products(target, esp, archive):
+def products(target, esp, archive, *, playstation=None):
     payload = {name: esp if name == PLUGIN else archive for name in NAMES[target]}
+    if target == "ps5":
+        if playstation is None:
+            raise ValueError("Missing PlayStation font archive")
+        payload[PLAYSTATION_ARCHIVE] = playstation
     files = {"Data/" + name: blob for name, blob in payload.items()}
     if target == "pc":
         files[ZIP] = mod_manager_zip(payload)
@@ -164,9 +175,9 @@ def run(args, out):
         else:
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
-        archive = localize_news_heading(archive)
+        archive = shared_interface(archive)
         if sha(archive) != GENERAL_SHA:
-            raise ValueError("news caption render differs from the reviewed general archive")
+            raise ValueError("Shared interface differs from the reviewed general archive")
     else:
         esp = phase53.checked(out / targets[0] / "Data" / PLUGIN, phase53.ESP_B)
 
@@ -177,15 +188,26 @@ def run(args, out):
         if args.action == "build":
             target_archive = (build_xbox_archive(archive, args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe")
                               if target == "xbox" else archive)
+            if target == "xbox" and sha(target_archive) != XBOX_SHA:
+                raise ValueError("Xbox interface differs from the reviewed Xbox archive")
         else:
             target_archive = phase53.checked(directory / "Data" / NAMES[target][1],
                                              XBOX_SHA if target == "xbox" else GENERAL_SHA)
-        files = products(target, esp, target_archive)
+        playstation = None
+        if target == "ps5":
+            if args.action == "build":
+                playstation = phase542_fonts.playstation(archive, args.data / "Fallout4 - Interface.ba2")
+                if sha(playstation) != PLAYSTATION_SHA:
+                    raise ValueError("PlayStation font archive differs from the reviewed render")
+            else:
+                playstation = phase53.checked(directory / "Data" / PLAYSTATION_ARCHIVE, PLAYSTATION_SHA)
+        files = products(target, esp, target_archive, playstation=playstation)
         if args.action == "build":
             write_products(directory, files, shared)
         verify_products(directory, files)
         print(f"{target}  {directory / 'SHA256SUMS'}  {file_sha(directory / 'SHA256SUMS')}", flush=True)
-        report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=NAMES[target][1])
+        archive_name = PLAYSTATION_ARCHIVE if target == "ps5" else NAMES[target][1]
+        report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=archive_name)
         print(f"{target}: verified {report['overrides_verified']} overrides, {report['approved_game_field_edits']} repairs, "
               f"{sum(report['table_entries'].values())} strings and {len(report['gallery']['typefaces'])} faces.", flush=True)
         if args.action == "install":

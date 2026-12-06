@@ -6,7 +6,7 @@ import os
 import struct
 from pathlib import Path
 
-from tools import phase511, phase52, phase53_books, phase53_book_styles, phase53_fonts
+from tools import phase511, phase52, phase53_books, phase53_book_styles, phase53_fonts, phase542_fonts
 from tools.base_assets import UI, ui_lines
 from tools.base_plugin import MQ101, Source, form_id, verify_overrides
 from tools.base_port import ARCHIVE, BUILD, PLUGIN
@@ -48,7 +48,9 @@ def terminal_readback(stock, delivered):
 
 def gallery_readback(archive, stock_library):
     original = phase53_fonts.source("Interface/fonts_en.swf", phase53_fonts.LIB_SHA)
-    delivered = {(n, b): g for n, b, g in faces(archive[phase53_fonts.LIB])}
+    ps_fonts = phase542_fonts.LIB in archive
+    lib = phase542_fonts.LIB if ps_fonts else phase53_fonts.LIB
+    delivered = {(n, b): g for n, b, g in faces(archive[lib])}
     roles = {"Share-TechMono", "Roboto Condensed", "Handwritten_Institute", "B_52"}
     result = {}
     for name, bold, glyphs in faces(original):
@@ -58,14 +60,20 @@ def gallery_readback(archive, stock_library):
         if actual != {**glyphs, "ʼ": glyphs["’"]} or any(coverage(actual).values()):
             raise ValueError(f"F4UA glyph outlines or advances differ in {name} (bold={bold})")
         result[name + (" Bold" if bold else "")] = len(actual)
-    for name, bold, glyphs in faces(stock_library):
-        if name.startswith("Controller ") and delivered[name, bold] != glyphs:
-            raise ValueError("Native controller button outlines differ")
+    if ps_fonts:
+        if phase53_fonts.LIB in archive or b"interface/fonts_console.swf" in archive or len(delivered) != 5:
+            raise ValueError("PS text library shadows native fonts or has extra definitions")
+    else:
+        for name, bold, glyphs in faces(stock_library):
+            if name.startswith("Controller ") and delivered[name, bold] != glyphs:
+                raise ValueError("Native controller button outlines differ")
     (name, bold, glyphs), = faces(archive[phase52.TERMINAL])
     if name != "Share-TechMono" or glyphs != delivered[name, bold]:
         raise ValueError("Terminal fields and global terminal alias use different faces")
     config = archive[phase53_fonts.CONFIG].decode().splitlines()
     expected = phase53_fonts.source("Interface/FontConfig.txt", phase53_fonts.CONFIG_SHA).decode().splitlines()
+    if ps_fonts:
+        expected.insert(0, phase542_fonts.FONTLIB_LINE.decode().strip())
     if [s for s in config if s.startswith(("fontlib ", "map "))] != [
             s for s in expected if s.startswith(("fontlib ", "map "))]:
         raise ValueError("One or more F4UA font assignments differ")

@@ -6,13 +6,15 @@
 
 ## PC and Xbox development builds
 
+The Phase 5.4.2 candidate binds PS menu text to the five PC faces and adds a black glyph edge to subtitle fields on all three targets. The normal test uses the existing unified Creation. [Build hashes, evidence and short retail checklist](docs/phase542.md)
+
 Phase 5.4 builds from one translation source. Steam 1.11.240.0 has been tested in the title menu and a Sanctuary Hills save, with keyboard and mouse input. Xbox Series X and Series S have a CK-format candidate awaiting console testing. Microsoft Store PC, Epic and Xbox One remain unverified. The published PS5 version has positive preliminary retail feedback and long-term testing continues.
 
-From the branch root, run `build.cmd` for all three packages, or `build.cmd build --platform pc` for Steam. After building, `install.cmd --platform pc` stages the verified files and configures early UI loading in the player profile. Enable **F4UABase.esp** in the load order and restart. Players installing the PC ZIP with a mod manager need the profile setting in the guide. [Installation, hashes, CK instructions and runtime checklists](docs/phase54.md)
+From the branch root, run `install.cmd build` for all three packages, or `install.cmd build --platform pc` for Steam. After building, `install.cmd --platform pc` stages the verified files and configures early UI loading in the player profile. Enable **F4UABase.esp** in the load order and restart. Players installing the PC ZIP with a mod manager need the profile setting in the guide. [Installation, hashes, CK instructions and runtime checklists](docs/phase54.md)
 
 ## Install on PS5
 
-Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Published version](https://github.com/korwin4games/f4ua-ps5/blob/main/VERSION) · [Release notes](releases)
+Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Latest GitHub release](https://github.com/korwin4games/f4ua-ps5/releases/latest) · [Release notes](releases)
 
 ## Releasing an update
 
@@ -28,7 +30,7 @@ Close Creation Kit and run the following command from the root of the checkout y
 
 The installer builds PC, PS5 and Xbox, verifies every package and runs the full test suite. After those checks pass, it stages `F4UABase.esp` and the `Main.ba2`, `Main_ps.ba2` and `Main_xbox.ba2` archives (each prefixed `F4UABase - `) together in `F4UA_DATA`. The default is `D:\Games\Steam\steamapps\common\Fallout 4\Data`. It checks existing files before replacement, backs up the previous set and verifies the installed SHA-256 hashes. A write or readback failure rolls back the transaction. CK preparation ends with local files ready for manual review. The PC player INI is used only for a player installation. [CK steps and rollback](docs/phase54.md)
 
-The packages retain all 103 approved corrections, the F4UA fonts and the Vault 111 workaround. To reproduce the historical Phase 5.3 PS5 build, run `.\rebuild-phase53.cmd`. [Phase 5.3 prerequisites and retail checklist](docs/phase53.md)
+The packages retain all 103 approved corrections, the F4UA fonts and the Vault 111 workaround. To reproduce the historical Phase 5.3 PS5 build, run `.\install.cmd phase53`. [Phase 5.3 prerequisites and retail checklist](docs/phase53.md)
 
 Developers can reproduce the historical Phase 5.1.1 build with `.\install.cmd --builder tools.base_port -- --fix-game-warnings`. [Phase 5.1.1 guide](docs/phase511.md)
 
@@ -72,6 +74,6 @@ On a system with GNU tar, add `--tar bsdtar` to the inventory command. Python ne
 The target release is F4UA 2.5 NEXTGEN as identified by the project owner. The supplied archive has no version manifest. Use its SHA-256 in the assessment to identify the audited input. Keep private inputs under `local/` or outside the repository. Build products belong under `build/`.
 
 
-## Repository CI and patch candidate
+## Repository CI and release notes
 
-Repository CI runs on Windows and Linux on pushes to main and pull requests. Tests requiring private game data or native tools may skip; a green CI run does not replace the installed-data suite or retail console tests. [0.6.1 candidate notes](releases/0.6.1.md).
+Repository CI runs on Windows and Linux on pushes to main and pull requests. Tests requiring private game data or native tools may skip; a green CI run does not replace the installed-data suite or retail console tests. [0.6.2 release notes](releases/0.6.2.md).

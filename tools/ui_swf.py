@@ -52,7 +52,10 @@ def transform(movie, edit, *, definitions=b"", before_tag=82):
                 new = edit(kind, body, parent)
             if new is None:
                 continue
-            if new == body:
+            if isinstance(new, tuple):
+                replacement_kind, new = new
+                result.extend(struct.pack("<HI", replacement_kind * 64 + 63, len(new)) + new)
+            elif new == body:
                 result.extend(raw)
             else:
                 result.extend(struct.pack("<HI", kind * 64 + 63, len(new)))
