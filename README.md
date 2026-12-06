@@ -14,7 +14,7 @@ From the branch root, run `install.cmd build` for all three packages, or `instal
 
 ## Install on PS5
 
-Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Published version](https://github.com/korwin4games/f4ua-ps5/blob/main/VERSION) · [Release notes](releases)
+Open **Creations** in the native PS5 edition of Fallout 4, find **Fallout 4 Ukrainian Localization**, download it, enable it and fully relaunch the game. The release history here starts with **0.5.0**. [Bethesda Creations listing](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization) · [Latest GitHub release](https://github.com/korwin4games/f4ua-ps5/releases/latest) · [Release notes](releases)
 
 ## Releasing an update
 
@@ -74,6 +74,6 @@ On a system with GNU tar, add `--tar bsdtar` to the inventory command. Python ne
 The target release is F4UA 2.5 NEXTGEN as identified by the project owner. The supplied archive has no version manifest. Use its SHA-256 in the assessment to identify the audited input. Keep private inputs under `local/` or outside the repository. Build products belong under `build/`.
 
 
-## Repository CI and patch candidate
+## Repository CI and release notes
 
-Repository CI runs on Windows and Linux on pushes to main and pull requests. Tests requiring private game data or native tools may skip; a green CI run does not replace the installed-data suite or retail console tests. [0.6.2 candidate notes](releases/0.6.2.md).
+Repository CI runs on Windows and Linux on pushes to main and pull requests. Tests requiring private game data or native tools may skip; a green CI run does not replace the installed-data suite or retail console tests. [0.6.2 release notes](releases/0.6.2.md).
