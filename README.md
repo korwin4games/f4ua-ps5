@@ -70,3 +70,8 @@ On a system with GNU tar, add `--tar bsdtar` to the inventory command. Python ne
 | Asset handling and publication policy | [Contributor instructions](AGENTS.md) |
 
 The target release is F4UA 2.5 NEXTGEN as identified by the project owner. The supplied archive has no version manifest. Use its SHA-256 in the assessment to identify the audited input. Keep private inputs under `local/` or outside the repository. Build products belong under `build/`.
+
+
+## Repository CI and patch candidate
+
+Repository CI runs on Windows and Linux on pushes to main and pull requests. Tests requiring private game data or native tools may skip; a green CI run does not replace the installed-data suite or retail console tests. [0.6.1 candidate notes](releases/0.6.1.md).

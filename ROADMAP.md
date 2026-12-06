@@ -18,7 +18,14 @@ Updated / Оновлено 2026-12-06. Released / Опубліковано — n
 | 5.4 — PC and Xbox / ПК та Xbox | Steam menus and Sanctuary Hills tested, Xbox host-validated / Меню та Sanctuary Hills перевірено в Steam, пакет Xbox перевірено на ПК | Finish Steam gameplay and controller checks, test Series X and S individually, confirm delivery on the existing listing and review redistribution rights. Перевірити ігрові сценарії та геймпад у Steam, окремо Series X і S, доставлення через наявну сторінку та права на поширення. [EN](docs/phase54.md) · [УК](docs/phase54.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
+| 5.4.1 — Review hardening / Виправлення після рев’ю | Source changes ready for CI / Зміни коду готові до CI | PC file/profile rollback; Windows and Linux CI; private game-data and retail checks remain separate. [0.6.1 candidate](releases/0.6.1.md) |
+
 ## Current priority / Поточний пріоритет
+
+All implementation branches through Phase 5.4 are integrated into main. PS5 has positive preliminary retail feedback and remains in long-term testing; Steam has partial runtime verification, Xbox packaging has host verification only. Phase 4 can begin from the unified source once the review fixes are validated. Keep the published VERSION tied to confirmed Bethesda publication. The 176 UI entries, remaining inherited diagnostics, platform delivery, font redistribution rights and trophy status remain open.
+
+Усі гілки реалізації до фази 5.4 інтегровано в main. Попередній відгук щодо PS5 позитивний, триває довгострокове тестування; Steam перевірено частково в грі, Xbox — лише на рівні пакета. Фазу 4 можна розпочинати після перевірки виправлень рев’ю. VERSION має відповідати підтвердженій публікації Bethesda. Відкритими залишаються 176 позицій UI, успадковані зауваження, доставлення на платформи, права на шрифти й трофеї.
+
 
 Continue long-term PS5 testing after positive preliminary retail feedback. Complete Phase 5.4 hardware checks and verify each PC storefront. Phase 4 will reuse each supported target’s packaging and validation with separate ownership maps and master dependencies per DLC.
 
