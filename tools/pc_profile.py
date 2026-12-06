@@ -101,20 +101,50 @@ def configure(profile, *, remove=False):
     lock = profile / ".f4ua-profile.lock"
     descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0))
     try:
-        before = path.read_bytes() if path.exists() else b""
+        def snapshot():
+            if path.is_symlink():
+                raise ValueError(f"Refusing symbolic-link profile: {path}")
+            return path.read_bytes() if path.exists() else None
+
+        previous = snapshot()
+        before = previous if previous is not None else b""
         after = edit(before, base.read_bytes(), remove=remove)
-        if before != after:
-            if path.exists():
-                with tempfile.NamedTemporaryFile(dir=profile, prefix="Fallout4Custom-before-F4UA-",
-                                                 suffix=".bak", delete=False) as backup:
-                    backup.write(before)
-                print(f"Profile backup: {backup.name}")
-            if (path.read_bytes() if path.exists() else b"") != before:
-                raise ValueError("player settings changed during configuration")
-            write_atomic(path, after)
-            if path.read_bytes() != after:
-                raise ValueError("startup archive setting readback failed")
-        print(f"Early archive {'removed' if remove else 'configured'}: {path}")
+        attempted = False
+        backup_path = None
+        try:
+            if before != after:
+                if previous is not None:
+                    with tempfile.NamedTemporaryFile(dir=profile, prefix="Fallout4Custom-before-F4UA-",
+                                                     suffix=".bak", delete=False) as backup:
+                        backup.write(previous)
+                        backup_path = Path(backup.name)
+                    if backup_path.read_bytes() != previous:
+                        raise ValueError("profile backup readback failed")
+                    print(f"Profile backup: {backup_path}")
+                if snapshot() != previous:
+                    raise ValueError("player settings changed during configuration")
+                attempted = True
+                write_atomic(path, after)
+                if snapshot() != after:
+                    raise ValueError("startup archive setting readback failed")
+            print(f"Early archive {'removed' if remove else 'configured'}: {path}")
+        except BaseException as error:
+            if attempted:
+                try:
+                    current = snapshot()
+                    if current == after:
+                        if previous is None:
+                            path.unlink()
+                        else:
+                            write_atomic(path, previous)
+                    elif current != previous:
+                        raise ValueError("profile changed outside the installer; preserved its current contents")
+                    if snapshot() != previous:
+                        raise ValueError("profile rollback readback failed")
+                except (OSError, ValueError) as rollback_error:
+                    raise ValueError(f"Profile update failed: {error}; rollback incomplete; "
+                                     f"backup={backup_path}; {rollback_error}") from error
+            raise
     finally:
         os.close(descriptor)
         if os.name != "nt":

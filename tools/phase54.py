@@ -194,11 +194,14 @@ def run(args, out):
 
     if args.action == "install":
         destination = (args.install_to or args.data).resolve()
-        install_payload(payload, destination, backup_root=BUILD / "phase54-backups")
+        profile_step = None
+        if args.platform == "pc" and (args.profile or args.install_to is None):
+            profile = args.profile or pc_profile.documents_profile()
+            profile_step = lambda: pc_profile.configure(profile)
+        install_payload(payload, destination, backup_root=BUILD / "phase54-backups",
+                        after_install=profile_step)
         for name, blob in payload.items():
             print(f"{destination / name}  {sha(blob)}")
-        if args.platform == "pc" and (args.profile or args.install_to is None):
-            pc_profile.configure(args.profile or pc_profile.documents_profile())
 
 
 def main():

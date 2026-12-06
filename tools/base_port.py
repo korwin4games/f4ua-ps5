@@ -152,7 +152,7 @@ def install(files, data, *, backup_root=None, refresh_matching=False):
     return install_payload(payload, data, backup_root=backup_root, refresh_matching=refresh_matching)
 
 
-def install_payload(files, data, *, backup_root=None, refresh_matching=False):
+def install_payload(files, data, *, backup_root=None, refresh_matching=False, after_install=None):
     # All targets share a destination lock, including when their filename sets overlap.
     lock = data / ".f4ua-install.lock"
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
@@ -161,14 +161,15 @@ def install_payload(files, data, *, backup_root=None, refresh_matching=False):
     except FileExistsError as exc:
         raise ValueError(f"Installation lock already exists at {lock}") from exc
     try:
-        return stage_files(files, data, backup_root, refresh_matching=refresh_matching)
+        return stage_files(files, data, backup_root, refresh_matching=refresh_matching,
+                           after_install=after_install)
     finally:
         os.close(descriptor)
         if os.name != "nt":
             lock.unlink()
 
 
-def stage_files(files, data, backup_root, *, refresh_matching=False):
+def stage_files(files, data, backup_root, *, refresh_matching=False, after_install=None):
     # Check every destination before writing any of them.
     previous = {}
     for name, blob in files.items():
@@ -223,13 +224,29 @@ def stage_files(files, data, backup_root, *, refresh_matching=False):
         for name, blob in files.items():
             if file_sha(data / name) != sha(blob):
                 raise ValueError(f"Staged file mismatch at {data / name}")
-    except (OSError, ValueError):
+        # Keep the Data lock and rollback snapshot until the final profile step
+        # succeeds, including an install whose game files were already current.
+        if after_install is not None:
+            after_install()
+    except BaseException as error:
+        failures = []
         for destination in reversed(written):
-            if destination.read_bytes() == files[destination.name]:
+            try:
+                if destination.is_symlink() or not destination.is_file():
+                    raise ValueError("destination disappeared or became a symbolic link")
+                if destination.read_bytes() != files[destination.name]:
+                    raise ValueError("destination changed outside the installer")
                 if previous[destination] is None:
                     destination.unlink()
                 else:
                     write_atomic(destination, previous[destination])
+                    if destination.read_bytes() != previous[destination]:
+                        raise ValueError("rollback readback failed")
+            except (OSError, ValueError) as rollback_error:
+                failures.append(f"{destination}: {rollback_error}")
+        if failures:
+            raise ValueError(f"Install failed: {error}; rollback incomplete; "
+                             f"backup={backup}; " + "; ".join(failures)) from error
         raise
     return backup
 

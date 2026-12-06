@@ -155,6 +155,49 @@ class CreationStaging(unittest.TestCase):
         self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, self.expected)
         self.profile.assert_not_called()
 
+    def test_pc_profile_failure_rolls_back_payload_and_keeps_existing_files(self):
+        self.args.platform = "pc"
+        self.args.profile = self.data.parent / "profile"
+        (self.data / ARCHIVE).write_bytes(b"previous")
+        (self.data / PLAYSTATION_ARCHIVE).write_bytes(b"unrelated PS5")
+        self.profile.side_effect = ValueError("invalid profile")
+        with patch.dict(base_port.KNOWN_INSTALLS, {ARCHIVE: {sha(b"previous")}}):
+            with self.assertRaisesRegex(ValueError, "invalid profile"):
+                phase54.run(self.args, self.out)
+            self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()},
+                             {ARCHIVE: b"previous", PLAYSTATION_ARCHIVE: b"unrelated PS5"})
+            self.profile.side_effect = None
+            phase54.run(self.args, self.out)
+        self.assertEqual((self.data / PLUGIN).read_bytes(), b"plugin")
+        self.assertEqual((self.data / ARCHIVE).read_bytes(), b"general")
+        self.assertEqual((self.data / PLAYSTATION_ARCHIVE).read_bytes(), b"unrelated PS5")
+
+    def test_pc_profile_failure_on_identical_reinstall_preserves_payload(self):
+        self.args.platform = "pc"
+        self.args.profile = self.data.parent / "profile"
+        phase54.run(self.args, self.out)
+        self.profile.side_effect = PermissionError("profile in use")
+        with self.assertRaisesRegex(PermissionError, "profile in use"):
+            phase54.run(self.args, self.out)
+        self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()},
+                         {PLUGIN: b"plugin", ARCHIVE: b"general"})
+        self.assertEqual(self.profile.call_count, 2)
+        snapshot, = (self.out / "phase54-backups").glob("before-*/install.json")
+        self.assertTrue(snapshot.is_file())
+
+    def test_pc_profile_step_runs_under_data_lock(self):
+        self.args.platform = "pc"
+        self.args.profile = self.data.parent / "profile"
+
+        def check_lock(profile):
+            with self.assertRaisesRegex(ValueError, "Installation lock"):
+                install_payload({PLUGIN: b"plugin"}, self.data)
+
+        self.profile.side_effect = check_lock
+        phase54.run(self.args, self.out)
+        self.profile.assert_called_once_with(self.args.profile)
+        self.assertFalse((self.data / ".f4ua-install.lock").exists())
+
 
 @unittest.skipUnless(os.getenv("F4UA_DATA") and os.getenv("F4UA_FONT_DIR"), "requires pinned private inputs")
 class PlatformInterface(unittest.TestCase):
