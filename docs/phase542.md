@@ -23,7 +23,7 @@ The previous PC and PS archives contained the same 67 decoded resources. The Ste
 
 Readback compares outlines and advances, and tests both cases of all 33 Ukrainian letters and the apostrophe forms. The PS definitions preserve the full PC font records, including metrics and kerning. A positive glyph inventory alone cannot establish retail clipping or wrapping.
 
-The five primary Pip-Boy pages use the same 20 px Roboto Condensed Bold. The previous runtime called `TEXTAUTOSZ_SHRINK` separately for each label. All three packages now set `TEXTAUTOSZ_NONE` in `Pipboy_Header.CalculatePageTextBounds`. Original field bounds, page selection, click targets and trigger mappings are preserved. ПАРАМЕТРИ measures 70 px within its 109.5 px field at the authored size. In a 2× render of the delivered PS header the first П in both ПАРАМЕТРИ and ПРЕД measured 28 pixels high with the same baseline.
+The 0.6.3 candidate doubles the five primary Pip-Boy labels from 20 to 40 stage pixels in Roboto Condensed Bold. The owner’s wrist-view screenshot showed that the 0.6.2 labels were too small. At 40 px the full stats caption would need 140 px. ПАРАМ fits in 82.9 px, within the 105.5 px available after the field gutters. All five labels retain their original centers and click targets. The same-scale render of the PS archive shows the capital П increasing from 28 to 56 pixels at 2× zoom. [0.6.3 changes](../releases/0.6.3.md)
 
 ## Subtitle renderer
 
@@ -37,13 +37,13 @@ An offline JPEXS render exercised both HUD fields and the PS font library agains
 
 Run `.\install.cmd` with CK closed. It builds, verifies, tests and stages one ESP and three BA2s. In CK the **PC**, **PlayStation** and **XBox** archive rows receive `Main.ba2`, `Main_ps.ba2` and `Main_xbox.ba2` respectively. The general archive also present in the PS preparation directory is the PC companion for CK. Select the suffixed archive for the PlayStation row. The shared ESP retains the Vault 111 workaround and all 103 approved corrections. [Preparation and previous baseline](phase54.md)
 
-| Candidate artifact | SHA-256 |
+| 0.6.3 candidate artifact | SHA-256 |
 | --- | --- |
 | Shared ESP | `5708d73877645ad9f592aafd9f1805a215600e9504896585ef46d18d2e6fdb28` |
-| PC BA2 | `bf7c09f6b4ec5fb08ed85e9b68d36650e1980f6615ebc508abe99995c395a967` |
-| PS BA2 | `2eac5dadcb4dd49abe8bf33a1f1e346969d5f2a87f6459e5d7021bbc2cb0e397` |
-| Xbox BA2 | `e254534c99f72fd1140c330255b4e1f6be8024b6175659815be82f0d76fea738` |
-| PC ZIP | `aacefec1fc9585e2c3658e5dc5322d045b25934ed60af248dcba68807ac25db4` |
+| PC BA2 | `4dd29160ee45890514538995fa8878b2aa89a5b8377ad8e9e4b5d131b5a73226` |
+| PS BA2 | `94f0277796edbec00769d5f49f95e91edf56465d49cf8972a3ce804f507b2cee` |
+| Xbox BA2 | `d7fe78ee34d5af8f83e340543a65f55e59e42707c1c888eff03d3aa7e77dceea` |
+| PC ZIP | `b08abe9a17e8911a6729740430f46b05e0102ff2eadc33df943127bd4e2b2a2c` |
 
 The project owner confirms that the fonts are free to redistribute. The five embedded copyright records are preserved. The font-library metadata includes Google's legacy Apache 2.0 license and identifies the apostrophe modification. The 2005 Share-TechMono notice differs from the later OFL release with the reserved name **Share**. B_52 has a generic placeholder and Handwritten_Institute has an empty notice. For those three modified outlines the archive contains no standalone license that independently establishes the terms. The owner's statement concerns the fonts. The F4UA listing has its own distribution permissions. [Roboto license copy](Roboto-LICENSE.txt) · [Google upstream](https://github.com/googlefonts/roboto-2/blob/main/LICENSE) · [Share Tech Mono upstream](https://raw.githubusercontent.com/google/fonts/main/ofl/sharetechmono/OFL.txt) · [F4UA permissions](https://www.nexusmods.com/fallout4/mods/62784)
 
@@ -51,10 +51,10 @@ The project owner confirms that the fonts are free to redistribute. The five emb
 
 The owner inspected the fonts on **PC** and reported a visible change and a positive result. Retail PS5 comparison remains pending.
 
-The Windows run of the root installer passed all 93 tests with the private inputs and staged the four expected files. An independent BSArch extraction confirmed all 67 decoded PC and Xbox members match. PS has 76, with a 507,924-byte font library. A Steam 1.11.240.0 rehearsal at 1920×1080 reached the Ukrainian title and loaded a disposable Sanctuary Hills save. Its HUD has the production filter. The capture ended before a spoken line appeared and preceded the final Pip-Boy size correction. Retail contrast, HDR, 4K, ultrawide subtitles and the console runs remain open.
+The Windows run of the root installer passed all 94 tests with the private inputs and staged the four expected files. Independent BSArch extraction and comparison with 0.6.2 found a change only in `interface/pipboymenu.swf` on each target. PC and Xbox each contain the same 67 decoded files. PS has 76, with a 507,924-byte font library. A Steam 1.11.240.0 rehearsal at 1920×1080 reached the Ukrainian title and loaded a disposable Sanctuary Hills save. Its HUD has the production filter. The capture ended before a spoken line appeared and preceded the final Pip-Boy size correction. Retail contrast, HDR, 4K, ultrawide subtitles and the console runs remain open.
 
 1. Record game/Creation versions, local package hashes, language, load order, input, display resolution, HDR/SDR, safe area and subtitle settings. Use equivalent saves and match the framing. Capture disabled, enabled after a full quit, second cold launch and disabled again. Keep private screenshots at native resolution.
-2. Pair the first startup screen and news heading with pause/settings, Pip-Boy, perk chart, HUD, dialogue choices and workshop/crafting. Compare narrow letters, regular/bold weight, baseline, line endings, clipping and native button icons. Switch through all five Pip-Boy pages. Compare the first П in ПАРАМЕТРИ and ПРЕД and check the selector brackets and trigger prompts. Rebind a control and restore it.
+2. Pair the first startup screen and news heading with pause/settings, Pip-Boy, perk chart, HUD, dialogue choices and workshop/crafting. Compare narrow letters, regular/bold weight, baseline, line endings, clipping and native button icons. Switch through all five Pip-Boy pages. Compare the first П in ПАРАМ and ПРЕД and check the selector brackets and trigger prompts. Rebind a control and restore it.
 3. Compare the same terminal entry, a printed page and a handwritten note. Inspect Ґґ Єє Іі Її, apostrophes, punctuation and page breaks. Use a printed page with a handwritten section to expose incorrect style switching.
 4. Capture a spoken exchange and an ambient line against bright sky or snow and a dark interior. Check the black edge at native scale, transparent space between letters, speaker color, synchronization, placement and long wrapped lines. Toggle dialogue and general subtitles independently, including both off.
 5. Repeat at 1080p and 4K, in SDR and HDR where available, and on PC ultrawide. Record unavailable combinations. Repeat subtitle checks on Xbox Series X and S. If startup differs but later menus match, record that boundary. A translated heading proves delivery of that movie. A correct terminal proves its embedded font path. Neither observation identifies the global configuration. Use developer controls only after a reproducible mismatch. [Existing isolated terminal probes](phase53.md#developer-fallbacks)
