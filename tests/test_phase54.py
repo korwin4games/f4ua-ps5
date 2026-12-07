@@ -296,3 +296,9 @@ class PlatformInterface(unittest.TestCase):
         first_listener = abc(before[b"interface/hudmenu.swf"]).layout()[1][0]
         check_pairs(hud, first_listener, [("HP", ua["$HP"])])
         check_pairs(hud, first_listener + 1, zip("NSEW", ("Пн", "Пд", "Сх", "Зх")))
+        rollover = first_listener + 2
+        check_pairs(hud, rollover, [("Commonwealth", "Співдружність"), ("COMMONWEALTH", "СПІВДРУЖНІСТЬ")])
+        bodies = {i: code for i, _, _, _, code, _ in hud.bodies()}
+        constructor = hud.layout()[2][hud.qname("RolloverWidget")][0]
+        self.assertIn(b"\x40" + uint30(rollover), bodies[constructor])
+        self.assertIn(b"\x66" + uint30(hud.qname("RolloverName_tf")), bodies[rollover])

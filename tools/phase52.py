@@ -49,6 +49,15 @@ def generate(data, baseline, font_dir, java):
     return build_interface(stock, plugin.read_bytes(), overlay, font_dir, java, LABELS)
 
 
+def commonwealth_label(stock_strings, translated_strings):
+    # WRLD:0000003C.FULL and LCTN:00002CF0.FULL agree in both pinned tables.
+    ids = (0x3613f, 0x2d164)
+    en, ua = [dict(entries(raw, ".strings")) for raw in (stock_strings, translated_strings)]
+    if len({(en[k], ua[k]) for k in ids}) != 1 or en[ids[0]] != b"Commonwealth":
+        raise ValueError("ambiguous Commonwealth display label")
+    return en[ids[0]].decode(), ua[ids[0]].decode()
+
+
 def build_interface(stock, plugin, overlay, font_dir, java, labels, *, f4ua_fonts=False,
                     terminal_modes=("", "terminal-diagnostic", "terminal-delivery")):
     """Render every movie from stock or the selected overlay using the final dictionary."""
@@ -61,12 +70,8 @@ def build_interface(stock, plugin, overlay, font_dir, java, labels, *, f4ua_font
         english = ui_lines(extract(f, rows[UI]))[1]
         credits = phase52_credits.headings(phase52_credits.lines(extract(f, rows[b"interface/credits.txt"])))
         overlay[UI], values = dictionary(overlay[UI], english, labels)
-        en, ua = [dict(entries(b, ".strings")) for b in (extract(f, rows[EN_STRINGS]), overlay[EN_STRINGS])]
-        # WRLD:0000003C.FULL and LCTN:00002CF0.FULL agree in both pinned tables.
-        ids = (0x3613f, 0x2d164)
-        if len({(en[k], ua[k]) for k in ids}) != 1 or en[ids[0]] != b"Commonwealth":
-            raise ValueError("ambiguous map display label")
-        location = {en[ids[0]].decode(): ua[ids[0]].decode()}
+        source_name, translated_name = commonwealth_label(extract(f, rows[EN_STRINGS]), overlay[EN_STRINGS])
+        location = {source_name: translated_name}
         stock_fonts = extract(f, rows[b"interface/fonts_en.swf"])
         if f4ua_fonts:
             from tools import phase53_fonts
