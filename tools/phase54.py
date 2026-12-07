@@ -20,9 +20,9 @@ from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-GENERAL_SHA = "70856527334cd06ab9f701611156b63c20c603bf0e526060aa185602e844b73a"
-PLAYSTATION_SHA = "89e0ac214493aa910aa5368c47acd981f76baa8fb1317f60ebfde40ed0524bce"
-XBOX_SHA = "186252fc2e5af7d2e566e00a16bdbb57b76cf8a5ce5cba7e5494e1104d32a894"
+GENERAL_SHA = "b79a7e6d5570798167a80c267b6f9f13838218605fac9450299b63a9600a6658"
+PLAYSTATION_SHA = "514d6ccf8a553b4f9828fc1ac726d1c14e4e1929aab77e5cabe2b0db17f72739"
+XBOX_SHA = "0a5b02057f6f02814979799faf7f5e9e54f218bc53a337539630ea361e89acb2"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
@@ -57,12 +57,14 @@ def shared_interface(general, data):
     hud = phase542_subtitles.HUD
     members[hud] = phase542_subtitles.outline(members[hud])
     with (data / "Fallout4 - Interface.ba2").open("rb") as stock:
-        entry, = (r for r in phase52.ba2_directory(stock) if r[0] == UI)
-        english = ui_lines(phase52.extract(stock, entry))[1]
+        rows_by_name = {r[0]: r for r in phase52.ba2_directory(stock)}
+        english = ui_lines(phase52.extract(stock, rows_by_name[UI]))[1]
+        location = phase52.commonwealth_label(phase52.extract(stock, rows_by_name[phase52.EN_STRINGS]),
+                                              members[phase52.EN_STRINGS])
     ukrainian = ui_lines(members[UI])[1]
     for stem in (*workshop_ui.ITEM_CARDS, "hudmenu"):
         path = f"interface/{stem}.swf".encode()
-        members[path] = workshop_ui.localize(stem, members[path], english, ukrainian)
+        members[path] = workshop_ui.localize(stem, members[path], english, ukrainian, location)
     pipboy = phase542_fonts.PIPBOY
     members[pipboy] = phase542_fonts.uniform_pipboy_tabs(members[pipboy])
     library = phase53_fonts.LIB

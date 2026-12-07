@@ -29,7 +29,7 @@ TRANSFER = {
 
 
 def native_field(abc, constructor, digest, field, captions):
-    # The engine writes directly to the HP and compass TextFields. Read only
+    # The engine writes directly to these HUD TextFields. Read only
     # this widget's field at frame end, after native assignments. Other values
     # (including numbers) pass through the exact-match lookup untouched.
     body_pos, (method, method_start, method_end), _ = abc.layout()
@@ -66,7 +66,7 @@ def native_field(abc, constructor, digest, field, captions):
     abc.edit_method(constructor, digest, subscribe)
 
 
-def localize(stem, movie, en, ua):
+def localize(stem, movie, en, ua, location):
     def edit(kind, body, parent):
         if stem == "examinemenu" and kind == 37 and int.from_bytes(body[:2], "little") == 154:
             if body.count(b">MODS<") != 1:
@@ -104,6 +104,9 @@ def localize(stem, movie, en, ua):
                 compass.update(dict.fromkeys((key, en[key], ua[key]), short))
             native_field(abc, 970, "8ff32749a852a1d83829c6a3fac8ec00822f06b5c7177f9ebb43a09287b2101a",
                          "Direction_tf", compass)
+            source, target = location
+            native_field(abc, 1063, "d4bc5f6e5459bc89377039992e3ebe26b39927b51faad0b5f620e00341ba362d",
+                         "RolloverName_tf", {source: target, source.upper(): target.upper()})
         return body[:start] + abc.data()
 
     return transform(movie, edit)
