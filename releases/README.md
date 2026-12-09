@@ -10,7 +10,7 @@
 
 ## What changed?
 
-Check the version on the Creation’s page, then open the matching notes. [0.6.5](0.6.5.md) · [0.6.4](0.6.4.md) · [0.6.3](0.6.3.md) · [0.6.2](0.6.2.md) · [0.6.1](0.6.1.md) · [0.6.0](0.6.0.md) · [0.5.0](0.5.0.md)
+Check the version on the Creation’s page, then open the matching notes. [0.6.6 candidate](0.6.6.md) · [0.6.5](0.6.5.md) · [0.6.4](0.6.4.md) · [0.6.3](0.6.3.md) · [0.6.2](0.6.2.md) · [0.6.1](0.6.1.md) · [0.6.0](0.6.0.md) · [0.5.0](0.5.0.md)
 
 ## Roadmap
 

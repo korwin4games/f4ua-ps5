@@ -67,6 +67,7 @@ KNOWN_INSTALLS = {
                                      "4dd29160ee45890514538995fa8878b2aa89a5b8377ad8e9e4b5d131b5a73226",
                                      "70856527334cd06ab9f701611156b63c20c603bf0e526060aa185602e844b73a",
                                      "b79a7e6d5570798167a80c267b6f9f13838218605fac9450299b63a9600a6658",
+                                     "5c3a071104ebc0e136fe974c1d02d678f2e6bd3e53365d2db06156278dc8ad12",
                                      "390dd0cd42407d2163342fb494e6e44598bbbbf35c117f18ac3bb8ac53bb5c14"},
     PLAYSTATION_ARCHIVE: KNOWN_ARCHIVE_HASHES | {"53bb21117fe66898ee4e829f9334c70feb998a97faf544ed9698ff5203a8afb0",
                                                  "2eac5dadcb4dd49abe8bf33a1f1e346969d5f2a87f6459e5d7021bbc2cb0e397",
@@ -82,6 +83,7 @@ KNOWN_INSTALLS = {
                                  "d7fe78ee34d5af8f83e340543a65f55e59e42707c1c888eff03d3aa7e77dceea",
                                  "186252fc2e5af7d2e566e00a16bdbb57b76cf8a5ce5cba7e5494e1104d32a894",
                                  "0a5b02057f6f02814979799faf7f5e9e54f218bc53a337539630ea361e89acb2",
+                                 "0bc000b68b9db979240f587b2680f39d2842e2d70bca6400d6fa10783bdf2e40",
                                  "269167af0ee64cb8c43bef7e51750aecb7a610c41115b87b1f09e3ac76aaa3c7"},
 }
 

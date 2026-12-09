@@ -2,7 +2,7 @@
 
 [Українська версія](phase54.uk.md)
 
-The hashes and runtime observations below describe the Phase 5.4 baseline. [Current font and subtitle candidate](phase542.md)
+The hashes and runtime observations below describe the Phase 5.4 baseline. [Subtitle and PlayStation font changes](phase542.md) · [PC and Xbox book and perk fixes](phase543.md)
 
 | Target | Evidence and scope, 5–6 December 2026 |
 | --- | --- |

@@ -20,9 +20,9 @@ from tools.ui_swf import transform
 
 
 XBOX_ARCHIVE = "F4UABase - Main_xbox.ba2"
-GENERAL_SHA = "b79a7e6d5570798167a80c267b6f9f13838218605fac9450299b63a9600a6658"
+GENERAL_SHA = "5c3a071104ebc0e136fe974c1d02d678f2e6bd3e53365d2db06156278dc8ad12"
 PLAYSTATION_SHA = "514d6ccf8a553b4f9828fc1ac726d1c14e4e1929aab77e5cabe2b0db17f72739"
-XBOX_SHA = "0a5b02057f6f02814979799faf7f5e9e54f218bc53a337539630ea361e89acb2"
+XBOX_SHA = "0bc000b68b9db979240f587b2680f39d2842e2d70bca6400d6fa10783bdf2e40"
 NAMES = {"pc": (PLUGIN, ARCHIVE), "ps5": (PLUGIN, ARCHIVE, PLAYSTATION_ARCHIVE),
          "xbox": (PLUGIN, XBOX_ARCHIVE)}
 ZIP = "F4UA-PC.zip"
@@ -187,7 +187,8 @@ def run(args, out):
         else:
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
-        archive = shared_interface(archive, args.data)
+        shared_movies = shared_interface(archive, args.data)
+        archive = phase542_fonts.pc_documents_and_perks(shared_movies)
         if sha(archive) != GENERAL_SHA:
             raise ValueError("Shared interface differs from the reviewed general archive")
     else:
@@ -208,7 +209,7 @@ def run(args, out):
         playstation = None
         if target == "ps5":
             if args.action == "build":
-                playstation = phase542_fonts.playstation(archive, args.data / "Fallout4 - Interface.ba2")
+                playstation = phase542_fonts.playstation(shared_movies, args.data / "Fallout4 - Interface.ba2")
                 if sha(playstation) != PLAYSTATION_SHA:
                     raise ValueError("PlayStation font archive differs from the reviewed render")
             else:

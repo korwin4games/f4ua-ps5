@@ -213,6 +213,7 @@ class PlatformInterface(unittest.TestCase):
         rendered = phase53.generate(data, Path(os.getenv("F4UA_PHASE511", baseline)),
                                     Path(os.getenv("F4UA_FONT_DIR", font)), os.getenv("F4UA_JAVA", "java"))
         general = phase54.shared_interface(rendered[ARCHIVE], data)
+        general = phase54.phase542_fonts.pc_documents_and_perks(general)
         xbox = phase54.build_xbox_archive(general, tool)
         self.assertEqual(xbox[:12], b"BTDX\x08\0\0\0GNRL")
         self.assertEqual(sha(xbox), phase54.XBOX_SHA)
