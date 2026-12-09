@@ -1,4 +1,4 @@
-"""Bind PS interface text to shared outlines without depending on the startup font map."""
+"""Bind interface text to imported or embedded outlines independently of the startup font map."""
 import io
 import struct
 from xml.sax.saxutils import escape
@@ -132,7 +132,7 @@ def book_markup(body):
     return body[:start] + abc.data()
 
 
-def bind_movie(name, movie):
+def bind_movie(name, movie, *, aliases=ALIASES, embedded_fonts=None):
     data = movie_data(movie)
     stream = data[rect_end(data, 0) + 4:]
     used = set()
@@ -145,15 +145,19 @@ def bind_movie(name, movie):
             pos = rect_end(body, 2)
             if body[pos+1] & 128:
                 alias = body[pos+2:body.index(0, pos+2)]
-                if alias in ALIASES:
+                if alias in aliases:
                     if body[pos] & 1 or not body[pos+1] & 1:
                         raise ValueError(f"Unexpected font ID or device-font field in {name!r}")
-                    used.add(ALIASES[alias])
+                    used.add(aliases[alias])
     if not used:
         return movie
     local = {ident: 65000 + ident for ident in sorted(used)}
-    imports = linkage([(target, SYMBOLS[ident]) for ident, target in local.items()])
-    record = tag(71, LIB.split(b"/")[1] + b"\0\x01\0" + imports)
+    if embedded_fonts is None:
+        imports = linkage([(target, SYMBOLS[ident]) for ident, target in local.items()])
+        record = tag(71, LIB.split(b"/")[1] + b"\0\x01\0" + imports)
+    else:
+        record = b"".join(tag(kind, struct.pack("<H", target) + embedded_fonts[kind, ident])
+                          for ident, target in local.items() for kind in (75, 88))
     if sum(k == 9 for k, _, _ in tags(stream)) != 1:
         raise ValueError("Missing early font import insertion point")
     for kind, body in walk(stream):
@@ -170,13 +174,28 @@ def bind_movie(name, movie):
             pos = rect_end(body, 2)
             if body[pos+1] & 128:
                 end = body.index(0, pos+2)
-                ident = ALIASES.get(body[pos+2:end])
+                ident = aliases.get(body[pos+2:end])
                 if ident is not None:
                     return (body[:pos] + bytes((body[pos] | 1, body[pos+1] & 127)) +
                             struct.pack("<H", local[ident]) + body[end+1:])
         return body
 
     return transform(movie, edit, definitions=record, before_tag=9)
+
+
+def pc_documents_and_perks(general):
+    """Bind the book and two Brody perk panels inside the movies opened by PC and Xbox."""
+    stream = io.BytesIO(general)
+    rows = list(phase52.ba2_directory(stream))
+    stream.seek(0)
+    members = phase52.members(stream)
+    data = movie_data(members[phase53_fonts.LIB])
+    outlines = {(kind, int.from_bytes(body[:2], "little")): body[2:]
+                for kind, body, _ in tags(data, rect_end(data, 0) + 4) if kind in (75, 88)}
+    for name in (BOOK, b"interface/examinemenu.swf", b"interface/workshop.swf"):
+        aliases = ALIASES if name == BOOK else {b"$BRODY": ALIASES[b"$BRODY"]}
+        members[name] = bind_movie(name, members[name], aliases=aliases, embedded_fonts=outlines)
+    return pack(stream, list(enumerate(rows)), members)
 
 
 def playstation(general, stock):

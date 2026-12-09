@@ -42,6 +42,22 @@ def symbols(body):
 
 
 class FontBinding(unittest.TestCase):
+    def test_local_perk_binding_preserves_controller_and_shape_records(self):
+        def field(ident, alias):
+            return struct.pack("<H", ident) + b"\x08\0\x04\x81" + alias + b"\0\x40\x01\0"
+        title = field(1, b"$BRODY")
+        prompt = field(2, b"$Controller_Buttons")
+        lock = struct.pack("<H", 3) + b"shape"
+        movie = fixture(tag(9, bytes(3)), tag(37, title), tag(37, prompt), tag(2, lock))
+        definitions = {(75, 7): b"outlines", (88, 7): b"notice"}
+        bound = records(fonts.bind_movie(b"test", movie, aliases={b"$BRODY": 7}, embedded_fonts=definitions))
+        local_id = struct.pack("<H", 65007)
+        self.assertIn((37, title[:4] + b"\x05\x01" + local_id + b"\x40\x01\0"), bound)
+        self.assertIn((75, local_id + b"outlines"), bound)
+        self.assertIn((88, local_id + b"notice"), bound)
+        self.assertIn((37, prompt), bound)
+        self.assertIn((2, lock), bound)
+
     def test_primary_page_labels_double_without_resizing_subheadings(self):
         family = b"$MAIN_Font_Bold\0"
         def field(ident, label, height):
@@ -126,6 +142,72 @@ class ProductionTypefaceReadback(unittest.TestCase):
         fixed = b"\x66" + uint30(new.qname("TEXTAUTOSZ_NONE"))
         self.assertEqual(before[605].count(shrink), 1)
         self.assertEqual(after[605], before[605].replace(shrink, fixed))
+
+    def test_pc_book_faces_and_perk_labels_use_local_outlines(self):
+        data = Path(os.environ["F4UA_DATA"])
+        general = phase54.shared_interface(self.archive, data)
+        before = phase52.members(io.BytesIO(general))
+        pc = phase52.members(io.BytesIO(fonts.pc_documents_and_perks(general)))
+        panels = {b"interface/examinemenu.swf": {161: 7, 162: 7},
+                  b"interface/workshop.swf": {88: 7, 91: 7}}
+        book_faces = {"$HandwrittenFont": "Handwritten_Institute", "$Papier_font": "B_52",
+                      "$MAIN_Font": "Roboto Condensed", "$Terminal_Font": "Share-TechMono"}
+        targets = {fonts.BOOK: {1: 7, 6: 9}, **panels}
+        self.assertEqual(pc.keys(), before.keys())
+        self.assertEqual({n for n in pc if pc[n] != before[n]}, targets.keys())
+        source = {(k, int.from_bytes(b[:2], "little")): b[2:]
+                  for k, b in records(pc[phase53_fonts.LIB]) if k in (75, 88)}
+        for name, bindings in targets.items():
+            old, new = records(before[name]), records(pc[name])
+            needed = {6, 7, 8, 9, 20} if name == fonts.BOOK else {7}
+            definitions = {(k, int.from_bytes(b[:2], "little") - 65000): b[2:]
+                           for k, b in new if k in (75, 88)}
+            self.assertEqual(definitions, {(k, i): source[k, i] for k in (75, 88) for i in needed})
+            changes = set()
+            for (k, prev), (t, out) in zip(old, ((t, b) for t, b in new if t not in (75, 88)), strict=True):
+                self.assertEqual(k, t)
+                if k == 39:  # Descendants are compared individually.
+                    self.assertEqual(prev[:4], out[:4])
+                elif name == fonts.BOOK and k == 82:
+                    def abc(body):
+                        return MovieABC(body[body.index(0, 4) + 1:])
+                    original, patched = abc(prev), abc(out)
+                    methods = {i: c for i, _, _, _, c, _ in original.bodies()}
+                    updated = {i: c for i, _, _, _, c, _ in patched.bodies()}
+                    self.assertEqual({i for i in methods if methods[i] != updated[i]}, {213})
+                    prefix = bytearray()
+                    for alias, face in book_faces.items():
+                        old_attr = uint30(patched.strings.index("face='" + alias + "'"))
+                        new_attr = uint30(patched.strings.index("face='" + face + "'"))
+                        builtin = "http://adobe.com/AS3/2006/builtin"
+                        split = uint30(patched.qname("split", builtin, kind=8))
+                        join = uint30(patched.qname("join", builtin, kind=8))
+                        prefix.extend(b"\xd1\x2c" + old_attr + b"\x46" + split + b"\x01\x2c" +
+                                      new_attr + b"\x46" + join + b"\x01\x85\xd5")
+                    self.assertEqual(updated[213], methods[213][:2] + prefix + methods[213][2:])
+                    self.assertEqual({f for f, _, _ in faces(pc[name])}, set(book_faces.values()))
+                elif k == 37 and int.from_bytes(prev[:2], "little") in bindings:
+                    ident = int.from_bytes(prev[:2], "little")
+                    changes.add(ident)
+                    p = rect_end(prev, 2)
+                    rest = prev[prev.index(0, p+2)+1:]
+                    self.assertEqual(out, prev[:p] + bytes((prev[p] | 1, prev[p+1] & 127)) +
+                                     struct.pack("<H", 65000 + bindings[ident]) + rest)
+                else:
+                    self.assertEqual(prev, out)  # Includes lock placements, artwork, input hints and rank logic.
+            self.assertEqual(changes, bindings.keys())
+
+    def test_stock_special_faces_survive_the_localization(self):
+        data = Path(os.environ["F4UA_DATA"])
+        with (data / "Fallout4 - Interface.ba2").open("rb") as stream:
+            entry, = (r for r in phase52.ba2_directory(stream) if r[0] == phase53_fonts.LIB)
+            stock = phase52.extract(stream, entry)
+        def native_records(movie):
+            return [(k, b) for k, b in records(movie) if k in (73, 75, 88)
+                    and int.from_bytes(b[:2], "little") in range(1, 6)]
+        self.assertEqual(native_records(stock), native_records(self.original_members[phase53_fonts.LIB]))
+        for face in ("Controller  Buttons", "Controller  Buttons inverted"):
+            self.assertTrue(any(n == face and g for n, _, g in faces(stock)))
 
     def test_ps_fields_resolve_to_pc_outlines_and_preserve_layout(self):
         data = Path(os.environ["F4UA_DATA"])

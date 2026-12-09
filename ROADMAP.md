@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-06. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-09. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ Updated / Оновлено 2026-12-06. Released / Опубліковано — n
 | 5.4 — PC and Xbox / ПК та Xbox | Steam menus and Sanctuary Hills tested, Xbox host-validated / Меню та Sanctuary Hills перевірено в Steam, пакет Xbox перевірено на ПК | Finish Steam gameplay and controller checks, test Series X and S individually, confirm delivery on the existing listing and review redistribution rights. Перевірити ігрові сценарії та геймпад у Steam, окремо Series X і S, доставлення через наявну сторінку та права на поширення. [EN](docs/phase54.md) · [УК](docs/phase54.uk.md) |
 | 5.4.1 — Review hardening / Виправлення після рев’ю | Merged, repository CI passed / Інтегровано, CI пройдено | PC file/profile rollback and Windows/Linux CI; private game-data and retail checks remain separate. [0.6.1 candidate](releases/0.6.1.md) |
 | 5.4.2 — Font parity and subtitle readability / Однакова типографіка та читабельність субтитрів | Three packages verified, retail comparison open / Три пакети перевірено, порівняння у грі триває | Capture matching typefaces on retail PS5 and check subtitle contrast and native controls on each target. Звірити шрифти на PS5 та перевірити контраст субтитрів і кнопки на кожній платформі. [EN](docs/phase542.md) · [УК](docs/phase542.uk.md) |
+| 5.4.3 — Books and crafting / Документи й майстерня | Steam regressions fixed and tested, three packages verified / Виправлення перевірено у Steam, зібрано й перевірено три пакети | Repeat the Steam document and workbench captures on retail Xbox Series X, Series S and PS5. Повторити перевірку документів і майстерень на Xbox Series X, Series S та PS5. [EN](docs/phase543.md) · [УК](docs/phase543.uk.md) |
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
