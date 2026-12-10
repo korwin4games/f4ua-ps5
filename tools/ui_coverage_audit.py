@@ -36,7 +36,7 @@ MARKUP = re.compile(r"</?(?:p|font|b|i|u|br|a|textformat|li)\b[^>]*>", re.I)
 PUBLIC_COLUMNS = ("archive_view", "archive_sha256", "resource", "rendering_site",
                   "reference", "delivery", "classification", "priority",
                   "source_verified", "overlay_member", "resource_changed",
-                  "dictionary_status", "text_readback", "retail_status", "evidence")
+                  "dictionary_status", "text_readback", "runtime_comparison", "retail_status", "evidence")
 PRIVATE_COLUMNS = PUBLIC_COLUMNS + ("original_or_expression", "final_initial_text",
                                     "dictionary_target")
 
@@ -132,6 +132,28 @@ def runtime_source(row, scripts):
     return lines[n-1].strip()
 
 
+def runtime_comparison(row, expression, scripts):
+    """Locate the original expression in the final method, not at a stale line number."""
+    if scripts is None:
+        return "not checked"
+    path, method, _ = SITE.fullmatch(row["rendering_site"]).groups()
+    file = scripts / Path(row["resource"]).name / "scripts" / path
+    if not file.is_file():
+        return "final script missing - review"
+    owner = "initializer"
+    matched, present = False, False
+    for line in file.read_text("utf-8-sig").splitlines():
+        found = FUNCTION.search(line)
+        if found:
+            owner = found[1]
+        if owner == method:
+            matched = True
+            present |= line.strip() == expression
+    if not matched:
+        return "final method missing - review"
+    return "stock expression present" if present else "stock expression not found - review"
+
+
 def runtime_hint(expression):
     # Merely a review hint, never an exemption. A literal can be an attribute,
     # an identifier or a visible word; control flow and the target still matter.
@@ -143,7 +165,7 @@ def runtime_hint(expression):
 
 
 def reconcile(rows, stock, overlay, english, ukrainian, *, view, archive_sha,
-              field_reader, scripts=None):
+              field_reader, scripts=None, final_scripts=None):
     """One result per historical site; caller supplies the exact archive view."""
     field_cache = {}
 
@@ -166,6 +188,7 @@ def reconcile(rows, stock, overlay, english, ukrainian, *, view, archive_sha,
         verified = "not applicable"
         dictionary = "not applicable"
         readback = "not applicable"
+        runtime = "not applicable"
         if kind in ("stock initial field", "stock GFX field"):
             match = FIELD.fullmatch(site)
             if not match:
@@ -194,6 +217,7 @@ def reconcile(rows, stock, overlay, english, ukrainian, *, view, archive_sha,
         elif kind == "runtime display":
             expression = runtime_source(row, scripts)
             classification = "Runtime verification pending"
+            runtime = "not checked"
             if expression is None:
                 verified = "not checked"
                 evidence = "Export pinned stock scripts with JPEXS to verify historical expression"
@@ -203,6 +227,7 @@ def reconcile(rows, stock, overlay, english, ukrainian, *, view, archive_sha,
                 old = expression
                 verified = "yes"
                 evidence = runtime_hint(expression)
+                runtime = runtime_comparison(row, expression, final_scripts)
         elif kind == "stock GFX":
             classification = "Resource reachability pending"
             evidence = "Establish which SWF/GFX is loaded on each retail platform"
@@ -224,7 +249,7 @@ def reconcile(rows, stock, overlay, english, ukrainian, *, view, archive_sha,
                             classification=classification, priority=priority(row),
                             source_verified=verified, overlay_member="yes" if resource in overlay else "no",
                             resource_changed="yes" if before != after else "no",
-                            dictionary_status=dictionary, text_readback=readback,
+                            dictionary_status=dictionary, text_readback=readback, runtime_comparison=runtime,
                             retail_status="not established", evidence=evidence,
                             original_or_expression=old, final_initial_text=new, dictionary_target=target))
     return results
@@ -267,8 +292,10 @@ def audit(data, packages, out, *, java="java", jpexs=None, allow_candidate=False
     if out.exists() and any(out.iterdir()):
         raise ValueError("choose a new empty audit output directory")
     views, hashes, results = {}, {}, []
-    with tempfile.TemporaryDirectory(prefix="f4ua55-") as temporary:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="f4ua55-", dir=out.parent) as temporary:
         scripts = None
+        runtime_exports = {}
         if jpexs is not None:
             runtime_movies = {r["resource"].encode() for r in rows if r["delivery"] == "runtime display"}
             scripts = phase52_verify.export(java, jpexs.resolve(strict=True), Path(temporary),
@@ -287,8 +314,17 @@ def audit(data, packages, out, *, java="java", jpexs=None, allow_candidate=False
             ukrainian = ui_lines(overlay[UI])[1]
             if ukrainian.keys() != english.keys():
                 raise ValueError("final dictionary key inventory differs: " + view)
+            final_scripts = None
+            if scripts is not None:
+                movies = {n: overlay.get(n, stock[n]) for n in sorted(runtime_movies)}
+                signature = tuple((n, digest(blob)) for n, blob in movies.items())
+                if signature not in runtime_exports:
+                    runtime_exports[signature] = phase52_verify.export(
+                        java, jpexs.resolve(strict=True), Path(temporary), view, movies)
+                final_scripts = runtime_exports[signature]
             results.extend(reconcile(rows, stock, overlay, english, ukrainian, view=view,
-                                     archive_sha=actual, field_reader=phase52_coverage.contents, scripts=scripts))
+                                     archive_sha=actual, field_reader=phase52_coverage.contents, scripts=scripts,
+                                     final_scripts=final_scripts))
     if not views["pc"] == views["xbox"] == views["ps5-general"]:
         raise ValueError("general archive members differ across targets")
     if len(results) != len(rows) * len(specs):
@@ -298,6 +334,7 @@ def audit(data, packages, out, *, java="java", jpexs=None, allow_candidate=False
                    historical_csv_sha256=file_sha(HISTORICAL),
                    reviewed_release_only=not allow_candidate,
                    stock_runtime_source_checked=jpexs is not None,
+                   final_runtime_source_compared=jpexs is not None,
                    general_member_parity=True, retail_verified=False,
                    classifications={v: dict(Counter(r["classification"] for r in results
                                                      if r["archive_view"] == v)) for v in hashes})
@@ -314,7 +351,7 @@ def main():
     parser.add_argument("--packages", type=Path, default=ROOT / "build/phase54")
     parser.add_argument("--out", type=Path, default=ROOT / "build/phase55/audit")
     parser.add_argument("--java", default=os.environ.get("F4UA_JAVA", "java"))
-    parser.add_argument("--jpexs", type=Path, help="verify the 12 historical stock ActionScript expressions")
+    parser.add_argument("--jpexs", type=Path, help="verify stock ActionScript fingerprints and compare the corresponding final methods")
     parser.add_argument("--allow-candidate", action="store_true",
                         help="explicitly audit changed BA2s; stock, shared ESP and member parity remain pinned")
     args = parser.parse_args()

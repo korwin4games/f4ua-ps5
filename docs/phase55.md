@@ -25,7 +25,10 @@ reads PC, Xbox, PS5 general and PS5 native archives separately (four views,
 It verifies decompressed general member parity. `--allow-candidate` allows
 explicitly changed BA2 hashes, not a different stock or shared ESP.
 Use a new empty output subdirectory under build/ or local/ for every run.
-Omitting --jpexs leaves runtime expression fingerprints unverified.
+With --jpexs, compare the historical expressions inside the final methods,
+independent of shifted line numbers. A missing expression is a review signal,
+not proof of a translation. Omitting --jpexs leaves runtime expression
+fingerprints and final method comparisons unverified.
 
 Private text stays in build/phase55/audit/ui-coverage-private.csv. The
 metadata-only ui-coverage-current.csv and summary.json are also written

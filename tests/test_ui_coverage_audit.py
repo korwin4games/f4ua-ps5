@@ -88,6 +88,23 @@ class CoverageAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "method mismatch"):
                 reconcile([record], {name: b"stock"}, {}, scripts=scripts)
 
+    def test_final_runtime_comparison_ignores_changed_line_numbers(self):
+        expression = 'label.text = "Synthetic";'
+        record = row(expression, delivery="runtime display", site="Label.as#update@2")
+        with tempfile.TemporaryDirectory() as root:
+            scripts = Path(root)
+            path = scripts / "example.swf/scripts/Label.as"
+            path.parent.mkdir(parents=True)
+            path.write_text("function update():void {\n\n" + expression + "\n}\n", encoding="utf-8")
+            self.assertEqual(audit.runtime_comparison(record, expression, scripts),
+                             "stock expression present")
+            path.write_text("function update():void {\nlabel.text = value;\n}\n", encoding="utf-8")
+            self.assertEqual(audit.runtime_comparison(record, expression, scripts),
+                             "stock expression not found - review")
+            path.write_text("function other():void {\n" + expression + "\n}\n", encoding="utf-8")
+            self.assertEqual(audit.runtime_comparison(record, expression, scripts),
+                             "final method missing - review")
+
     def test_runtime_without_scripts_is_not_verified(self):
         name = b"interface/example.swf"
         record = row("synthetic expression", delivery="runtime display", site="Label.as#update@2")
