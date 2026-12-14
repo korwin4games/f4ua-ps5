@@ -1,6 +1,6 @@
 # Phase 5.4.3 · PC and Xbox document and perk fonts
 
-[Українською](phase543.uk.md) · [0.6.6 draft](../releases/0.6.6.md)
+[Українською](phase543.uk.md) · [0.6.7 candidate](../releases/0.6.7.md) · [0.6.6 release notes](../releases/0.6.6.md)
 
 ## What failed
 
@@ -22,6 +22,16 @@ The armor image retains the two padlocks, both digits **4** and the exclamation 
 
 ## Package changes
 
+The PC and Xbox book reader embeds four document faces from `fonts_en.swf`. In the 0.6.7 candidate, the inline `BOOK.DESC` fields and the base DLSTRINGS table each contain 154 explicit face attributes. All match the reader’s literal replacements, including case and quotation marks. The native controller bindings resolve through SymbolClass to font IDs 4 (inverted) and 5 (normal).
+
+| Use | Alias | Family and style | Library ID → embedded ID |
+| --- | --- | --- | --- |
+| Printed page | `$Papier_font` | B_52 | 20 → 65020 |
+| Handwriting | `$HandwrittenFont` | Handwritten_Institute | 9 → 65009 |
+| Body text | `$MAIN_Font` | Roboto Condensed Regular | 8 → 65008 |
+| Monospaced text | `$Terminal_Font` | Share-TechMono | 6 → 65006 |
+| Perk name and required rank | `$BRODY` | Roboto Condensed Bold | 7 → 65007 |
+
 The unmodified English Steam control displayed **Req: Rank 4** above **Armorer** and **Science!** for Shielded Lining. Each card had a separate padlock. The working startup-mounted Ukrainian reference rendered the perk names, punctuation and rank digits on the same panel.
 
 * `book.swf` reuses the PlayStation `book_markup` implementation. It resolves the four delivered HTML face attributes to B_52, Handwritten_Institute, Roboto Condensed and Share-TechMono before measurement. Local font records supply those families and Roboto Condensed Bold for the book UI. Page breaks, alignment, sizes and the game’s pagination code come from the existing document and reader.
@@ -40,6 +50,10 @@ Fallout 4 **1.11.240.0**, Steam build **24564252**, ran at **1280 × 720** with 
 | Other interface screens | The Red Rocket terminal displayed Ukrainian text. All five Pip-Boy pages opened. Codsworth’s dialogue showed a green speaker name and pale subtitles, both with black outlines. The armor bench displayed native controller buttons and the keyboard session displayed the corresponding key prompts. |
 
 The root `install.cmd` built and verified all targets, passed **97 tests** with private inputs and staged the ESP and three BA2 files. A missing-baseline run exited at the build step before staging. Automated readback compares the embedded outlines and font notices, all four HTML face replacements, native controller fonts, rank logic and lock shapes. The three original screenshots and the before/after captures are kept privately under `build/phase543/evidence/`. Xbox Series X, Xbox Series S and PS5 hardware checks remain open.
+
+## 0.6.7 candidate verification
+
+All 97 tests passed with the expanded glyph and SymbolClass checks. The rebuilt PC, Xbox and PS5 packages match the 0.6.6 hashes below. The 23 fixed Steam captures match the original session images for that PC archive. The three v0.6.2 reproductions match sessions using the `bf7c09f6` archive. The local index at `build/phase543/evidence/README.md` pairs each owner report with its before and after images.
 
 ## Artifact hashes
 

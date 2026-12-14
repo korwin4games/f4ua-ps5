@@ -163,6 +163,22 @@ class ProductionTypefaceReadback(unittest.TestCase):
             definitions = {(k, int.from_bytes(b[:2], "little") - 65000): b[2:]
                            for k, b in new if k in (75, 88)}
             self.assertEqual(definitions, {(k, i): source[k, i] for k in (75, 88) for i in needed})
+            expected_faces = {("Roboto Condensed", True)}
+            if name == fonts.BOOK:
+                expected_faces.update((family, False) for family in book_faces.values())
+            embedded = list(faces(pc[name]))
+            self.assertEqual({(family, bold) for family, bold, _ in embedded}, expected_faces)
+            for family, bold, glyphs in embedded:
+                with self.subTest(movie=name, family=family, bold=bold):
+                    self.assertEqual(coverage(glyphs), {"absent": "", "empty_or_box": ""})
+                    if name in panels:
+                        # Decimal ranks and punctuation are text. The lock is a separate shape.
+                        marks = "0123456789:!"
+                        outlines = {glyphs[c][0] for c in marks}
+                        self.assertEqual(len(outlines), len(marks))
+                        self.assertTrue(all(len(shape) > 2 for shape in outlines))
+                        self.assertTrue(outlines.isdisjoint(glyphs[c][0] for c in (" ", "\ufffd") if c in glyphs))
+                        self.assertTrue(all(glyphs[c][1] > 0 for c in marks + " "))
             changes = set()
             for (k, prev), (t, out) in zip(old, ((t, b) for t, b in new if t not in (75, 88)), strict=True):
                 self.assertEqual(k, t)
@@ -185,7 +201,6 @@ class ProductionTypefaceReadback(unittest.TestCase):
                         prefix.extend(b"\xd1\x2c" + old_attr + b"\x46" + split + b"\x01\x2c" +
                                       new_attr + b"\x46" + join + b"\x01\x85\xd5")
                     self.assertEqual(updated[213], methods[213][:2] + prefix + methods[213][2:])
-                    self.assertEqual({f for f, _, _ in faces(pc[name])}, set(book_faces.values()))
                 elif k == 37 and int.from_bytes(prev[:2], "little") in bindings:
                     ident = int.from_bytes(prev[:2], "little")
                     changes.add(ident)
@@ -203,8 +218,9 @@ class ProductionTypefaceReadback(unittest.TestCase):
             entry, = (r for r in phase52.ba2_directory(stream) if r[0] == phase53_fonts.LIB)
             stock = phase52.extract(stream, entry)
         def native_records(movie):
-            return [(k, b) for k, b in records(movie) if k in (73, 75, 88)
-                    and int.from_bytes(b[:2], "little") in range(1, 6)]
+            # Keep SymbolClass as well as the outlines it links to the native field aliases.
+            return [(k, b) for k, b in records(movie) if k == 76 or
+                    (k in (73, 75, 88) and int.from_bytes(b[:2], "little") in range(1, 6))]
         self.assertEqual(native_records(stock), native_records(self.original_members[phase53_fonts.LIB]))
         for face in ("Controller  Buttons", "Controller  Buttons inverted"):
             self.assertTrue(any(n == face and g for n, _, g in faces(stock)))
