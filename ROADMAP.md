@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-14. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-15. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Updated / Оновлено 2026-12-14. Released / Опубліковано — n
 | 1.2 — Extended PoC / Розширений тест | Superseded by Phase 3 / Замінено фазою 3 | The 11-record route, subtitles, English audio, progression and rollback are base-game regression checks. Маршрут з 11 записів, субтитри, англійська озвучка, поступ і відкат входять до перевірки базової гри. |
 | 2 — Base converter / Конвертер | Implemented for pinned base master / Реалізовано для базової гри | Reproducible mapping/build; review token differences, gaps, nested records, conflicts and version changes. Generalization to DLC remains open. |
 | 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
-| 4 — DLC | Pending / Заплановано | Separate dependency-aware modules for all six DLC; repeat mapping, validation and retail tests. |
+| 4 — DLC | Phase 4.1 audit tooling / Інструмент аудиту фази 4.1 | Separate dependency-aware modules for all six DLC. The read-only preflight is implemented; real DLC inputs and mapping/schema review remain pending. [EN](docs/phase4.md) · [УК](docs/phase4.uk.md) |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -23,9 +23,13 @@ Updated / Оновлено 2026-12-14. Released / Опубліковано — n
 
 ## Current priority / Поточний пріоритет
 
-**Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
+**Phase 4.1.** Begin the six-DLC input and ownership audit on the licensed authoring machine using `python -m tools.phase4_audit`. Review the real master dependencies and table/record mappings before the Wasteland Workshop pilot. Base packages and the published version remain unchanged; Phase 5.4 console acceptance continues independently. [EN](docs/phase4.md)
 
-**Фаза 5.4.2.** Порівняйте єдиного кандидата на роздрібній PS5 з робочою версією ПК. В архіві PS 472 поля у 45 роликах посилаються на спільні шрифти. На трьох платформах субтитри мають контур, а п’ять вкладок Pip-Boy — спільний кегль. Зафіксуйте парні сцени, перемикачі видимості, штатні підказки й вигляд після повного перезапуску. Власник підтвердив вільне поширення. Для трьох шрифтів із неповними повідомленнями ще потрібні джерела ліцензійних умов. [Коротка перевірка ПК і PS5](docs/phase542.uk.md#коротка-перевірка-пк-і-роздрібної-ps5)
+**Фаза 4.1.** Розпочати аудит джерел і власності шести DLC на комп'ютері з ліцензійною грою через `python -m tools.phase4_audit`. Перевірити фактичні master-залежності й карти таблиць та записів перед пілотом Wasteland Workshop. Базові пакети й опублікована версія не змінюються; консольне приймання фази 5.4 триває незалежно. [УК](docs/phase4.uk.md)
+
+**Parallel retail check · Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
+
+**Паралельна перевірка в грі · фаза 5.4.2.** Порівняйте єдиного кандидата на роздрібній PS5 з робочою версією ПК. В архіві PS 472 поля у 45 роликах посилаються на спільні шрифти. На трьох платформах субтитри мають контур, а п’ять вкладок Pip-Boy — спільний кегль. Зафіксуйте парні сцени, перемикачі видимості, штатні підказки й вигляд після повного перезапуску. Власник підтвердив вільне поширення. Для трьох шрифтів із неповними повідомленнями ще потрібні джерела ліцензійних умов. [Коротка перевірка ПК і PS5](docs/phase542.uk.md#коротка-перевірка-пк-і-роздрібної-ps5)
 
 All implementation branches through Phase 5.4 are integrated into main. PS5 has positive preliminary retail feedback and remains in long-term testing; Steam has partial runtime verification, Xbox packaging has host verification only. Phase 4 will reuse the unified source after the font/subtitle fixes are prepared; retail validation remains separate. Keep the published VERSION tied to confirmed Bethesda publication. The 176 UI entries, remaining inherited diagnostics, platform delivery, documentation of font licenses and trophy status remain open.
 
@@ -36,9 +40,9 @@ Continue long-term PS5 testing after positive preliminary retail feedback. Compl
 
 Після схвальних попередніх відгуків триває довгострокова перевірка PS5. Для фази 5.4 потрібні перевірки на консолях і в кожній редакції для ПК. Фаза 4 використовуватиме той самий спосіб пакування й перевірки для підтримуваних платформ та окремі карти відповідності й залежності від майстрів для кожного доповнення.
 
-Test the unified Creation once on native PS5, covering the outstanding 5.1.1 and 5.2 scenarios, all approved repairs, cold restart and rollback. Record console evidence for each item. The 176 unresolved UI entries and inherited CK/FO4Dump findings remain tracked. Dependency-aware localization of the six DLC follows base-game acceptance. [Retail checklist](docs/phase53.md#retail-ps5-checklist)
+Test the unified Creation once on native PS5, covering the outstanding 5.1.1 and 5.2 scenarios, all approved repairs, cold restart and rollback. Record console evidence for each item. The 176 unresolved UI entries and inherited CK/FO4Dump findings remain tracked. DLC input audit runs in parallel; full DLC release requires independent base-game and DLC acceptance. [Retail checklist](docs/phase53.md#retail-ps5-checklist)
 
-На нативній PS5 пройдіть єдиний маршрут для об’єднаного твору. Перевірте відкриті сценарії 5.1.1 і 5.2, усі погоджені виправлення, повний перезапуск і відкат. Зафіксуйте результат на консолі для кожного пункту. В обліку залишаються 176 нерозв’язаних позицій інтерфейсу та успадковані зауваження CK/FO4Dump. Після приймання базової гри заплановано локалізацію шести доповнень з урахуванням залежностей. [Перелік перевірок](docs/phase53.uk.md#перелік-перевірок-на-роздрібній-ps5)
+На нативній PS5 пройдіть єдиний маршрут для об’єднаного твору. Перевірте відкриті сценарії 5.1.1 і 5.2, усі погоджені виправлення, повний перезапуск і відкат. Зафіксуйте результат на консолі для кожного пункту. В обліку залишаються 176 нерозв’язаних позицій інтерфейсу та успадковані зауваження CK/FO4Dump. Аудит джерел DLC виконується паралельно; для повного випуску потрібне незалежне приймання базової гри й доповнень. [Перелік перевірок](docs/phase53.uk.md#перелік-перевірок-на-роздрібній-ps5)
 
 ## Retail feedback / Результати тестування PS5 — 2026-12-05
 
