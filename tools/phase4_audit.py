@@ -27,6 +27,7 @@ MODULES = {
     "nukaworld": "DLCNukaWorld.esm",
 }
 BASE = "Fallout4.esm"
+ROBOT_VOICE = "dlcrobot - voices_en.ba2"
 OFFICIAL = {name.casefold(): name for name in (BASE, *MODULES.values())}
 
 
@@ -48,7 +49,7 @@ def table_names(owner):
     return {f"strings/{stem}_en{kind}".encode("ascii"): kind for kind in KINDS}
 
 
-def english_tables(files, owner):
+def english_tables(files, owner, *, robot_voice_sha256=None):
     """Find exactly one archived English member per kind; never use loose mods."""
     prefix = Path(owner).stem.casefold() + " - "
     names = table_names(owner)
@@ -57,9 +58,16 @@ def english_tables(files, owner):
         if not (key.startswith(prefix) and key.endswith(".ba2")):
             continue
         with archive.open("rb") as stream:
-            magic, _, kind = struct.unpack("<4sI4s", read_exact(stream, 12))
+            magic, version, kind = struct.unpack("<4sI4s", read_exact(stream, 12))
             if magic != b"BTDX":
                 raise ValueError(f"not a BA2: {archive.name}")
+            # The author independently listed the unsupported Automatron v7
+            # English voice archive. Do not guess the v7 directory layout or
+            # silently exclude archives on the basis of a filename.
+            if key == ROBOT_VOICE and robot_voice_sha256 is not None:
+                if (version, kind) != (7, b"GNRL") or file_sha(archive) != robot_voice_sha256:
+                    raise ValueError("verified Robot voice archive header/hash changed")
+                continue
             if kind == b"DX10":
                 continue
             stream.seek(0)
@@ -236,18 +244,20 @@ def scan(master, owner, ordered, english, ukrainian):
             "issues": issues}
 
 
-def audit(data, archive, tar, modules):
+def audit(data, archive, tar, modules, *, robot_voice_sha256=None):
     archive_hash = file_sha(archive)
     if archive_hash != ARCHIVE_SHA:
         raise ValueError("F4UA archive differs from the reviewed input")
     files = index_data(data)
     owners = [MODULES[module] for module in modules]
+    if robot_voice_sha256 is not None and (MODULES["robot"] not in owners or ROBOT_VOICE not in files):
+        raise ValueError("verified Robot voice exclusion requires the actual archive and Robot module")
     graph = master_graph(files, owners)
     output = {"status": "audit_only_not_build_approval", "f4ua_sha256": archive_hash,
               "base_matches_pinned": graph[BASE]["sha256"] == MASTER_SHA,
               "masters": graph, "modules": {}}
     for owner in owners:
-        raw_en, origins = english_tables(files, owner)
+        raw_en, origins = english_tables(files, owner, robot_voice_sha256=robot_voice_sha256)
         raw_ua = translated_tables(archive, tar, owner)
         en, ua = map(parse_tables, (raw_en, raw_ua))
         tables = table_report(en, ua)
@@ -260,6 +270,9 @@ def audit(data, archive, tar, modules):
             "f4ua_sha256": {kind: sha(raw) for kind, raw in raw_ua.items()},
             "english_archive": origins, "tables": tables, "mapping": mapping,
         }
+    if robot_voice_sha256 is not None:
+        output["operator_verified_voice_exclusion"] = {"name": ROBOT_VOICE, "version": 7,
+                                                       "sha256": robot_voice_sha256}
     return output
 
 
@@ -269,10 +282,11 @@ def main():
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"), help="7z-capable bsdtar")
     parser.add_argument("--module", action="append", choices=MODULES, help="repeat to select DLCs (default: all six)")
+    parser.add_argument("--robot-voice-sha256", help="exclude only the independently verified v7 Robot voice-only archive by SHA-256")
     args = parser.parse_args()
     modules = tuple(dict.fromkeys(args.module or MODULES))
     try:
-        result = audit(args.data, args.archive, args.tar, modules)
+        result = audit(args.data, args.archive, args.tar, modules, robot_voice_sha256=args.robot_voice_sha256)
     except (OSError, ValueError, struct.error, zlib.error, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"DLC audit stopped: {exc}\n")
     print(json.dumps(result, indent=2, sort_keys=True))

@@ -2,6 +2,8 @@
 
 [Українською](phase4.uk.md) · [Roadmap](../ROADMAP.md)
 
+[Restricted pilot implementation (Phase 4.2)](phase42.md)
+
 ## Modules and source inventory
 
 The existing [F4UA archive inventory](../reports/inventory.csv) contains all 18 English-slot string-table files for the six official DLCs. These are input counts, not verified coverage against current game masters.

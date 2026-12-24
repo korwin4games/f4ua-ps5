@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-15. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-24. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Updated / Оновлено 2026-12-15. Released / Опубліковано — n
 | 1.2 — Extended PoC / Розширений тест | Superseded by Phase 3 / Замінено фазою 3 | The 11-record route, subtitles, English audio, progression and rollback are base-game regression checks. Маршрут з 11 записів, субтитри, англійська озвучка, поступ і відкат входять до перевірки базової гри. |
 | 2 — Base converter / Конвертер | Implemented for pinned base master / Реалізовано для базової гри | Reproducible mapping/build; review token differences, gaps, nested records, conflicts and version changes. Generalization to DLC remains open. |
 | 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
-| 4 — DLC | Phase 4.1 audit tooling / Інструмент аудиту фази 4.1 | Separate dependency-aware modules for all six DLC. The read-only preflight is implemented; real DLC inputs and mapping/schema review remain pending. [EN](docs/phase4.md) · [УК](docs/phase4.uk.md) |
+| 4 — DLC | Phase 4.2 pilot tooling / Інструмент пілота фази 4.2 | Separate dependency-aware modules for all six DLC. Author reports Phase 4.1 full local pass; restricted inline pilot plan/build implemented, real-input and runtime tests pending. [EN](docs/phase42.md) · [УК](docs/phase42.uk.md) |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -23,9 +23,9 @@ Updated / Оновлено 2026-12-15. Released / Опубліковано — n
 
 ## Current priority / Поточний пріоритет
 
-**Phase 4.1.** Begin the six-DLC input and ownership audit on the licensed authoring machine using `python -m tools.phase4_audit`. Review the real master dependencies and table/record mappings before the Wasteland Workshop pilot. Base packages and the published version remain unchanged; Phase 5.4 console acceptance continues independently. [EN](docs/phase4.md)
+**Phase 4.2.** Review the Wasteland Workshop plan on the licensed authoring machine using `python -m tools.phase42 plan`. The author's Phase 4.1 report confirms 44,215 matching IDs and 106/106 tests. Only a reviewed restricted pilot may be built; the four inherited base ESP conflict forms, ambiguous delivery and console acceptance remain open. [EN](docs/phase42.md)
 
-**Фаза 4.1.** Розпочати аудит джерел і власності шести DLC на комп'ютері з ліцензійною грою через `python -m tools.phase4_audit`. Перевірити фактичні master-залежності й карти таблиць та записів перед пілотом Wasteland Workshop. Базові пакети й опублікована версія не змінюються; консольне приймання фази 5.4 триває незалежно. [УК](docs/phase4.uk.md)
+**Фаза 4.2.** Перевірити план Wasteland Workshop на комп'ютері з ліцензійною грою через `python -m tools.phase42 plan`. За звітом автора фаза 4.1 підтвердила 44 215 відповідних ID і 106/106 тестів. Збирати можна лише переглянутий обмежений пілот; чотири успадковані конфліктні форми базового ESP, неоднозначне доставлення й консольне приймання залишаються відкритими. [УК](docs/phase42.uk.md)
 
 **Parallel retail check · Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
 
