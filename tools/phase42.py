@@ -249,9 +249,9 @@ def header(count):
     return pack_record(b"TES4", detail, parts)
 
 
-def build_plugin(master, selected, ukrainian):
-    if not selected:
-        raise ValueError("no eligible pilot records")
+def build_plugin(master, selected, ukrainian, *, allowed_owners=(OWNER,)):
+    if not selected or any(key[0] not in allowed_owners for key in selected):
+        raise ValueError("no eligible records or unexpected record owner")
     chunks, count, actual = [], 0, set()
     _, _, pos = poc.record(master, 0, b"TES4")
     while pos < len(master):
@@ -278,7 +278,7 @@ def build_plugin(master, selected, ukrainian):
     if actual != selected.keys():
         raise ValueError("not all selected forms emitted")
     candidate = header(count) + b"".join(chunks)
-    verified = verify_plugin(candidate, master, selected, ukrainian)
+    verified = verify_plugin(candidate, master, selected, ukrainian, allowed_owners=allowed_owners)
     return candidate, verified
 
 
@@ -295,7 +295,7 @@ def physical_selection(data, owners, selected):
     return result
 
 
-def verify_plugin(candidate, master, selected, ukrainian):
+def verify_plugin(candidate, master, selected, ukrainian, *, allowed_owners=(OWNER,)):
     from itertools import zip_longest
     _, _, pos = poc.record(candidate, 0, b"TES4")
     actual = index_records(candidate, (*MASTERS, PILOT))
@@ -315,7 +315,7 @@ def verify_plugin(candidate, master, selected, ukrainian):
     intact = 0
     for key, rec in actual.items():
         original = selected[key]
-        if (key[0] != OWNER or rec[:2] != original[:2] or rec[2] != inline_header(original[2])
+        if (key[0] not in allowed_owners or rec[:2] != original[:2] or rec[2] != inline_header(original[2])
                 or int.from_bytes(rec[2][:4], "little") & 0x20):
             raise ValueError("candidate identity or flags changed")
         before, after = payload(master, original), payload(candidate, rec)
@@ -350,7 +350,9 @@ def verify_audit(audit_path, raw_en, raw_ua):
         raise ValueError("DLC translation differs from committed source inventory")
 
 
-def prepare(data, archive, tar, audit_path, base_esp, *, approved_plan=None):
+def prepare(data, archive, tar, audit_path, base_esp, *, approved_plan=None, extension=None):
+    if extension is not None and approved_plan is not None:
+        raise ValueError("extension must authorize its own plan")
     files = audit.index_data(data)
     if file_sha(archive) != ARCHIVE_SHA:
         raise ValueError("unreviewed source archive")
@@ -433,6 +435,11 @@ def prepare(data, archive, tar, audit_path, base_esp, *, approved_plan=None):
                 "selected_records": len(selected), "held_changed_records": len(review) - len(selected)}
         digest = sha(json_bytes(plan))
         plan["plan_sha256"] = digest
+        if extension is not None:
+            return extension(plan, files=files, master=master, base=base, esp=esp,
+                             source=source, selected=selected, english=english, ukrainian=ukrainian,
+                             base_refs=base_refs, base_mod=base_mod, overlaps=overlaps,
+                             raw_en=raw_en)
         if approved_plan is None:
             return plan, None
         if approved_plan != digest:

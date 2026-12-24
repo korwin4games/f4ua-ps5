@@ -27,6 +27,10 @@ Updated / Оновлено 2026-12-24. Released / Опубліковано — n
 
 **Фаза 4.2 · Кандидат 0.7.0.** Обидві приватні збірки пілота Wasteland Workshop збіглися. Усі 115 тестів пройшли. Під час підготовки наступних релізів перевірити об’єкти поселень, субтитри й чотири успадковані конфлікти базового ESP з пілотом і без нього. Зафіксувати результати окремо для кожної вітрини й моделі консолі. [УК](docs/phase42.uk.md)
 
+**Phase 4.2.2–4.2.3 · private PC experiments.** Review profile-bound conflict candidates (four inherited records) and test three DLC-only string tables with the byte-identical pilot. No runtime or console delivery claim; no version change. [EN](docs/phase423.md)
+
+**Фази 4.2.2–4.2.3 · приватні експерименти ПК.** Перевірити кандидати сумісності для фактичного профілю (чотири успадковані записи) і три таблиці лише DLC з байт-ідентичним пілотом. Без висновків про гру або консолі й без зміни версії. [УК](docs/phase423.uk.md)
+
 **Parallel retail check · Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
 
 **Паралельна перевірка в грі · фаза 5.4.2.** Порівняйте єдиного кандидата на роздрібній PS5 з робочою версією ПК. В архіві PS 472 поля у 45 роликах посилаються на спільні шрифти. На трьох платформах субтитри мають контур, а п’ять вкладок Pip-Boy — спільний кегль. Зафіксуйте парні сцени, перемикачі видимості, штатні підказки й вигляд після повного перезапуску. Власник підтвердив вільне поширення. Для трьох шрифтів із неповними повідомленнями ще потрібні джерела ліцензійних умов. [Коротка перевірка ПК і PS5](docs/phase542.uk.md#коротка-перевірка-пк-і-роздрібної-ps5)
