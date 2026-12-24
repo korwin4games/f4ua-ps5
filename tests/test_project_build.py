@@ -6,8 +6,62 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from tools import phase53, project_build
 from tools.project_build import ROOT
+
+
+class PrivateInputTests(unittest.TestCase):
+    def test_incomplete_legacy_build_uses_reviewed_pair_and_cached_font(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp).resolve()
+            build = checkout / "build"
+            legacy = build / "phase511"
+            reviewed = build / "phase511-reviewed"
+            cached = build / "phase52-fonts"
+            local = checkout / "local/phase52"
+            linked = checkout / "local/phase511-worktree/build/phase511"
+            for directory in (legacy, reviewed / phase53.MODE_A, linked / phase53.MODE_A, cached, local):
+                directory.mkdir(parents=True)
+            (legacy / phase53.PLUGIN).write_bytes(b"older plugin")
+            (linked / phase53.MODE_A / phase53.PLUGIN).touch()
+            (cached / "OFL.txt").touch()
+            with patch.object(phase53, "ROOT", checkout), patch.object(phase53, "BUILD", build):
+                self.assertEqual(phase53.defaults(), (linked, cached))
+                (reviewed / phase53.MODE_A / phase53.PLUGIN).touch()
+                self.assertEqual(phase53.defaults(), (reviewed, cached))
+
+                # An invalid selected input must fail, never fall through to another pair.
+                (legacy / phase53.MODE_A).mkdir()
+                (legacy / phase53.MODE_A / phase53.PLUGIN).write_bytes(b"unrecognized")
+                (local / "OFL.txt").touch()
+                self.assertEqual(phase53.defaults(), (legacy, local))
+                with self.assertRaisesRegex(ValueError, "Unrecognized input"):
+                    phase53.inputs(phase53.defaults()[0])
+
+    def test_launcher_passes_font_to_tests_and_preserves_explicit_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = Path(tmp).resolve()
+            cached = checkout / "build/phase52-fonts"
+            cached.mkdir(parents=True)
+            (cached / "OFL.txt").touch()
+            for name in ("tools", "tests", "Data"):
+                (checkout / name).mkdir()
+            configured = {"F4UA_PHASE511": str(checkout / "missing baseline"),
+                          "F4UA_FONT_DIR": str(checkout / "custom font")}
+            for overrides in ({}, configured):
+                env = {"F4UA_DATA": str(checkout / "Data"), **overrides}
+                with self.subTest(overrides=overrides), patch.dict(os.environ, env, clear=True), \
+                        patch.object(project_build.subprocess, "run") as run, patch("builtins.print"):
+                    run.return_value.returncode = 0
+                    project_build.main(["--builder", "tools.phase54", "--checkout", str(checkout),
+                                        "--install", "--", "--platform", "all"])
+                    self.assertEqual(run.call_count, 4)
+                    for call in run.call_args_list:
+                        child = call.kwargs["env"]
+                        self.assertEqual(child["F4UA_FONT_DIR"], overrides.get("F4UA_FONT_DIR", str(cached)))
+                        self.assertEqual(child.get("F4UA_PHASE511"), overrides.get("F4UA_PHASE511"))
 
 
 @unittest.skipUnless(os.name == "nt", "Windows command launcher")

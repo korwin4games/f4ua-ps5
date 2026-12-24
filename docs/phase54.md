@@ -32,6 +32,8 @@ To prepare all platforms for Creation Kit, close CK and run `.\install.cmd` with
 
 Start with the Python 3.10+, bsdtar, pinned English Data, original F4UA archive and Phase 5.1.1 inputs described in the Phase 5.3 guide. Building Xbox additionally uses the installed Fallout 4 CK **1.11.246.0**, Steam build **25654420**, and `Tools\Archive2\Archive2.exe`. Historical tests also use the documented Java and font inputs. No player target requires F4SE. [Source build and private prerequisites](phase53.md#rebuild)
 
+The source build prints the input directories it selected. Without `F4UA_PHASE511`, it looks for `localization-only/F4UABase.esp` in `build/phase511`, then `build/phase511-reviewed`, then the historical Phase 5.1.1 worktree. It reads both ESP variants, the BA2 files and the ownership maps from that single set. A failed hash check stops the build. Without `F4UA_FONT_DIR`, the launcher looks for `OFL.txt` in `local/phase52`, then `build/phase52-fonts`, before trying the shared font directory for a linked checkout. Keep `JetBrainsMono-Regular.ttf` beside its license. Explicit paths take precedence even when they are invalid. To check the selected paths and build all packages without installing them, run `.\install.cmd build`.
+
 ```powershell
 .\install.cmd build
 .\install.cmd build --platform xbox --from-phase53 local/phase53-worktree/build/phase53

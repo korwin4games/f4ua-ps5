@@ -10,6 +10,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA = Path(r"D:\Games\Steam\steamapps\common\Fallout 4\Data")
 
 
+def default_font_dir(checkout):
+    local = checkout / "local/phase52"
+    cached = checkout / "build/phase52-fonts"
+    if (local / "OFL.txt").is_file():
+        return local
+    if (cached / "OFL.txt").is_file():
+        return cached
+    return checkout.parent / "phase52" if checkout.parent.name == "local" else local
+
+
 def launch(argv):
     if not argv:
         return main(["--builder", "tools.phase54", "--install", "--", "--platform", "all"])
@@ -73,10 +83,7 @@ def main(argv):
     if args.builder == "tools.base_port":
         builder_args = ["--archive", str(archive), *builder_args]
     if args.builder in ("tools.phase53", "tools.phase54"):
-        font = checkout / "local/phase52"
-        if checkout.parent.name == "local" and not (font / "OFL.txt").exists():
-            font = checkout.parent / "phase52"
-        env.setdefault("F4UA_FONT_DIR", str(font))
+        env.setdefault("F4UA_FONT_DIR", str(default_font_dir(checkout)))
     builder = [sys.executable, "-m", args.builder]
     steps = [[*builder, "build", *builder_args]]
     if args.install is None or args.builder in ("tools.phase53", "tools.phase54"):

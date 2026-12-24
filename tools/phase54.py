@@ -185,6 +185,8 @@ def run(args, out):
         if args.from_phase53:
             esp, archive = import_phase53(args.from_phase53)
         else:
+            print(f"Phase 5.1.1 inputs: {args.baseline}", flush=True)
+            print(f"Phase 5.2 font directory: {args.font_dir}", flush=True)
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
         shared_movies = shared_interface(archive, args.data)

@@ -12,6 +12,7 @@ from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ENGLISH_SHA, ROOT, write_atomic
 from tools.phase12_inputs import ba2_directory, file_sha, sha
 from tools.phase52_labels import LABELS
+from tools.project_build import default_font_dir
 from tools.tables import compare, entries
 
 MODE_A = "localization-only"
@@ -177,15 +178,15 @@ def generate(data, baseline, font_dir, java, mode=MODE_B):
 
 def defaults():
     baseline = BUILD / "phase511"
-    font = ROOT / "local/phase52"
     worktrees = ROOT.parent if ROOT.parent.name == "local" else ROOT / "local"
     linked = worktrees / "phase511-worktree/build/phase511"
-    if not (baseline / MODE_A / PLUGIN).is_file() and linked.is_dir():
-        baseline = linked
-    if ROOT.parent.name == "local":
-        if not (font / "OFL.txt").exists():
-            font = ROOT.parent / "phase52"
-    return baseline, font
+    # Older builds lack the localization-only variant. Select one whole set,
+    # then let inputs() authenticate it without retrying other directories.
+    for directory in (baseline, BUILD / "phase511-reviewed", linked):
+        if (directory / MODE_A / PLUGIN).is_file():
+            baseline = directory
+            break
+    return baseline, default_font_dir(ROOT)
 
 
 def main():
