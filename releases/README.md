@@ -10,13 +10,13 @@
 
 ## What changed?
 
-Check the version on the Creation’s page, then open the matching notes. [0.6.7 candidate](0.6.7.md) · [0.6.6](0.6.6.md) · [0.6.5](0.6.5.md) · [0.6.4](0.6.4.md) · [0.6.3](0.6.3.md) · [0.6.2](0.6.2.md) · [0.6.1](0.6.1.md) · [0.6.0](0.6.0.md) · [0.5.0](0.5.0.md)
+Check the version on the Creation’s page, then open the matching notes. [0.7.0 candidate](0.7.0.md) · [0.6.7 candidate](0.6.7.md) · [0.6.6](0.6.6.md) · [0.6.5](0.6.5.md) · [0.6.4](0.6.4.md) · [0.6.3](0.6.3.md) · [0.6.2](0.6.2.md) · [0.6.1](0.6.1.md) · [0.6.0](0.6.0.md) · [0.5.0](0.5.0.md)
 
 ## Roadmap
 
 - **PS5** — The base-game localization is available. We’re checking menu fonts, subtitle readability and quest progression on console.
 - **Windows PC** — On Steam, we’ve tested the main menu, keyboard and mouse input, and loading a Sanctuary Hills save. Gameplay and controller checks are next, along with testing the Microsoft Store and Epic editions.
 - **Xbox Series X/S** — The package has passed checks on PC. Installation and gameplay still need testing on both console models.
-- **DLC** — After the base game passes testing, we plan to port and test each of the six official add-ons as a separate module.
+- **DLC** — We audited all six official add-ons. The separate Wasteland Workshop pilot passed editor checks. In-game testing is planned for upcoming releases.
 
 [Full roadmap](../ROADMAP.md) · [Build and testing guide](../docs/phase54.md)

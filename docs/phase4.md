@@ -22,7 +22,9 @@ The empty Contraptions Workshop ILSTRINGS is a real, valid empty table. Creation
 
 ## Phase 4.1 — read-only preflight
 
-Run from the checkout on the licensed Windows authoring machine (PowerShell; substitute your actual paths and a 7z-capable bsdtar if necessary):
+If `DLCRobot - Voices_en.ba2` is GNRL v7, use the [Phase 4.2 listing and digest procedure](phase42.md#repeat-automatron-audit-directly-in-data). The command below stops on v7 and can overwrite an existing `audit.json`. Keep a copy of any earlier audit for comparison.
+
+For supported archives, run the following commands from the repository root on Windows with the licensed game and a 7z-capable bsdtar. Adjust the paths for your installation.
 
 ```powershell
 New-Item -ItemType Directory -Force build/phase4 | Out-Null
@@ -47,4 +49,4 @@ The JSON contains metadata, not English or Ukrainian strings. Keep it under `bui
 2. **4.3: scalable converter.** Use one converter for all targets with explicit per-module ownership and approved field rules. Keep native master order, FormID identity, reference indices, nested groups, gameplay fields and voice assets intact. A record overriding a dependency can have a different FormID owner from its containing localized master. Prove that the planned ESP's master index order preserves the source references (including VMAD and group labels) or reject it; do not blindly reuse the base ESP header. Review conflicts with the base translation and among installed DLCs. Generate a separate optional plugin and any necessary platform-specific archive for each DLC; confirm required master and localization dependencies in CK. No mandatory DLC dependency on F4UABase.esp. DLC archives must not ship competing global interface/font resources; reuse the base package. Preserve the base ESP and archive digests from [Phase 5.4.3](phase543.md). Extend the opt-in build/staging workflow only after the pilot is reproducible.
 3. **4.4: remaining five DLCs and retail tests.** Repeat the same gates for each module, then test subsets, all six together, and removal or disabled modules without requiring unowned DLC. Confirm English voice, dialogue/subtitles, quest progression, terminals/books (four font faces), item names and settlement UI. Test CK upload preparation independently of real PC (keyboard/controller), Xbox Series X, Xbox Series S and native PS5 cold launch/enable/disable and rollback. Never count host validation as a console pass.
 
-The developer still needs the private source archive, the installed official Windows game/DLC masters and archives, and the authoring-machine CK for these gates. The first preflight implementation was tested with original synthetic inputs only: 9 new tests pass; Python discovery runs 106 tests (76 pass, 30 skipped for Windows/private inputs). The no-argument launcher's Python entry point refuses to stage without the stock base files. Actual Windows `install.cmd`, DLC audit, CK build, plugin packaging and runtime verification remain pending. No changes to the base converter, release `VERSION`, or installation workflow in Phase 4.1.
+On December 24, 2026, the direct audit of all six installed DLCs matched all 44,215 string IDs. See the [0.7.0 candidate](../releases/0.7.0.md) for the scope of the Wasteland Workshop pilot.
