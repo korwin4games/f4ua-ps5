@@ -178,10 +178,12 @@ class PilotTests(unittest.TestCase):
                 pilot.prepare(data, source, "unused", audit_path, base_esp)
 
     def test_private_candidate_destination_and_no_overwrite(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(pilot, "ROOT", Path(tmp)):
+        # Match the resolved project root even when Windows TEMP uses a short path (RUNNER~1).
+        with tempfile.TemporaryDirectory() as tmp, patch.object(pilot, "ROOT", Path(tmp).resolve()):
             candidate = b"fixture"
             plan = {"readback": {"sha256": sha(candidate)}}
             dest = pilot.save_candidate(plan, candidate, "test")
+            self.assertEqual(dest, Path(tmp).resolve() / "build/phase4/pilot-test")
             self.assertEqual((dest / pilot.PILOT).read_bytes(), candidate)
             with self.assertRaisesRegex(ValueError, "already exists"):
                 pilot.save_candidate(plan, candidate, "test")
