@@ -34,9 +34,9 @@ CHANGED_TAGS = {b"CONT": {"KSIZ", "KWDA", "PTRN"}, b"FLST": {"LNAM"}}
 CK_CELL_HOLDS = {0x000BE3: 0x1F2, 0x00091F: 0xF3, 0x000C10: 0xB9}
 
 
-def validate_profile(profile, installed):
+def validate_profile(profile, installed, *, owner=pilot.OWNER):
     """Require an observed, isolated, full official + base active order."""
-    names = {n.casefold(): n for n in (audit.BASE, pilot.OWNER, *installed, BASE_ESP)}
+    names = {n.casefold(): n for n in (audit.BASE, owner, *installed, BASE_ESP)}
     if not isinstance(profile, list) or any(not isinstance(p, str) for p in profile):
         raise ValueError("profile must be an ordered JSON array of active plugin names")
     if len(profile) != len(names) or set(p.casefold() for p in profile) != names.keys():
@@ -168,11 +168,11 @@ def archive_tables(english, ukrainian, unmapped, bad, inline, *, ck_held=frozens
     return merged, rows
 
 
-def pack_tables(files, origins, raw_en, merged):
+def pack_tables(files, origins, raw_en, merged, *, owner=pilot.OWNER):
     names = {name: assets.encode_table(kind, merged[kind])
-             for name, kind in audit.table_names(pilot.OWNER).items()}
+             for name, kind in audit.table_names(owner).items()}
     headers = []
-    for name, kind in sorted(audit.table_names(pilot.OWNER).items()):
+    for name, kind in sorted(audit.table_names(owner).items()):
         with files[origins[kind].casefold()].open("rb") as stream:
             found = [(i, row) for i, row in enumerate(ba2_directory(stream)) if row[0] == name]
             if len(found) != 1 or assets.extract(stream, found[0][1]) != raw_en[kind]:
@@ -183,7 +183,7 @@ def pack_tables(files, origins, raw_en, merged):
     rows = list(ba2_directory(stream))
     if len(rows) != len(names) or {r[0] for r in rows} != names.keys():
         raise ValueError("unexpected BA2 membership")
-    decoded = {audit.table_names(pilot.OWNER)[r[0]]: assets.extract(stream, r) for r in rows}
+    decoded = {audit.table_names(owner)[r[0]]: assets.extract(stream, r) for r in rows}
     if parse_tables(decoded) != merged:
         raise ValueError("archive table readback differs")
     return blob
@@ -236,19 +236,25 @@ def prepare(data, archive, tar, audit_path, base_esp, profile, *, approved_plan=
 
 
 def save_candidate(plan, artifacts, run):
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", run):
+    if set(artifacts) not in ({pilot.PILOT, ARCHIVE}, {pilot.PILOT, ARCHIVE, COMPAT}):
+        raise ValueError("unexpected artifact set")
+    return save_private(plan, artifacts, run, "continuation")
+
+
+def save_private(plan, artifacts, run, prefix):
+    if not all(re.fullmatch(r"[A-Za-z0-9_-]+", part) for part in (prefix, run)):
         raise ValueError("invalid run name")
     root = pilot.ROOT / "build/phase4"
     if root.resolve() != root.absolute():
         raise ValueError("unsafe build directory symlink")
     root.mkdir(parents=True, exist_ok=True)
-    destination = root / ("continuation-" + run)
+    destination = root / (prefix + "-" + run)
     if destination.exists() or destination.is_symlink():
         raise ValueError("continuation output already exists")
     tmp = Path(tempfile.mkdtemp(prefix=".continuation-", dir=root))
     try:
-        if set(artifacts) not in ({pilot.PILOT, ARCHIVE}, {pilot.PILOT, ARCHIVE, COMPAT}):
-            raise ValueError("unexpected artifact set")
+        if any(not re.fullmatch(r"[A-Za-z0-9_ -]+[.](esp|ba2)", name) for name in artifacts):
+            raise ValueError("unexpected artifact path")
         if artifacts.keys() != plan["artifact_sha256"].keys():
             raise ValueError("artifact manifest mismatch")
         for name, blob in artifacts.items():

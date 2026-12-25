@@ -146,7 +146,7 @@ def format_issues(english, ukrainian):
     return result
 
 
-def classify(master, records, english, ukrainian, overlap_keys):
+def classify(master, records, english, ukrainian, overlap_keys, *, owner=OWNER):
     """Map all recognized fields, withholding entire records on any uncertainty."""
     bad = format_issues(english, ukrainian)
     mapped = set()
@@ -165,8 +165,8 @@ def classify(master, records, english, ukrainian, overlap_keys):
         if not any(english[k][sid] != ukrainian[k][sid] for k, sid in pairs):
             continue
         reasons = []
-        if key[0] != OWNER:
-            reasons.append("base_owned")
+        if key[0] != owner:
+            reasons.append("base_owned" if key[0] == audit.BASE else "dependency_owned")
         if key in overlap_keys:
             reasons.append("overlap")
         if len(path) != 1 or path[0][:8] != sig + bytes(4):
@@ -240,16 +240,17 @@ def cue_report(bad, records, master, english, ukrainian):
     return result
 
 
-def header(count):
+def header(count, masters=MASTERS):
+    if not masters or masters[0] != audit.BASE or len(set(masters)) != len(masters):
+        raise ValueError("invalid plugin master order")
     detail, parts = plugin_header(count)
-    # Preserve the stock file-relative index 00 (base) and 01 (DLC). The
-    # candidate owns no new records; it never adds a dependency on the base mod.
-    parts = [*parts[:-1], (b"MAST", OWNER.encode("ascii") + b"\0"),
-             (b"DATA", bytes(8)), parts[-1]]
-    return pack_record(b"TES4", detail, parts)
+    extra = []
+    for name in masters[1:]:
+        extra.extend([(b"MAST", name.encode("ascii") + bytes(1)), (b"DATA", bytes(8))])
+    return pack_record(b"TES4", detail, [*parts[:-1], *extra, parts[-1]])
 
 
-def build_plugin(master, selected, ukrainian, *, allowed_owners=(OWNER,)):
+def build_plugin(master, selected, ukrainian, *, allowed_owners=(OWNER,), masters=MASTERS, plugin=PILOT):
     if not selected or any(key[0] not in allowed_owners for key in selected):
         raise ValueError("no eligible records or unexpected record owner")
     chunks, count, actual = [], 0, set()
@@ -260,7 +261,7 @@ def build_plugin(master, selected, ukrainian, *, allowed_owners=(OWNER,)):
         # Walk physical top groups, never merge equal group headers or copy a
         # structural parent. A selected record must be a direct child.
         for path, sig, hdr, start, stop in br.records(group, 0, len(group)):
-            key = form_key(form_id(hdr), MASTERS)
+            key = form_key(form_id(hdr), masters)
             if key not in selected:
                 continue
             if path or key in actual or (detail,) != selected[key][0] or hdr != selected[key][2]:
@@ -277,8 +278,9 @@ def build_plugin(master, selected, ukrainian, *, allowed_owners=(OWNER,)):
         pos = end
     if actual != selected.keys():
         raise ValueError("not all selected forms emitted")
-    candidate = header(count) + b"".join(chunks)
-    verified = verify_plugin(candidate, master, selected, ukrainian, allowed_owners=allowed_owners)
+    candidate = header(count, masters) + b"".join(chunks)
+    verified = verify_plugin(candidate, master, selected, ukrainian, allowed_owners=allowed_owners,
+                             masters=masters, plugin=plugin)
     return candidate, verified
 
 
@@ -295,10 +297,10 @@ def physical_selection(data, owners, selected):
     return result
 
 
-def verify_plugin(candidate, master, selected, ukrainian, *, allowed_owners=(OWNER,)):
+def verify_plugin(candidate, master, selected, ukrainian, *, allowed_owners=(OWNER,), masters=MASTERS, plugin=PILOT):
     from itertools import zip_longest
     _, _, pos = poc.record(candidate, 0, b"TES4")
-    actual = index_records(candidate, (*MASTERS, PILOT))
+    actual = index_records(candidate, (*masters, plugin))
     if list(actual) != list(selected):
         raise ValueError("candidate record set/order changed")
     # Verify every physical group and the generated dependency/header count.
@@ -306,11 +308,11 @@ def verify_plugin(candidate, master, selected, ukrainian, *, allowed_owners=(OWN
     while off < len(candidate):
         _, _, off = poc.record(candidate, off, b"GRUP", group=True)
         groups += 1
-    expected_groups = physical_selection(master, MASTERS, selected)
+    expected_groups = physical_selection(master, masters, selected)
     if (groups != len(expected_groups)
-            or physical_selection(candidate, (*MASTERS, PILOT), selected) != expected_groups):
+            or physical_selection(candidate, (*masters, plugin), selected) != expected_groups):
         raise ValueError("candidate physical groups changed")
-    if candidate[:pos] != header(len(actual) + groups):
+    if candidate[:pos] != header(len(actual) + groups, masters):
         raise ValueError("candidate header/master order changed")
     intact = 0
     for key, rec in actual.items():
