@@ -1,9 +1,24 @@
 # Phase 4.2.2–4.2.3 — Wasteland Workshop continuation
 
-Experimental PC-only branch. Phase 4.2.1 retail verification is still required.
+Steam pilot verified on a sample. Console verification remains open.
 The 0.6.6 base package, root installer, release version, and byte-identical
 448-record pilot are unchanged. No release, console delivery or production
 installation is authorized by these tools.
+
+## PC verification on 2026-12-25
+
+The author's a06fc6b report on Steam 1.11.240.0 supports proceeding to 4.3.
+124/124 tests passed. Both CK logs matched the 1,594-line control.
+All 619 IDs remained, with only three CELL values changed. BA2 SHA-256
+1088cab3eef32e927920f95a832f023ceb117aa6df2b8f666d8088ad077ef609.
+
+Clean, A, B, C, D and restored A all exited via the main menu with code 0.
+Restoring the official CSG/CDX files cleared the visual artifacts. Direct exit
+0xC0000005 remains a separate issue. C/D opened the archive and 11/11 sampled
+archive-only names changed between B and C, four verified in menus. In D,
+Compat loaded last. Both containers and restored cage and neon categories
+passed (4/4). Total sample 37/590 forms, 18/18 profile files restored.
+Earlier blockers below are historical reproduction notes.
 
 ## 4.2.2 — four inherited conflicts
 
@@ -41,7 +56,7 @@ records reviewed, identical builds and all 619 table IDs preserved on
 Steam Fallout 4 1.11.240.0, CK 1.11.246.0 and xEdit/FO4Dump 4.1.5f x64.
 With the experimental BA2, two CK runs reported three new InitItem failures
 (18 added diagnostic lines); without it the warning log matched the control.
-The candidate is **NO-GO** until the corrected archive passes CK.
+This initially blocked d07e928. The a06fc6b retest above cleared the CK gate.
 
 | DLCworkshop01.esm CELL FormID (file-relative) | FULL .strings ID |
 | --- | --- |

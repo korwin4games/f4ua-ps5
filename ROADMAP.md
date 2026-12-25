@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-24. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-25. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Updated / Оновлено 2026-12-24. Released / Опубліковано — n
 | 1.2 — Extended PoC / Розширений тест | Superseded by Phase 3 / Замінено фазою 3 | The 11-record route, subtitles, English audio, progression and rollback are base-game regression checks. Маршрут з 11 записів, субтитри, англійська озвучка, поступ і відкат входять до перевірки базової гри. |
 | 2 — Base converter / Конвертер | Implemented for pinned base master / Реалізовано для базової гри | Reproducible mapping/build; review token differences, gaps, nested records, conflicts and version changes. Generalization to DLC remains open. |
 | 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
-| 4 — DLC | Phase 4.2 verified in CK and xEdit / Фазу 4.2 перевірено в CK та xEdit | Test the separate Wasteland Workshop pilot in game during upcoming releases. Перевірити окремий пілот Wasteland Workshop у грі під час підготовки наступних релізів. [0.7.0](releases/0.7.0.md) · [EN](docs/phase42.md) · [УК](docs/phase42.uk.md) |
+| 4 — DLC | Steam pilot passed / Пілот Steam пройдено | 4.3 — reusable converter and Contraptions Workshop / Спільний конвертер і Contraptions Workshop. [EN](docs/phase423.md) · [УК](docs/phase423.uk.md) |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -27,9 +27,9 @@ Updated / Оновлено 2026-12-24. Released / Опубліковано — n
 
 **Фаза 4.2 · Кандидат 0.7.0.** Обидві приватні збірки пілота Wasteland Workshop збіглися. Усі 115 тестів пройшли. Під час підготовки наступних релізів перевірити об’єкти поселень, субтитри й чотири успадковані конфлікти базового ESP з пілотом і без нього. Зафіксувати результати окремо для кожної вітрини й моделі консолі. [УК](docs/phase42.uk.md)
 
-**Phase 4.2.2–4.2.3 · private PC experiments (NO-GO).** The author reported 122/122 tests and four eligible conflicts at d07e928, but CK rejected three CELL names in the BA2. Retest the targeted English fallback; the pilot is unchanged. C/D runtime and console delivery remain open; no version change. [EN](docs/phase423.md)
+**4.2.2–4.2.3 · Steam GO for development.** Author verified 11 archive-only samples and four conflicts in configuration D. Console checks pending. [EN](docs/phase423.md)
 
-**Фази 4.2.2–4.2.3 · приватні експерименти ПК (NO-GO).** Автор повідомив про 122/122 тестів і чотири допустимі конфлікти на d07e928, але CK відхилив три назви CELL у BA2. Повторно перевірити адресний англійський резерв; пілот не змінено. Ігрові C/D і консолі ще не перевірені; версія незмінна. [УК](docs/phase423.uk.md)
+**4.2.2–4.2.3 · Steam, можна продовжувати розробку.** Автор перевірив 11 архівних назв та 4 конфлікти у D. Консолі ще не перевірено. [УК](docs/phase423.uk.md)
 
 **Parallel retail check · Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
 
