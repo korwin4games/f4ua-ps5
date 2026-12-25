@@ -1,5 +1,6 @@
 """Synthetic-only continuation tests. Never include game assets."""
 from contextlib import ExitStack
+from copy import deepcopy
 import io
 import json
 from pathlib import Path
@@ -107,6 +108,57 @@ class ContinuationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed"):
                 ext.pack_tables(files, origins, original, merged)
 
+    def test_ck_cell_hold_exact_binding_and_ambiguity(self):
+        ids = set(ext.CK_CELL_HOLDS.values())
+        master = plugin([audit.BASE], group(b"CELL", *(
+            simple(b"CELL", 0x01000000 | form, sid) for form, sid in ext.CK_CELL_HOLDS.items())))
+        en = {".strings": {sid: b"Short original" for sid in ids},
+              ".dlstrings": {}, ".ilstrings": {}}
+        ua = {".strings": {sid: b"Long synthetic translated name" for sid in ids},
+              ".dlstrings": {}, ".ilstrings": {}}
+        _, review, _, _ = pilot.classify(master, pilot.index_records(master, pilot.MASTERS), en, ua, set())
+        holds = ext.verify_ck_cell_holds(review, en, ua)
+        self.assertEqual({(r["form_owner"], int(r["object_id"], 16), int(r["id"], 16))
+                          for r in holds},
+                         {(pilot.OWNER, form, sid) for form, sid in ext.CK_CELL_HOLDS.items()})
+        self.assertTrue(all(r["delivery"] == "held_ck_cell" for r in holds))
+        for field, value in (("signature", "MISC"), ("form", "00000BE3"), ("delivery", "inline_pilot")):
+            bad = deepcopy(review)
+            bad[0][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "identity mismatch"):
+                ext.verify_ck_cell_holds(bad, en, ua)
+        bad = deepcopy(review)
+        bad[0]["fields"][0]["tag"] = "DESC"
+        with self.assertRaisesRegex(ValueError, "identity mismatch"):
+            ext.verify_ck_cell_holds(bad, en, ua)
+        bad = deepcopy(review)
+        bad[0]["fields"].append(deepcopy(bad[0]["fields"][0]))
+        with self.assertRaisesRegex(ValueError, "missing or shared"):
+            ext.verify_ck_cell_holds(bad, en, ua)
+        with self.assertRaisesRegex(ValueError, "missing or shared"):
+            ext.verify_ck_cell_holds(review[:-1], en, ua)
+
+    def test_ck_fallback_changes_exactly_three_table_values(self):
+        ids = set(ext.CK_CELL_HOLDS.values())
+        pairs = {(".strings", sid) for sid in ids}
+        en = {kind: {sid: b"Old" for sid in ids | {7}} for kind in (".strings", ".dlstrings", ".ilstrings")}
+        ua = {kind: {sid: b"New" for sid in values} for kind, values in en.items()}
+        previous, _ = ext.archive_tables(en, ua, set(), set(), set())
+        corrected, rows = ext.archive_tables(en, ua, set(), set(), set(), ck_held=pairs)
+        self.assertEqual({(k, sid) for k in previous for sid in previous[k]
+                          if previous[k][sid] != corrected[k][sid]}, pairs)
+        self.assertEqual({(r["table"], int(r["id"], 16)) for r in rows
+                          if r["delivery"] == "held_ck_cell"}, pairs)
+        self.assertTrue(all(corrected[k][sid] == en[k][sid] for k, sid in pairs))
+        self.assertTrue(all(corrected[k].keys() == en[k].keys() for k in en))
+        self.assertTrue(all(corrected[k] == ua[k] for k in (".dlstrings", ".ilstrings")))
+        for unmapped, bad, inline in ((pairs, set(), set()), (set(), pairs, set()), (set(), set(), pairs)):
+            with self.assertRaisesRegex(ValueError, "fallback table scope"):
+                ext.archive_tables(en, ua, unmapped, bad, inline, ck_held=pairs)
+        with self.assertRaisesRegex(ValueError, "fallback table scope"):
+            ext.archive_tables(en, ua, set(), set(), set(), ck_held={(".dlstrings", next(iter(ids)))})
+        self.assertTrue(all(value == b"New" for k in ua for value in ua[k].values()))
+
     def test_plan_build_real_pipeline_and_determinism(self):
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
             data = Path(tmp)
@@ -116,17 +168,21 @@ class ContinuationTests(unittest.TestCase):
             mod = plugin([audit.BASE], group(b"FLST", record(b"FLST", 0, 9,
                          field(b"FULL", b"New" + bytes(1)) + field(b"LNAM", struct.pack("<I", 23)))), flags=0)
             master = plugin([audit.BASE], group(b"MISC", item(0x01000001, 7)),
-                            group(b"FLST", simple(b"FLST", 9, 7, field(b"LNAM", struct.pack("<I", 25)))))
+                            group(b"FLST", simple(b"FLST", 9, 7, field(b"LNAM", struct.pack("<I", 25)))),
+                            group(b"CELL", *(simple(b"CELL", 0x01000000 | form, sid)
+                                             for form, sid in ext.CK_CELL_HOLDS.items())))
             base_esp = data / ext.BASE_ESP
             for path, blob in ((data / audit.BASE, base), (data / pilot.OWNER, master), (base_esp, mod)):
                 path.write_bytes(blob)
-            en, ua = raw_tables({7: b"Old"}), raw_tables({7: b"New"})
+            en_values = {7: b"Old", **{sid: b"Original" for sid in ext.CK_CELL_HOLDS.values()}}
+            ua_values = {7: b"New", **{sid: b"Translated" for sid in ext.CK_CELL_HOLDS.values()}}
+            en, ua = raw_tables(en_values), raw_tables(ua_values)
             (data / "Fallout4 - Interface.ba2").write_bytes(archive(audit.BASE, en))
             (data / "DLCworkshop01 - Main.ba2").write_bytes(archive(pilot.OWNER, en))
             pins = {"ARCHIVE_SHA": sha(source_archive.read_bytes()), "PILOT_MASTER_SHA": sha(master),
                     "MASTER_SHA": sha(base), "BASE_ESP_SHA": sha(mod), "ENGLISH_SHA": pilot.hashes(en),
-                    "UA_SHA": pilot.hashes(ua), "EXPECTED_COUNTS": {".strings": 1, ".dlstrings": 0, ".ilstrings": 0},
-                    "EXPECTED_RECORDS": 2, "EXPECTED_BASE_OWNED": 1, "EXPECTED_CHANGED": 1,
+                    "UA_SHA": pilot.hashes(ua), "EXPECTED_COUNTS": {".strings": 4, ".dlstrings": 0, ".ilstrings": 0},
+                    "EXPECTED_RECORDS": 5, "EXPECTED_BASE_OWNED": 1, "EXPECTED_CHANGED": 4,
                     "UNMAPPED": {}, "CUES": {}, "BASE_OVERLAPS": {9}}
             for name, value in pins.items():
                 stack.enter_context(patch.object(pilot, name, value))
@@ -143,6 +199,15 @@ class ContinuationTests(unittest.TestCase):
             before = {p.name: sha(p.read_bytes()) for p in data.iterdir()}
             plan, artifacts = ext.prepare(*args, self.order)
             self.assertIsNone(artifacts)
+            self.assertEqual(plan["table_counts"]["held_ck_cell"], 3)
+            self.assertEqual(len(plan["ck_cell_holds"]), 3)
+            self.assertEqual(sum(f["table_candidate"] == "held_ck_cell"
+                                 for r in plan["held_record_review"] for f in r["fields"]), 3)
+            with patch.object(ext, "CK_CELL_HOLDS", {}):
+                legacy_plan, legacy = ext.prepare(*args, self.order)
+                _, legacy = ext.prepare(*args, self.order, approved_plan=legacy_plan["plan_sha256"])
+            with self.assertRaisesRegex(ValueError, "plan hash mismatch"):
+                ext.prepare(*args, self.order, approved_plan=legacy_plan["plan_sha256"])
             self.assertEqual(plan["parent_plan_sha256"], previous["plan_sha256"])
             with self.assertRaisesRegex(ValueError, "plan hash mismatch"):
                 ext.prepare(*args, self.order, approved_plan="wrong")
@@ -151,6 +216,13 @@ class ContinuationTests(unittest.TestCase):
             second, b = ext.prepare(*args, self.order, approved_plan=approved)
             self.assertEqual((first, a), (second, b))
             self.assertEqual(a[pilot.PILOT], baseline)
+            self.assertEqual(a[pilot.PILOT], legacy[pilot.PILOT])
+            self.assertEqual(a[ext.COMPAT], legacy[ext.COMPAT])
+            self.assertNotEqual(a[ext.ARCHIVE], legacy[ext.ARCHIVE])
+            stream = io.BytesIO(a[ext.ARCHIVE])
+            members = {audit.table_names(pilot.OWNER)[row[0]]: assets.extract(stream, row)
+                       for row in list(ba2_directory(stream))}
+            self.assertEqual(members, raw_tables({**en_values, 7: b"New"}))
             self.assertEqual(set(a), {pilot.PILOT, ext.ARCHIVE, ext.COMPAT})
             self.assertEqual(before, {p.name: sha(p.read_bytes()) for p in data.iterdir()})
             stack.enter_context(patch.object(pilot, "ROOT", data.resolve()))

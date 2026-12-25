@@ -28,6 +28,10 @@ PILOT_SHA = "88bb753a10fa6b560564b71a52f827155a42af0bf740a1f8ee5426f026852c6e"
 REVIEWED = {0x245AA7: b"CONT", 0x245AA8: b"CONT",
             0x249E4B: b"FLST", 0x249E4C: b"FLST"}
 CHANGED_TAGS = {b"CONT": {"KSIZ", "KWDA", "PTRN"}, b"FLST": {"LNAM"}}
+# CK 1.11.246.0: d07e928's archive caused three InitItem failures.
+# File-relative object IDs in DLCworkshop01.esm, not global load order IDs.
+# Do not apply the base game's CELL length rules to unrelated DLC fields.
+CK_CELL_HOLDS = {0x000BE3: 0x1F2, 0x00091F: 0xF3, 0x000C10: 0xB9}
 
 
 def validate_profile(profile, installed):
@@ -93,19 +97,64 @@ def compatibility(order, master, base, esp, source, base_refs, base_mod, overlap
     return selected, rows
 
 
-def archive_tables(english, ukrainian, unmapped, bad, inline):
+def verify_ck_cell_holds(review, english, ukrainian):
+    """Bind each CK fallback to one changed, held DLC-owned CELL.FULL slot.
+
+    The authenticated Phase 4.2 review includes every recognized reference to
+    a changed ID, including references in non-pilot records. Refuse to apply
+    an ID-level fallback if it would also change another recognized field.
+    """
+    if len(set(CK_CELL_HOLDS.values())) != len(CK_CELL_HOLDS):
+        raise ValueError("duplicate CK CELL fallback ID")
+    expected = {(".strings", sid): form for form, sid in CK_CELL_HOLDS.items()}
+    hits = {pair: [] for pair in expected}
+    for row in review:
+        for field in row["fields"]:
+            pair = field["table"], int(field["id"], 16)
+            if pair in hits:
+                hits[pair].append((row, field))
+    rows = []
+    for pair, form in sorted(expected.items()):
+        kind, sid = pair
+        if len(hits[pair]) != 1:
+            raise ValueError(f"CK CELL fallback missing or shared binding: {sid:08X}")
+        row, field = hits[pair][0]
+        if (pilot.form_key(int(row["form"], 16), pilot.MASTERS) != (pilot.OWNER, form)
+                or row["signature"] != "CELL" or row["delivery"] != "held"
+                or field["tag"] != "FULL" or field["occurrence"] != 0):
+            raise ValueError(f"CK CELL fallback identity mismatch: {sid:08X}")
+        en, ua = english[kind][sid], ukrainian[kind][sid]
+        if en == ua:
+            raise ValueError(f"unexpected unchanged CK CELL fallback: {sid:08X}")
+        rows.append({"form_owner": pilot.OWNER, "object_id": f"{form:06X}", "form": row["form"],
+                     "signature": "CELL", "field": "FULL", "table": kind, "id": f"{sid:08X}",
+                     "english_bytes": len(en), "ukrainian_bytes": len(ua),
+                     "delivery": "held_ck_cell", "reason": "ck_inititem_regression",
+                     "evidence": {"commit": "d07e928", "ck_version": "1.11.246.0"}})
+    return rows
+
+
+def archive_tables(english, ukrainian, unmapped, bad, inline, *, ck_held=frozenset()):
     # Preserve exact table ownership and all English fallback keys.
     if (english.keys() != ukrainian.keys()
             or set(english) != set(audit.table_names(pilot.OWNER).values())
             or any(english[k].keys() != ukrainian[k].keys() for k in english)):
         raise ValueError("archive table key mismatch")
+    # A CELL fallback must be disjoint from the pre-existing fallback and
+    # inline sets; the ESPs must stay byte-identical.
+    if (set(ck_held) & (set(unmapped) | set(bad) | set(inline))
+            or any(kind != ".strings" or sid not in english[kind]
+                   or english[kind][sid] == ukrainian[kind][sid] for kind, sid in ck_held)):
+        raise ValueError("unexpected CK CELL fallback table scope")
     merged, rows = {}, []
     for kind in sorted(english):
         merged[kind] = {}
         for sid, original in english[kind].items():
             pair = kind, sid
             target = ukrainian[kind][sid]
-            if pair in unmapped:
+            if pair in ck_held:
+                delivery = "held_ck_cell"
+            elif pair in unmapped:
                 delivery = "held_unmapped"
             elif pair in bad:
                 delivery = "held_format"
@@ -151,7 +200,16 @@ def prepare(data, archive, tar, audit_path, base_esp, profile, *, approved_plan=
             raise ValueError("published pilot reference hash changed")
         inline = {(kind, sid) for rec in selected.values()
                   for _, _, _, _, kind, sid in br.localized(rec[1], pilot.payload(master, rec)) if sid}
-        merged, rows = archive_tables(english, ukrainian, pilot.UNMAPPED, pilot.format_issues(english, ukrainian), inline)
+        ck_cells = verify_ck_cell_holds(parent["record_review"], english, ukrainian)
+        ck_held = {(row["table"], int(row["id"], 16)) for row in ck_cells}
+        # A compatibility record must not carry a held CK table slot either.
+        compat_slots = {(kind, sid) for rec in compat.values()
+                        for _, _, _, _, kind, sid in br.localized(rec[1], pilot.payload(master, rec)) if sid}
+        if ck_held & compat_slots:
+            raise ValueError("CK CELL fallback intersects compatibility record")
+        merged, rows = archive_tables(english, ukrainian, pilot.UNMAPPED,
+                                      pilot.format_issues(english, ukrainian), inline,
+                                      ck_held=ck_held)
         artifacts = {pilot.PILOT: pilot_bytes,
                      ARCHIVE: pack_tables(files, parent["english_archive"], raw_en, merged)}
         reports = {pilot.PILOT: pilot_report}
@@ -166,7 +224,7 @@ def prepare(data, archive, tar, audit_path, base_esp, profile, *, approved_plan=
                 "input_hashes": parent["input_hashes"], "other_installed_official_masters": parent["other_installed_official_masters"],
                 "observed_profile": order, "required_candidate_order": [*order, pilot.PILOT] + ([COMPAT] if compat else []),
                 "compatibility": conflicts, "held_record_review": held,
-                "unmapped": parent["unmapped"], "cue_review": parent["cue_review"],
+                "unmapped": parent["unmapped"], "cue_review": parent["cue_review"], "ck_cell_holds": ck_cells,
                 "table_review": rows, "table_counts": dict(Counter(r["delivery"] for r in rows)),
                 "readback": reports, "artifact_sha256": {name: sha(blob) for name, blob in artifacts.items()}}
         digest = sha(pilot.json_bytes(plan))

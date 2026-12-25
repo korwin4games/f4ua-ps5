@@ -28,11 +28,58 @@ records), create `F4UAWastelandPilot - Main.ba2` with exactly the three
 `strings/dlcworkshop01_en.*strings` members, using original path metadata.
 Use the pinned English tables as a complete fallback and overlay only
 format-checked, mapped Ukrainian IDs from the matching table kind. Hold all
-five unmapped IDs and two angle-bracket cues in English. The ESP is identical
-to the original pilot. No new scripts, records, fonts, global UI assets,
+five unmapped IDs, two angle-bracket cues and three CK CELL fallbacks in English.
+The ESP is identical to the original pilot. No new scripts, records, fonts, global UI assets,
 voices or base-game tables. The archive is a PC mounting hypothesis: an
 inline override or another master can still win. Counts in plan.json describe
 candidate table bytes, not verified player-visible translations.
+
+## CK regression gate — local report for d07e928
+
+The author reported 122/122 tests, 4/4 eligible conflicts, 142/142 held
+records reviewed, identical builds and all 619 table IDs preserved on
+Steam Fallout 4 1.11.240.0, CK 1.11.246.0 and xEdit/FO4Dump 4.1.5f x64.
+With the experimental BA2, two CK runs reported three new InitItem failures
+(18 added diagnostic lines); without it the warning log matched the control.
+The candidate is **NO-GO** until the corrected archive passes CK.
+
+| DLCworkshop01.esm CELL FormID (file-relative) | FULL .strings ID |
+| --- | --- |
+| 01000BE3 | 000001F2 |
+| 0100091F | 000000F3 |
+| 01000C10 | 000000B9 |
+
+The targeted fallback restores exact original English bytes for only these
+three table values. No global CELL length threshold or truncation is added.
+Each ID must have exactly one recognized changed binding, to the expected
+DLC-owned held CELL.FULL, and must not be in the existing unmapped,
+format-review, inline or compatibility sets. Ambiguous or changed bindings
+stop the build. The new plan lists these as `held_ck_cell` with binding,
+byte lengths and evidence; it requires fresh approval. Source tables remain
+unchanged. The previous private BA2 SHA-256 was
+`2826b5e998ea503b5e2727bc296523dfa0bc95f5f69726a2dbbe90a34ef4b094`;
+the new SHA must be measured locally. Both ESPs must remain byte-identical
+to d07e928 for the same observed profile (compatibility ESP SHA-256
+`cb55026c15b1135caeca940183b836be242379add88c083cc271efd0aaff7cfc`).
+
+Repeat CK twice with the corrected BA2 and compare against the no-BA2 control;
+require no new diagnostics, including all three InitItem failures. Decode
+old/new archives and verify **exactly three** changed values, each equal
+to original English bytes, all 619 IDs and exactly three members preserved.
+Retain the old candidate privately for comparison; build in fresh directories
+and reject the previous approval hash. Do not claim the corrected archive
+passes CK until the actual runs succeed.
+
+The author confirmed the pilot's object-name change in Sanctuary and its
+reversal after disabling; the A/B game checks are partial. C/D were blocked.
+Graphical artifacts and exit code 0xC0000005 appeared in A as well as B and
+restored A; the cause is unknown. Before further game tests, compare a
+clean official-only disposable profile against A; record visual symptoms,
+exit codes and crash evidence. Do not assign causality to the DLC archive,
+which was not activated in game, or change graphics settings/drivers without
+author approval. If the instability prevents reliable comparisons, keep
+runtime NO-GO. Continue C/D only after CK passes and the author approves
+activation.
 
 ## Local procedure (PowerShell, from repository root)
 
@@ -73,7 +120,8 @@ the four winner chains, master indices, references, keyword and form-list
 contents, exact Ukrainian FULL and existing approved base fixes. Do not
 load the compatibility ESP if any eligibility or validation gate fails.
 Archive readback must contain exactly three tables with all original IDs;
-check the five unmapped and two cue fallbacks and per-field held-record review.
+check the five unmapped, two cue and three CK CELL fallbacks and per-field
+held-record review.
 
 With author approval for game activation, back up profile/save and use a
 disposable test instance, English game language, no loose string overrides.

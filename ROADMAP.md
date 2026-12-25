@@ -27,9 +27,9 @@ Updated / Оновлено 2026-12-24. Released / Опубліковано — n
 
 **Фаза 4.2 · Кандидат 0.7.0.** Обидві приватні збірки пілота Wasteland Workshop збіглися. Усі 115 тестів пройшли. Під час підготовки наступних релізів перевірити об’єкти поселень, субтитри й чотири успадковані конфлікти базового ESP з пілотом і без нього. Зафіксувати результати окремо для кожної вітрини й моделі консолі. [УК](docs/phase42.uk.md)
 
-**Phase 4.2.2–4.2.3 · private PC experiments.** Review profile-bound conflict candidates (four inherited records) and test three DLC-only string tables with the byte-identical pilot. No runtime or console delivery claim; no version change. [EN](docs/phase423.md)
+**Phase 4.2.2–4.2.3 · private PC experiments (NO-GO).** The author reported 122/122 tests and four eligible conflicts at d07e928, but CK rejected three CELL names in the BA2. Retest the targeted English fallback; the pilot is unchanged. C/D runtime and console delivery remain open; no version change. [EN](docs/phase423.md)
 
-**Фази 4.2.2–4.2.3 · приватні експерименти ПК.** Перевірити кандидати сумісності для фактичного профілю (чотири успадковані записи) і три таблиці лише DLC з байт-ідентичним пілотом. Без висновків про гру або консолі й без зміни версії. [УК](docs/phase423.uk.md)
+**Фази 4.2.2–4.2.3 · приватні експерименти ПК (NO-GO).** Автор повідомив про 122/122 тестів і чотири допустимі конфлікти на d07e928, але CK відхилив три назви CELL у BA2. Повторно перевірити адресний англійський резерв; пілот не змінено. Ігрові C/D і консолі ще не перевірені; версія незмінна. [УК](docs/phase423.uk.md)
 
 **Parallel retail check · Phase 5.4.2.** Compare the unified candidate on retail PS5 with the working PC reference. The PS archive binds 472 fields in 45 movies to shared glyphs. All three targets have outlined subtitles and five fixed-size Pip-Boy page labels. Record paired scenes, visibility settings, native prompts and cold-restart results. The owner confirms free redistribution. Record the source terms for the three faces with incomplete notices. [PC versus PS5 checklist](docs/phase542.md#short-pc-versus-ps5-retail-checklist)
 
