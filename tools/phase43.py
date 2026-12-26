@@ -92,7 +92,9 @@ def convert(master, masters, plugin, overlaps, english, ukrainian, source):
 
 
 def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wasteland=None,
-            contraptions=None, approved_plan=None):
+            contraptions=None, vault_compat=False, approved_plan=None):
+    if vault_compat and module != "workshop03":
+        raise ValueError("Vault compatibility requires workshop03")
     if contraptions is not None and module != "workshop03":
         raise ValueError("Contraptions cannot be its own control")
     stem = MODULES[module]
@@ -165,6 +167,22 @@ def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wastel
         if owner == vault.OWNER:
             plan["contraptions_inputs"] = vault.HASHES if contraptions else {}
             plan.update(vault.review(master, source, plan, conflicts))
+        if vault_compat:
+            def dependency(name):
+                return checked(files[name.casefold()], graph[name]["sha256"])
+
+            patch, verification = vault.build_compat(master, masters, source, base, dependency(audit.BASE),
+                                                      merged, overlaps, dependency)
+            artifacts[vault.COMPAT] = patch
+            target_order.insert(target_order.index(plugin) + 1, vault.COMPAT)
+            plan["vault_compat"] = verification
+            plan["artifact_sha256"] = pilot.hashes(artifacts)
+            for row in conflicts:
+                if (row["form_owner"], int(row["object_id"], 16)) == vault.MENU:
+                    row["control_winner"] = row["winner"]
+                    row["override_order"].append(vault.COMPAT)
+                    row["winner"] = vault.COMPAT
+                    row["inline_override"] = True
         digest = plan["plan_sha256"] = sha(pilot.json_bytes(plan))
         if approved_plan is not None and approved_plan != digest:
             raise ValueError("plan hash mismatch")
@@ -179,6 +197,7 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--base-esp", type=Path)
     p.add_argument("--wasteland", type=Path, help="verified configuration D artifact directory")
+    p.add_argument("--vault-compat", action="store_true", help="include the reviewed Vault FLST patch")
     p.add_argument("--contraptions", type=Path, help="verified Contraptions ESP and BA2 directory for workshop03")
     p.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pilot.ROOT.parent / "F4UA.7z")))
     p.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
@@ -192,7 +211,7 @@ def main():
                                   args.base_esp or args.data / ww.BASE_ESP,
                                   json.loads(args.profile.read_text(encoding="utf-8-sig")),
                                   wasteland=args.wasteland, contraptions=args.contraptions,
-                                  approved_plan=args.approve_plan)
+                                  vault_compat=args.vault_compat, approved_plan=args.approve_plan)
         if artifacts is None:
             print(pilot.json_bytes(plan).decode("ascii"), end="")
         else:

@@ -9,6 +9,35 @@ CELL holds. INFO, DIAL, QUST, nested forms and VMAD stay outside the ESP.
 No voice, script, UI or font files are added. Archive delivery depends on
 the winning record. No automatic compatibility override is generated.
 
+## FLST 0024A046 retest
+
+The local 3f50e89 report recorded 135 passing tests, 16 negative cases,
+eight accepted CK runs, 2319 IDs and 915 responses checked. xEdit found
+an inherited menu override. Fallout4.esm and F4UABase.esp contain no LNAM,
+Vault-Tec contains ten. Runtime impact remains unverified. Automatron is on hold.
+
+Keep an unpatched control. For patched SOLO and COMBINED insert the following
+lines before computing $path below. Use identical options for plan and build
+with a freshly reviewed plan_sha256.
+
+```powershell
+$opts += @('--vault-compat')
+$tag += '-compat'
+```
+
+Load F4UAVaultTecCompat.esp immediately after F4UAVaultTec.esp and before
+F4UAWastelandCompat.esp when present. The sole override uses FULL from the
+pinned base ESP. MAST preserves source DLC index order. Each target owner
+and ID appears in vault_compat.ordered_links. Verify the name, all ten links
+in order and actual winner in xEdit. Both existing artifact hashes must
+remain unchanged. Compare the menu with and without the patch on separate
+copies of the same save with Vault 88 construction unlocked. Check the two
+LCTN overrides and sample the 49 responses without direct voice-file matches.
+Report actual sample coverage.
+
+## Commands
+
+
 Use the verified full audit, F4UA.7z, Steam Data, 0.6.6 base ESP and the
 observed JSON array of official masters followed by F4UABase.esp. Use that
 same base profile for both plans. Set the variables below to existing paths.

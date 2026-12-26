@@ -130,3 +130,80 @@ class VaultTests(unittest.TestCase):
         (self.root / vault.ESP).write_bytes(bad)
         with patch.dict(vault.HASHES, {vault.ESP: sha(bad)}), self.assertRaisesRegex(ValueError, "order mismatch"):
             dlc.prepare(*self.args, contraptions=self.root)
+
+    def add_menu(self, *, links=None, extra=b"", baseline=b""):
+        def append(name, data):
+            path = self.root / name
+            path.write_bytes(path.read_bytes() + data)
+            return sha(path.read_bytes())
+
+        def menu(title, body):
+            return group(b"FLST", record(b"FLST", 0, vault.MENU[1],
+                         field(b"EDID", b"FixtureMenu" + bytes(1)) + title + body))
+
+        targets = [0x02000000 + i for i in range(30, 38)] + [0x01000004, 0x51]
+        if links is None:
+            links = targets
+        pilot.MASTER_SHA = append(audit.BASE, menu(slot(b"FULL", 7), b"") + group(b"MISC", item(0x51, 7)))
+        pilot.BASE_ESP_SHA = append(ww.BASE_ESP, menu(field(b"FULL", b"Base title" + bytes(1)), baseline))
+        append(vault.OWNER, menu(slot(b"FULL", 7), b"".join(slot(b"LNAM", v) for v in links) + extra)
+               + group(b"MISC", *(item(v, 0) for v in targets[:8])))
+        path = self.root / "audit.json"
+        report = json.loads(path.read_text())
+        report["masters"] = audit.master_graph(audit.index_data(self.root), self.args[-1][1:-1])
+        path.write_text(json.dumps(report))
+        return targets
+
+    def test_vault_menu_solo_combined_exact_order_and_old_outputs(self):
+        links = self.add_menu()
+        patches = []
+        for opts in ({}, dict(wasteland=self.root, contraptions=self.root)):
+            control, _ = dlc.prepare(*self.args, **opts)
+            _, old = dlc.prepare(*self.args, **opts, approved_plan=control["plan_sha256"])
+            plan, _ = dlc.prepare(*self.args, **opts, vault_compat=True)
+            with self.assertRaisesRegex(ValueError, "plan hash"):
+                dlc.prepare(*self.args, **opts, vault_compat=True, approved_plan=control["plan_sha256"])
+            _, files = dlc.prepare(*self.args, **opts, vault_compat=True, approved_plan=plan["plan_sha256"])
+            blob = files.pop(vault.COMPAT)
+            patches.append(blob)
+            self.assertEqual(files, old)
+            self.assertEqual(plan["candidate_order"][-(3 if opts else 2):],
+                             ["F4UAVaultTec.esp", vault.COMPAT] + ([ww.COMPAT] if opts else []))
+            overlap = next(r for r in plan["overlaps"] if r["object_id"] == "24A046")
+            self.assertEqual((overlap["control_winner"], overlap["winner"]), (ww.BASE_ESP, vault.COMPAT))
+            names = (*plan["plugin_masters"], vault.COMPAT)
+            forms = pilot.index_records(blob, names)
+            self.assertEqual(list(forms), [vault.MENU])
+            raw, fields = vault.menu_fields(blob, forms[vault.MENU])
+            self.assertEqual(pilot.inline_full(raw), [b"Base title"])
+            self.assertEqual(vault.menu_links(fields, names), [pilot.form_key(v, names) for v in links])
+            self.assertEqual(len(plan["vault_compat"]["ordered_links"]), 10)
+        self.assertEqual(*patches)
+
+    def test_missing_menu_reference(self):
+        self.add_menu(links=[0x02000000 + i for i in range(30, 40)])
+        with self.assertRaisesRegex(ValueError, "missing or deleted"):
+            dlc.prepare(*self.args, vault_compat=True)
+
+    def test_duplicate_menu_reference(self):
+        self.add_menu(links=[0x0200001E] * 10)
+        with self.assertRaisesRegex(ValueError, "ten distinct"):
+            dlc.prepare(*self.args, vault_compat=True)
+
+    def test_rejects_nonempty_base_menu(self):
+        self.add_menu(baseline=slot(b"LNAM", 0x51))
+        with self.assertRaisesRegex(ValueError, "baseline"):
+            dlc.prepare(*self.args, vault_compat=True)
+
+    def test_unreviewed_menu_field(self):
+        self.add_menu(extra=field(b"VMAD", b"opaque"))
+        with self.assertRaisesRegex(ValueError, "unreviewed Vault menu field"):
+            dlc.prepare(*self.args, vault_compat=True)
+
+    def test_vault_patch_scope_and_index(self):
+        with self.assertRaisesRegex(ValueError, "override chain"):
+            dlc.prepare(*self.args, vault_compat=True)
+        with self.assertRaisesRegex(ValueError, "requires workshop03"):
+            dlc.prepare("workshop02", *self.args[1:], vault_compat=True)
+        with self.assertRaisesRegex(ValueError, "FormID"):
+            vault.menu_links([(b"LNAM", struct.pack("<I", 0x05000001))], (audit.BASE, vault.OWNER))
