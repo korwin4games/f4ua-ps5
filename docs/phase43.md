@@ -2,6 +2,23 @@
 
 [Українська](phase43.uk.md) · [Wasteland D evidence](phase423.md)
 
+## Verification of 6c3865f
+
+The author reported Steam 1.11.240.0 (1600×900) A–E and restored A passed,
+129/129 tests, 10/10 negative cases and eight accepted CK 1.11.246.0 runs
+with no new warnings. Restored 18/18 files. Both builds per profile produced
+identical ESP and BA2. Of 1387 IDs, 1340 changed (740 inline plus 600 archive
+only), 40 unchanged, five unmapped, two CELL holds. 534 inline records,
+5198 nontext fields verified and 222 records outside the ESP.
+Paired game evidence covers 26 distinct archive-only IDs. The builder and
+conveyor worked, production, cages and neon coexisted and Compat won all four
+conflicts. Verify actual order because copy timestamps affected CK.
+Full recipe and long-term save coverage remain open. Proceed to PC development
+of 4.3.2. Reference SHA-256 values follow.
+
+- F4UAContraptions.esp `fa255e62bb651e6a9a1e9935820bdad80db7317dd1075684eebe8efcf94ab173`
+- F4UAContraptions - Main.ba2 `5e4b7de47de28333284450742b729eff9ebf9676fa30f73bdf069d07b6308b91`
+
 ## Scope
 
 4.3.0 shares the ESP writer, physical group and field readback, profile checks,
