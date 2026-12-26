@@ -11,10 +11,10 @@ import struct
 import subprocess
 import zlib
 
-from tools import base_records as br, phase4_audit as audit, phase42 as pilot, phase423 as ww
+from tools import base_records as br, phase4_audit as audit, phase42 as pilot, phase423 as ww, phase432 as vault
 from tools.phase12_inputs import file_sha, parse_tables, sha
 
-MODULES = {"workshop02": "F4UAContraptions"}
+MODULES = {"workshop02": "F4UAContraptions", "workshop03": "F4UAVaultTec"}
 D_HASHES = {pilot.PILOT: ww.PILOT_SHA,
             ww.ARCHIVE: "1088cab3eef32e927920f95a832f023ceb117aa6df2b8f666d8088ad077ef609",
             ww.COMPAT: "cb55026c15b1135caeca940183b836be242379add88c083cc271efd0aaff7cfc"}
@@ -91,7 +91,10 @@ def convert(master, masters, plugin, overlaps, english, ukrainian, source):
                           "held_changed_records": len(records) - len(selected)}
 
 
-def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wasteland=None, approved_plan=None):
+def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wasteland=None,
+            contraptions=None, approved_plan=None):
+    if contraptions is not None and module != "workshop03":
+        raise ValueError("Contraptions cannot be its own control")
     stem = MODULES[module]
     plugin, ba2 = stem + ".esp", stem + " - Main.ba2"
     owner = audit.MODULES[module]
@@ -140,6 +143,9 @@ def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wastel
                 if name.endswith(".esp"):
                     scan(blob, (*pilot.MASTERS, name))
                     order.append(name)
+        if contraptions is not None:
+            vault.scan_contraptions(contraptions, graph, checked, scan)
+            order.insert(order.index(ww.COMPAT) if wasteland else len(order), vault.ESP)
         candidate, merged, plan = convert(master, masters, plugin, overlaps, english, ukrainian, source)
         conflicts = []
         for key, others in sorted(overlaps.items()):
@@ -156,6 +162,9 @@ def prepare(module, data, archive, tar, audit_path, base_esp, profile, *, wastel
                     ukrainian_sha256=pilot.hashes(raw_ua), english_archive=origins,
                     wasteland_inputs=D_HASHES if wasteland else {}, control_order=order,
                     candidate_order=target_order, overlaps=conflicts, artifact_sha256=pilot.hashes(artifacts))
+        if owner == vault.OWNER:
+            plan["contraptions_inputs"] = vault.HASHES if contraptions else {}
+            plan.update(vault.review(master, source, plan, conflicts))
         digest = plan["plan_sha256"] = sha(pilot.json_bytes(plan))
         if approved_plan is not None and approved_plan != digest:
             raise ValueError("plan hash mismatch")
@@ -170,6 +179,7 @@ def main():
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--base-esp", type=Path)
     p.add_argument("--wasteland", type=Path, help="verified configuration D artifact directory")
+    p.add_argument("--contraptions", type=Path, help="verified Contraptions ESP and BA2 directory for workshop03")
     p.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pilot.ROOT.parent / "F4UA.7z")))
     p.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
     p.add_argument("--approve-plan")
@@ -181,7 +191,8 @@ def main():
         plan, artifacts = prepare(args.module, args.data, args.archive, args.tar, args.audit,
                                   args.base_esp or args.data / ww.BASE_ESP,
                                   json.loads(args.profile.read_text(encoding="utf-8-sig")),
-                                  wasteland=args.wasteland, approved_plan=args.approve_plan)
+                                  wasteland=args.wasteland, contraptions=args.contraptions,
+                                  approved_plan=args.approve_plan)
         if artifacts is None:
             print(pilot.json_bytes(plan).decode("ascii"), end="")
         else:
