@@ -12,6 +12,7 @@ Updated / Оновлено 2026-12-27. Released / Опубліковано — n
 | 4 — DLC | Steam pilot passed / Пілот Steam пройдено | 4.3 — reusable converter and Contraptions Workshop / Спільний конвертер і Contraptions Workshop. [EN](docs/phase423.md) · [УК](docs/phase423.uk.md) |
 | 4.3.0–4.3.1 | Steam pass / Перевірено в Steam | Contraptions SOLO + COMBINED passed. Перевірено окремо й разом із Wasteland D. [EN](docs/phase43.md) · [УК](docs/phase43.uk.md) |
 | 4.3.2 | Vault-Tec Workshop · PC candidate / Кандидат ПК | Retest FLST 0024A046 and all three DLC before Automatron. Перед Automatron перевірити FLST 0024A046 та всі три DLC у грі. [EN](docs/phase432.md) · [УК](docs/phase432.uk.md) |
+| 4.3.2.1 | Private Steam experiment / Приватний тест Steam | Verify one Base variant without Compat plugins, including zero DLC. Перевірити спільну базу без Compat, зокрема без DLC. [EN](docs/phase4321.md) · [УК](docs/phase4321.uk.md) |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -24,6 +25,21 @@ Updated / Оновлено 2026-12-27. Released / Опубліковано — n
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
+
+### One release per DLC / Окремий реліз після кожного DLC
+
+Each accepted DLC gets its own feature release with bilingual notes and individual platform evidence. Keep VERSION unchanged until the author confirms the corresponding Creation is live. Proposed sequence below. Patch releases remain available for fixes.
+
+Для кожного перевіреного DLC готуємо окремий реліз із двомовними примітками та результатами за платформами. VERSION змінюємо після підтвердження автором публікації відповідної Creation. Нижче запропонована нумерація. Виправлення можуть виходити окремими патчами.
+
+| DLC | Proposed / План |
+| --- | --- |
+| Wasteland Workshop | 0.7.0 |
+| Contraptions Workshop | 0.8.0 |
+| Vault-Tec Workshop | 0.9.0 |
+| Automatron | 0.10.0 |
+| Far Harbor | 0.11.0 |
+| Nuka-World | 0.12.0 |
 
 **Phase 4.2 · 0.7.0 candidate.** Both private builds of the Wasteland Workshop pilot matched. All 115 tests passed. In upcoming releases, check settlement objects, subtitles and the four inherited base ESP conflicts with and without the pilot. Record results separately for each storefront and console model. [EN](docs/phase42.md)
 
