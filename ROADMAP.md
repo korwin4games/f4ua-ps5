@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-27. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-28. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -11,8 +11,9 @@ Updated / Оновлено 2026-12-27. Released / Опубліковано — n
 | 3 — Base game / Основна гра | Retail debugging / Налагодження PS5 | Vault 111 passage reported fixed; confirm regression and root cause, validate dialogue and quest progression, archive-only text, representative screens and restart/disable behavior. |
 | 4 — DLC | Steam pilot passed / Пілот Steam пройдено | 4.3 — reusable converter and Contraptions Workshop / Спільний конвертер і Contraptions Workshop. [EN](docs/phase423.md) · [УК](docs/phase423.uk.md) |
 | 4.3.0–4.3.1 | Steam pass / Перевірено в Steam | Contraptions SOLO + COMBINED passed. Перевірено окремо й разом із Wasteland D. [EN](docs/phase43.md) · [УК](docs/phase43.uk.md) |
-| 4.3.2 | Vault-Tec Workshop · PC candidate / Кандидат ПК | Retest FLST 0024A046 and all three DLC before Automatron. Перед Automatron перевірити FLST 0024A046 та всі три DLC у грі. [EN](docs/phase432.md) · [УК](docs/phase432.uk.md) |
-| 4.3.2.1 | Private Steam experiment / Приватний тест Steam | Verify one Base variant without Compat plugins, including zero DLC. Перевірити спільну базу без Compat, зокрема без DLC. [EN](docs/phase4321.md) · [УК](docs/phase4321.uk.md) |
+| 4.3.2 | Steam pass / Перевірено в Steam | Vault-Tec with Compat, e3dc3c0. Контроль із Compat. |
+| 4.3.2.1 | Steam pass / Перевірено в Steam | 3c5b45e · 149 tests, 9 profiles, 18 CK runs, 10 game runs. Без Compat, з DLC та без них. |
+| 4.3.2.2–4.3.2.3 | 0.7.0 candidate / Кандидат | [Base integration and overlap review / Збірка Base і перевірка перетинів](docs/phase4323.md). Retest renamed Wasteland pair. Перевірити перейменований модуль. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |

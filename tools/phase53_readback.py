@@ -91,8 +91,9 @@ def gallery_readback(archive, stock_library):
                 reviewed_exceptions=sorted(exceptions))
 
 
-def audit(package, data, baseline, *, archive_name=ARCHIVE):
-    esp = checked(package / PLUGIN, ESP_B)
+def audit(package, data, baseline, *, archive_name=ARCHIVE, universal=False):
+    from tools.base_port import SAFE_ESP_SHA
+    esp = checked(package / PLUGIN, SAFE_ESP_SHA if universal else ESP_B)
     # The master comparison expects vanilla VMAD bytes. Prove the *entire* delivered
     # ESP from the localization reference and approved edits before comparing fields.
     if file_sha(baseline / ARCHIVE) != BASE_BA2:
@@ -103,7 +104,14 @@ def audit(package, data, baseline, *, archive_name=ARCHIVE):
     reference = phase53_books.bind_inline(checked(baseline / MODE_A / PLUGIN, BASE_ESP_A), book_edits)
     if sha(reference) != ESP_A:
         raise ValueError("Unexpected book-only plugin changes")
-    if len(APPROVED) != 103 or repair_game_fields(reference, APPROVED) != esp:
+    repaired = repair_game_fields(reference, APPROVED)
+    if universal:
+        from tools.phase4321 import strip
+        if sha(repaired) != ESP_B:
+            raise ValueError("Unexpected original integrated ESP")
+        repaired = strip(repaired)
+        reference = strip(reference)
+    if len(APPROVED) != 103 or repaired != esp:
         raise ValueError("Unified ESP differs from the 103 approved game-field edits")
     with (package / archive_name).open("rb") as stream:
         archive = phase52.members(stream)

@@ -24,6 +24,9 @@ def launch(argv):
     if not argv:
         return main(["--builder", "tools.phase54", "--install", "--", "--platform", "all"])
     first = argv[0]
+    if first == "workshop":
+        return subprocess.run([sys.executable, "-m", "tools.phase4321", *argv[1:], "--candidate"],
+                              cwd=ROOT).returncode
     if first in ("build", "verify", "install", "--platform") or first.startswith("--platform="):
         args = ["install", *argv] if first.startswith("--platform") else list(argv)
         if not any(arg == "--platform" or arg.startswith("--platform=") for arg in args):

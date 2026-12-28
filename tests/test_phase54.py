@@ -72,7 +72,7 @@ class PlatformPackages(unittest.TestCase):
             phase54.write_products(out / "pc", phase54.products("pc", b"p", b"a"), {})
             (out / "pc/manifest.json").write_bytes(b"{}")
             args = argparse.Namespace(action="install", platform="pc", install_to=dest)
-            with patch.object(phase53, "ESP_B", sha(b"p")), patch.object(phase54, "GENERAL_SHA", sha(b"a")):
+            with patch.object(phase54, "SAFE_ESP_SHA", sha(b"p")), patch.object(phase54, "GENERAL_SHA", sha(b"a")):
                 with self.assertRaisesRegex(ValueError, "manifest.json"):
                     phase54.run(args, out)
             self.assertEqual(list(dest.iterdir()), [])
@@ -106,7 +106,7 @@ class CreationStaging(unittest.TestCase):
             "overrides_verified": 0, "approved_game_field_edits": 0, "table_entries": {}, "gallery": {"typefaces": []}})
         self.profile = self.patch(phase54.pc_profile, "configure")
         self.patch(phase54, "BUILD", self.out)
-        self.patch(phase53, "ESP_B", sha(b"plugin"))
+        self.patch(phase54, "SAFE_ESP_SHA", sha(b"plugin"))
         self.patch(phase54, "GENERAL_SHA", sha(b"general"))
         self.patch(phase54, "PLAYSTATION_SHA", sha(b"PS archive"))
         self.patch(phase54, "XBOX_SHA", sha(b"xbox"))
@@ -120,7 +120,7 @@ class CreationStaging(unittest.TestCase):
         phase54.run(self.args, self.out)
         self.assertEqual(self.audit.call_args_list, [
             call(self.out / target / "Data", self.data, self.args.baseline,
-                 archive_name=PLAYSTATION_ARCHIVE if target == "ps5" else names[1])
+                 archive_name=PLAYSTATION_ARCHIVE if target == "ps5" else names[1], universal=True)
             for target, names in phase54.NAMES.items()])
         phase54.run(self.args, self.out)
         self.profile.assert_not_called()

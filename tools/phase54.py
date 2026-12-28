@@ -12,7 +12,7 @@ from tools import pc_profile, phase52, phase53, phase53_fonts, phase53_readback,
 from tools import enclave_weapon_paint, workshop_ui
 from tools.base_assets import UI, pack, ui_lines
 from tools.base_menus import MAIN
-from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, install_payload
+from tools.base_port import ARCHIVE, BUILD, PLAYSTATION_ARCHIVE, PLUGIN, SAFE_ESP_SHA, install_payload
 from tools.install_phase12 import DEFAULT_DATA
 from tools.phase12 import ROOT, write_atomic
 from tools.phase12_inputs import file_sha, sha
@@ -189,12 +189,18 @@ def run(args, out):
             print(f"Phase 5.2 font directory: {args.font_dir}", flush=True)
             rendered = phase53.generate(args.data, args.baseline, args.font_dir, args.java)
             esp, archive = rendered[PLUGIN], rendered[ARCHIVE]
+        from tools.phase4321 import strip
+        if sha(esp) != phase53.ESP_B:
+            raise ValueError("Unexpected pre-0.7 Base")
+        esp = strip(esp)
+        if sha(esp) != SAFE_ESP_SHA:
+            raise ValueError("Unexpected universal Base")
         shared_movies = shared_interface(archive, args.data)
         archive = phase542_fonts.pc_documents_and_perks(shared_movies)
         if sha(archive) != GENERAL_SHA:
             raise ValueError("Shared interface differs from the reviewed general archive")
     else:
-        esp = phase53.checked(out / targets[0] / "Data" / PLUGIN, phase53.ESP_B)
+        esp = phase53.checked(out / targets[0] / "Data" / PLUGIN, SAFE_ESP_SHA)
 
     shared = {}
     payload = {}
@@ -222,7 +228,7 @@ def run(args, out):
         verify_products(directory, files)
         print(f"{target}  {directory / 'SHA256SUMS'}  {file_sha(directory / 'SHA256SUMS')}", flush=True)
         archive_name = PLAYSTATION_ARCHIVE if target == "ps5" else NAMES[target][1]
-        report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=archive_name)
+        report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=archive_name, universal=True)
         print(f"{target}: verified {report['overrides_verified']} overrides, {report['approved_game_field_edits']} repairs, "
               f"{sum(report['table_entries'].values())} strings and {len(report['gallery']['typefaces'])} faces.", flush=True)
         if args.action == "install":

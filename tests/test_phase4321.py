@@ -142,3 +142,60 @@ class SafeBaseTests(unittest.TestCase):
         self.assertTrue(plan["full_six_dlc_scan"])
         held = [row for row in plan["base_intersections"] if not row["removed_from_base"]]
         self.assertEqual([row["form"] for row in held], ["00000063"])
+        self.assertEqual(held[0]["changed_tags"], ["DATA"])
+        self.assertEqual(held[0]["priority_hint"], "P1")
+        self.assertTrue(held[0]["requires_review"])
+
+    def test_release_names_and_approval(self):
+        modules, opts = self.workshop()
+        original, _ = safe.prepare(self.root, self.root, modules, **opts)
+        with patch.object(safe.phase54, "SAFE_ESP_SHA", sha(safe.strip(self.esp))):
+            plan, _ = safe.prepare(self.root, self.root, modules, candidate=True, **opts)
+            with self.assertRaisesRegex(ValueError, "plan hash"):
+                safe.prepare(self.root, self.root, modules, candidate=True, approved=original["plan_sha256"], **opts)
+            _, files = safe.prepare(self.root, self.root, modules, candidate=True,
+                                    approved=plan["plan_sha256"], **opts)
+        self.assertEqual(len(files), 8)
+        self.assertFalse(any("Pilot" in k or "Compat" in k for k in files))
+        self.assertIn("F4UAWasteland.esp", plan["candidate_order"])
+        for source in (pilot.PILOT, ww.ARCHIVE):
+            self.assertEqual(files[source.replace("Pilot", "")], (self.root / source).read_bytes())
+
+    def test_candidate_rejects_unverified_base(self):
+        with self.assertRaisesRegex(ValueError, "candidate Base"):
+            safe.prepare(self.root, self.root, candidate=True)
+
+    def test_no_partial_rename(self):
+        for name in (ww.ARCHIVE, pilot.PILOT, "F4UAWasteland.esp"):
+            with self.assertRaises(ValueError):
+                safe.candidate_names({name: b"x"}, [])
+
+    def test_review_priorities(self):
+        for sig, tag, expected in [(b"CONT", b"FULL", "P3"), (b"FLST", b"LNAM", "P0"),
+                                   (b"LCTN", b"FULL", "P2"), (b"CONT", b"DATA", "P1")]:
+            a, b = field(tag, b"a"), field(tag, b"b")
+            rec = ((), sig, bytes(16), 0, len(a))
+            self.assertEqual(safe.review_overlap(a, rec, b, rec)["priority_hint"], expected)
+
+    def test_standard_pc_build_uses_exact_universal_plugin(self):
+        from argparse import Namespace
+        phase = safe.phase54
+        args = Namespace(action="build", platform="pc", from_phase53=self.root,
+                         data=self.root, baseline=self.root)
+        expected = safe.strip(self.esp)
+        report = dict(overrides_verified=1, approved_game_field_edits=103,
+                      table_entries={}, gallery={"typefaces": []})
+        out = self.root / "out"
+        with (patch.object(phase, "import_phase53", return_value=(self.esp, self.ba2)),
+              patch.object(phase.phase53, "ESP_B", sha(self.esp)),
+              patch.object(phase, "shared_interface", return_value=self.ba2),
+              patch.object(phase.phase542_fonts, "pc_documents_and_perks", return_value=self.ba2),
+              patch.object(phase.phase53_readback, "audit", return_value=report)):
+            with self.assertRaisesRegex(ValueError, "universal Base"):
+                phase.run(args, out)
+            self.assertFalse(out.exists())
+            with patch.object(phase, "SAFE_ESP_SHA", sha(expected)):
+                phase.run(args, out)
+                args.action, args.from_phase53 = "verify", None
+                phase.run(args, out)
+        self.assertEqual((out / "pc/Data" / ww.BASE_ESP).read_bytes(), expected)

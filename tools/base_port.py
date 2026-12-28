@@ -50,8 +50,9 @@ KNOWN_ARCHIVE_HASHES = UI_ARCHIVE_HASHES | frozenset((PREVIOUS_ARCHIVE_SHA, DICT
                                  "1c22aaef784b6e65ac2bbcd636752030304dde4e3e256a6431ea2187eab73900",
                                  "a78d8a04c8e554dabee7298ee83f957c4bc2b3b6c50bbeb0784909951fec90aa",
                                  "13b1d0426ea9a16072c72aaaff0a3240f38608b4de132a1cfee7cd46b584e4d7"))
+SAFE_ESP_SHA = "3160a0cbd46d1fc293f5711a4617ccc1364b9d388f236b856f7a77d596c0203f"
 KNOWN_INSTALLS = {
-    PLUGIN: {"86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
+    PLUGIN: {SAFE_ESP_SHA, "86b9ffe040e8ef90f40f35ba22f24c1a177ddf7e19b6de5ef38c4dacad2827e9",
              "120a285ef986dc290269a26880fdd121f31605c8e78ccac5a4fd0df980b84612",
              "b0519160522c69cc55d783ee009b281324c763a02056bb753689e9f6b0cfac79",
              "d41efa1c6d8acc7f4375f3c627f78539644b64a1ea379ca58afc7246827ff239",

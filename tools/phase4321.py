@@ -100,7 +100,40 @@ def strip(esp):
     return result
 
 
-def prepare(data, base_dir, modules=None, *, audited=None, profile=None, approved=None):
+def review_overlap(esp, base_record, master, record):
+    """Triage only. Raw references and localized IDs still need owner-aware xEdit review."""
+    def unpack(blob, rec):
+        raw = pilot.payload(blob, rec)
+        fields = {}
+        sequence = []
+        for tag, _, start, end in br.fields(raw):
+            sequence.append(tag)
+            fields.setdefault(tag, []).append(raw[start:end])
+        return fields, sequence, int.from_bytes(rec[2][:4], "little") & ~0x40000
+
+    left, order, flags = unpack(esp, base_record)
+    right, sequence, official = unpack(master, record)
+    changed = sorted(k.decode("ascii") for k in left.keys() | right.keys() if left.get(k) != right.get(k))
+    risk = "P1"
+    if official & 0x20 or "LNAM" in changed or record[1] in (b"COBJ", b"QUST", b"INFO") and changed:
+        risk = "P0"
+    elif record[1] == b"LCTN" or (flags | official) & 0x4000:
+        risk = "P2"
+    elif order == sequence and flags == official and set(changed) <= {"FULL"}:
+        risk = "P3"
+    return dict(priority_hint=risk, changed_tags=changed, flags_xor=f"{flags ^ official:08X}",
+                field_order_changed=order != sequence, requires_review=True)
+
+
+def candidate_names(artifacts, order):
+    """Keep the verified payloads but change both Wasteland filenames as one unit."""
+    names = {pilot.PILOT: "F4UAWasteland.esp", ww.ARCHIVE: "F4UAWasteland - Main.ba2"}
+    if (pilot.PILOT in artifacts) != (ww.ARCHIVE in artifacts) or set(names.values()) & artifacts.keys():
+        raise ValueError("incomplete or duplicate Wasteland pair")
+    return ({names.get(k, k): v for k, v in artifacts.items()}, [names.get(k, k) for k in order])
+
+
+def prepare(data, base_dir, modules=None, *, audited=None, profile=None, approved=None, candidate=False):
     modules = {} if modules is None else modules
     files = audit.index_data(data)
     if not set(modules) <= PACKAGES.keys():
@@ -183,6 +216,8 @@ def prepare(data, base_dir, modules=None, *, audited=None, profile=None, approve
                         if titles != pilot.inline_full(pilot.payload(esp, base[key])):
                             raise ValueError(f"DLC FULL differs from reviewed Base title {form:08X}")
                         row["dlc_full_verified"] = True
+                else:
+                    row.update(review_overlap(esp, base[key], master, rec))
                 intersections.append(row)
         expected = {k for k in wanted if (vault.OWNER if k == vault.MENU else pilot.OWNER) in installed}
         if observed != expected:
@@ -193,7 +228,11 @@ def prepare(data, base_dir, modules=None, *, audited=None, profile=None, approve
             row["expected_winner"] = owner if key in observed else audit.BASE
             row["table_source"] = ("base_ba2" if key not in observed else
                                    "localized_dlc_ba2" if owner in active else "official_dlc")
-        plan = {"status": "experimental_pc_no_compat", "official_inputs": graph,
+        if candidate:
+            if sha(artifacts[ww.BASE_ESP]) != phase54.SAFE_ESP_SHA:
+                raise ValueError("candidate Base differs from Phase 4.3.2.1")
+            artifacts, order = candidate_names(artifacts, order)
+        plan = {"status": "pc_workshop_candidate" if candidate else "experimental_pc_no_compat", "official_inputs": graph,
                 "base_source_sha256": pilot.BASE_ESP_SHA, "candidate_order": order,
                 "full_six_dlc_scan": set(installed) == set(audit.MODULES.values()),
                 "excluded": removed, "base_intersections": intersections,
@@ -209,6 +248,7 @@ def main():
     p.add_argument("action", choices=("plan", "build"))
     for name in ("data", "base-dir", "audit", "profile", *PACKAGES):
         p.add_argument("--" + name, type=Path, required=name in ("data", "base-dir"))
+    p.add_argument("--candidate", action="store_true")
     p.add_argument("--approve-plan")
     p.add_argument("--run", default="first")
     args = p.parse_args()
@@ -220,11 +260,11 @@ def main():
     try:
         modules = {k: getattr(args, k) for k in PACKAGES if getattr(args, k)}
         plan, files = prepare(args.data, args.base_dir, modules, audited=read(args.audit),
-                              profile=read(args.profile), approved=args.approve_plan)
+                              profile=read(args.profile), approved=args.approve_plan, candidate=args.candidate)
         if files is None:
             print(pilot.json_bytes(plan).decode("ascii"), end="")
         else:
-            print(ww.save_private(plan, files, args.run, "safe-base"))
+            print(ww.save_private(plan, files, args.run, "workshop" if args.candidate else "safe-base"))
     except (KeyError, ValueError, OSError, IndexError, struct.error, zlib.error) as exc:
         p.exit(1, f"Phase 4.3.2.1 stopped: {exc}\n")
 
