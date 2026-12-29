@@ -114,14 +114,18 @@ def review_overlap(esp, base_record, master, record):
     left, order, flags = unpack(esp, base_record)
     right, sequence, official = unpack(master, record)
     changed = sorted(k.decode("ascii") for k in left.keys() | right.keys() if left.get(k) != right.get(k))
-    risk = "P1"
-    if official & 0x20 or "LNAM" in changed or record[1] in (b"COBJ", b"QUST", b"INFO") and changed:
-        risk = "P0"
-    elif record[1] == b"LCTN" or (flags | official) & 0x4000:
-        risk = "P2"
-    elif order == sequence and flags == official and set(changed) <= {"FULL"}:
-        risk = "P3"
+    partial = bool((flags | official) & 0x4000)
+    risk = "P2" if partial or record[1] == b"LCTN" else "P1"
+    if not partial and not (official & 0x20) and order == sequence and flags == official:
+        if risk != "P2" and set(changed) <= {"FULL"}:
+            risk = "P3"
+    # Hash ordered occurrences separately. Identical bytes alone cannot resolve MAST.
+    binding_fields = {
+        tag: [[sha(value) for value in side.get(tag.encode(), [])] for side in (left, right)]
+        for tag in ("CTDA", "VMAD", "TIFC", "PNAM", "LNAM")
+        if tag.encode() in left or tag.encode() in right}
     return dict(priority_hint=risk, changed_tags=changed, flags_xor=f"{flags ^ official:08X}",
+                partial=partial, deleted=bool(official & 0x20), binding_fields=binding_fields,
                 field_order_changed=order != sequence, requires_review=True)
 
 

@@ -171,7 +171,7 @@ class SafeBaseTests(unittest.TestCase):
                 safe.candidate_names({name: b"x"}, [])
 
     def test_review_priorities(self):
-        for sig, tag, expected in [(b"CONT", b"FULL", "P3"), (b"FLST", b"LNAM", "P0"),
+        for sig, tag, expected in [(b"CONT", b"FULL", "P3"), (b"FLST", b"LNAM", "P1"),
                                    (b"LCTN", b"FULL", "P2"), (b"CONT", b"DATA", "P1")]:
             a, b = field(tag, b"a"), field(tag, b"b")
             rec = ((), sig, bytes(16), 0, len(a))

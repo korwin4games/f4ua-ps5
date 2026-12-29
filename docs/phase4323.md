@@ -47,7 +47,7 @@ Compare Base against the standard build. The workshop-ww01 directory contains a 
 
 | Hint | Preliminary comparison / Попереднє порівняння |
 | --- | --- |
-| P0 | Deletion, LNAM or recipe/quest/response changes / Видалення, LNAM, рецепти, квести або відповіді |
+| P0 | Historical hint only, no automatic P0 since 4.3.2.4 / Історична підказка, з 4.3.2.4 автоматичного P0 немає |
 | P1 | Other differences / Решта відмінностей |
 | P2 | LCTN or flag 0x4000 / LCTN або прапорець 0x4000 |
 | P3 | Same field layout and flags, at most FULL differs / Однакова структура й прапорці, відмінність щонайбільше у FULL |
