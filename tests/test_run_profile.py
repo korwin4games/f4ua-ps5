@@ -65,7 +65,7 @@ class ProfileTests(unittest.TestCase):
         if before is not None:
             content.write_bytes(before)
 
-        def game(_):
+        def game(_, trace):
             self.assertEqual(content.read_bytes() if content.exists() else None, before)
             if after is None:
                 content.unlink(missing_ok=True)
@@ -121,6 +121,46 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(content.read_bytes() if content.exists() else None, before)
             if after is not None and before != after:
                 self.assertEqual(next(self.state.glob("*/after-" + rp.CONTENT)).read_bytes(), after)
+
+    def test_session_trace_automatic(self):
+        self.run_case()
+        trace = json.loads(next(self.state.glob("*/session.json")).read_bytes())
+        self.assertEqual(trace["rollback"], "automatic")
+        self.assertTrue(trace["verified_exit"])
+        self.assertTrue((self.state / trace["transaction"] / "restored.json").exists())
+
+    def test_review_does_not_relabel_automatic(self):
+        self.content_case(b"old", b"new")
+        trace = json.loads(next(self.state.glob("*/session.json")).read_bytes())
+        self.assertEqual(trace["rollback"], "pending")
+        self.assertEqual(trace["gate"], "unexpected_settings")
+        self.assertEqual(trace["changed"], [rp.CONTENT])
+        self.assertTrue((self.state / trace["transaction"] / "restored.json").exists())
+
+    def test_crash_before_review(self):
+        def crash(game, trace):
+            trace["exit_hex"] = "0xC0000005"
+            (self.local / rp.CONTENT).write_bytes(b"changed")
+            raise ValueError("game exit")
+        with self.assertRaisesRegex(ValueError, "accept-current"):
+            self.run_case(crash)
+        trace = json.loads(next(self.state.glob("*/session.json")).read_bytes())
+        self.assertEqual(trace["gate"], "unconfirmed_exit_or_launch")
+        self.assertEqual(trace["exit_hex"], "0xC0000005")
+        self.assertFalse(trace["verified_exit"])
+        self.assertNotIn("accept-current", str(trace))
+
+    def test_exit_normalizes_signed_and_unsigned(self):
+        from unittest.mock import Mock
+        for code in (-1073741819, 3221225477):
+            trace = {}
+            with patch.object(rp.subprocess, "Popen", return_value=Mock(pid=1, returncode=code)), patch.object(
+                    rp, "game_images", side_effect=[{1: self.data.parent / "Fallout4.exe"}, {}, {}]), patch.object(
+                    rp.time, "sleep"), patch.object(rp.time, "monotonic", side_effect=[0, 6]):
+                with self.assertRaisesRegex(ValueError, "game exit"):
+                    rp.launch(self.data.parent, trace)
+            self.assertEqual(trace["exit_hex"], "0xC0000005")
+            self.assertEqual(trace["verified_pids"], [1])
 
     def test_content_exists(self):
         self.content_case(b"old", b"old")
@@ -195,7 +235,7 @@ class ProfileTests(unittest.TestCase):
         (self.folder / "seed/old.fos").write_bytes(b"old")
         (self.folder / "seed.json").write_text(json.dumps({
             "old.fos": {"sha256": rp.sha(b"old"), "plugins": [rp.audit.BASE]}}))
-        def check(game):
+        def check(game, trace):
             self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
             self.assertEqual(len(list(self.data.iterdir())), 2)
             self.assertEqual((self.saves / "old.fos").read_bytes(), b"old")
@@ -275,7 +315,7 @@ class ProfileTests(unittest.TestCase):
     def test_payload_drift_stops_rollback(self):
         path = self.data / rp.phase54.PLUGIN
         with self.assertRaisesRegex(ValueError, "unknown changed"):
-            self.run_case(lambda game: path.write_bytes(b"foreign"))
+            self.run_case(lambda game, trace: path.write_bytes(b"foreign"))
         self.assertTrue((self.state / "pending.json").exists())
         self.assertEqual(path.read_bytes(), b"foreign")
 
@@ -373,7 +413,7 @@ class ProfileTests(unittest.TestCase):
         plugins = paths["local"] / "plugins.txt"
         plugins.write_bytes(b"before")
         with patch.object(rp, "known_folders", return_value=paths), patch.object(
-                rp, "launch", side_effect=lambda game: plugins.write_bytes(b"changed")):
+                rp, "launch", side_effect=lambda game, trace: plugins.write_bytes(b"changed")):
             with self.assertRaisesRegex(ValueError, "accept-current") as caught:
                 rp.session(self.build, self.state, "full", "base-070", managed=True)
             token = str(caught.exception).split()[-1]

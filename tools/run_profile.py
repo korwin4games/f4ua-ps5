@@ -1,6 +1,7 @@
 """Run one pinned Fallout 4 profile in an isolated Steam test environment."""
 import argparse
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import csv
 import io
 import json
@@ -376,7 +377,7 @@ def snapshot(state, paths, runtime, profile, sources):
     return entry
 
 
-def restore(build, state, runtime=None, managed=False, accept=None, completed=False):
+def restore(build, state, runtime=None, managed=False, accept=None, completed=False, trace=None):
     pending = child(state, "pending.json")
     if not pending.exists():
         return
@@ -426,9 +427,13 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     if delta:
         write(backup / "profile-diff.json", json.dumps(delta, sort_keys=True).encode())
     unexpected = [k for k in delta if not re.fullmatch(r"documents/Logs/BNet/BNet\.[0-3]\.log", k)]
+    if trace is not None:
+        trace.update(changed=sorted(changes), protected_drift=len(unexpected))
     automatic = completed and all(value is not None and expected_output(k, paths, profile)
                                   and current(files[k]) == value for k, value in changes.items())
     if changes and not automatic and (managed or CONTENT in changes):
+        if trace is not None:
+            trace["gate"] = "unexpected_settings" if completed else "unconfirmed_exit_or_launch"
         token = sha(encoded + json.dumps(changes, sort_keys=True).encode())
         require(accept == token, f"review changed settings {changes} before recover --accept-current {token}")
     for name, value in changes.items():
@@ -439,6 +444,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
             require(current(backup / ("after-" + name)) == value, "changed configuration backup failed")
         elif name == CONTENT:
             write(child(backup, "deleted-content.json"), json.dumps(changes).encode())
+    if unexpected and trace is not None:
+        trace["gate"] = "protected_drift"
     require(not unexpected, f"unexpected profile changes: {unexpected}")
     for name, path in files.items():
         require(current(path) == observed[name], "concurrent modification")
@@ -451,6 +458,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     require(all(current(p) == previous[n] for n, p in files.items()), "rollback verification failed")
     archive_saves(paths, backup)
     os.replace(pending, backup / "restored.json")
+    if trace is not None:
+        trace["rollback"] = "automatic"
     print("Restored", entry["runtime"], backup.name)
 
 
@@ -508,9 +517,17 @@ def game_images(verified=None):
     return result
 
 
-def launch(game):
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def launch(game, trace=None):
+    if trace is None:
+        trace = {}
+    trace["launch_utc"] = utc()
     exe = game / "Fallout4.exe"
     process = subprocess.Popen([str(exe)], cwd=game)
+    trace.update(pid=process.pid, verified_pids=[])
     seen = set()
     quiet = None
     while True:
@@ -521,6 +538,7 @@ def launch(game):
             if pid not in seen:
                 print("Verified game PID", pid, image, flush=True)
                 seen.add(pid)
+                trace["verified_pids"] = sorted(seen)
         if images or process.poll() is None:
             quiet = None
         elif quiet is None:
@@ -528,6 +546,8 @@ def launch(game):
         elif time.monotonic() - quiet >= (5 if seen else 15):
             break
         time.sleep(1)
+    trace.update(exit_utc=utc(), exit_code=process.returncode,
+                 exit_hex=f"0x{process.returncode & 0xffffffff:08X}")
     print("Game exit", process.pid, process.returncode, flush=True)
     require(process.returncode == 0, f"game exit {process.returncode}")
     require(seen == {process.pid}, "unverified launch or Steam handoff, inspect session evidence")
@@ -553,6 +573,8 @@ def session(build, state, runtime, profile, dry=False, managed=False):
     isolated(paths)
     idle()
     entry = snapshot(state, paths, runtime, profile, sources)
+    trace = dict(transaction=entry["backup"], runtime=runtime, profile=profile,
+                 started_utc=utc(), verified_exit=False, rollback="pending")
     completed = False
     try:
         for name, path in targets(paths, profile).items():
@@ -572,14 +594,31 @@ def session(build, state, runtime, profile, dry=False, managed=False):
         require(all(current(p) == entry["staged"][n] for n, p in targets(paths, profile).items()),
                 "staged profile changed")
         try:
-            launch(game)
+            launch(game, trace)
         except Exception as exc:
             # A review gate in finally can otherwise hide the launch failure.
             print("Launch failed before rollback:", game / "Fallout4.exe", exc, file=sys.stderr, flush=True)
             raise
         completed = True
+        trace["verified_exit"] = True
+    except BaseException as exc:
+        trace["session_error"] = type(exc).__name__
+        raise
     finally:
-        restore(build, state, runtime, managed, completed=completed)
+        try:
+            restore(build, state, runtime, managed, completed=completed, trace=trace)
+        except BaseException as exc:
+            trace["rollback_error"] = type(exc).__name__
+            raise
+        finally:
+            # Non-authoritative telemetry. Recovery never depends on this file.
+            try:
+                trace["finished_utc"] = utc()
+                folder = directory(state, entry["backup"])
+                with child(folder, "session.json").open("x", encoding="utf-8") as stream:
+                    json.dump(trace, stream, sort_keys=True, indent=2)
+            except (OSError, ValueError, TypeError) as exc:
+                print("Session diagnostics unavailable:", exc, file=sys.stderr)
 
 
 def main(argv=None):
