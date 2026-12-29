@@ -15,6 +15,7 @@ Updated / Оновлено 2026-12-29. Released / Опубліковано — n
 | 4.3.2.1 | Steam pass / Перевірено в Steam | 3c5b45e · 149 tests, 9 profiles, 18 CK runs, 10 game runs. Без Compat, з DLC та без них. |
 | 4.3.2.2–4.3.2.3 | 0.7.0 candidate / Кандидат | [Base integration and overlap review / Збірка Base і перевірка перетинів](docs/phase4323.md). Renamed pair passed Steam checks. Перейменований модуль перевірено у Steam. |
 | 4.3.2.4–4.3.2.5 | PC review / Перевірка ПК | [Semantic checks and Base regression / Перевірка перетинів та регресії Base](docs/phase4325.md). Pending runtime. Очікує перевірки у грі. |
+| 4.3.2.5.2 | Steam QA | [Six-file rollback and migration / Відновлення шести файлів та міграція](docs/phase43252.md). Retail verification pending / Очікує перевірки у грі. |
 | 4.3.2.5.1 | Steam QA | [Recovery, Windows profiles and glyph probe / Відновлення, профілі Windows і тест гліфів](docs/profiles.md). Windows verification pending / Очікує перевірки на ПК. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |

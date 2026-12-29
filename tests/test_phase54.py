@@ -206,7 +206,7 @@ class CreationStaging(unittest.TestCase):
 class PlatformInterface(unittest.TestCase):
     def test_native_xbox_build_is_deterministic_and_preserves_every_member(self):
         data = Path(os.environ["F4UA_DATA"])
-        tool = data.parent / "Tools/Archive2/Archive2.exe"
+        tool = Path(os.getenv("F4UA_ARCHIVE2", data.parent / "Tools/Archive2/Archive2.exe"))
         if not tool.is_file():
             self.skipTest("requires the installed Fallout 4 Creation Kit")
         baseline, font = phase53.defaults()

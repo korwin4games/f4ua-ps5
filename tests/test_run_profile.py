@@ -52,6 +52,144 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def content_case(self, before, after, *, confirmed=False, fault=None):
+        roots = {k: self.build / k / "Fallout4" for k in ("local", "documents")}
+        for root in roots.values():
+            root.mkdir(parents=True)
+        (roots["documents"] / "F4UA-Test").mkdir()
+        saves = roots["documents"] / "Saves"
+        saves.mkdir()
+        personal = saves / "private.fos"
+        personal.write_bytes(b"personal")
+        content = roots["local"] / rp.CONTENT
+        if before is not None:
+            content.write_bytes(before)
+
+        def game(_):
+            self.assertEqual(content.read_bytes() if content.exists() else None, before)
+            if after is None:
+                content.unlink(missing_ok=True)
+            else:
+                content.write_bytes(after)
+            if fault == "unknown":
+                (roots["local"] / "unknown").write_bytes(b"keep")
+            if fault == "save":
+                personal.write_bytes(b"foreign")
+
+        with patch.object(rp, "known_folders", return_value=roots), patch.object(
+                rp, "launch", side_effect=game), patch.object(rp, "expected_output", return_value=confirmed):
+            def run():
+                rp.session(self.build, self.state, "full", "base-070", managed=True)
+
+            pending = self.state / "pending.json"
+            if fault in ("unknown", "save"):
+                with self.assertRaisesRegex(ValueError, "unexpected profile"):
+                    run()
+                self.assertTrue(pending.exists())
+                self.assertEqual(personal.read_bytes(), b"foreign" if fault == "save" else b"personal")
+                return
+            if fault or (before != after and not confirmed):
+                with self.assertRaisesRegex(ValueError, "accept-current") as err:
+                    run()
+                token = str(err.exception).split()[-1]
+                record = json.loads(pending.read_bytes())
+                backup = self.state / record["backup"]
+                if fault:
+                    if fault == "missing":
+                        (backup / rp.CONTENT).unlink()
+                    elif fault == "inventory":
+                        (backup / "inventory.json").write_bytes(b"{}")
+                    elif fault == "later":
+                        content.write_bytes(b"newer")
+                    else:
+                        record["previous"][rp.CONTENT] = None if fault == "null" else "0" * 64
+                        pending.write_text(json.dumps(record))
+                        (backup / "inventory.json").write_bytes(pending.read_bytes())
+                    def snapshot():
+                        return {p: p.read_bytes() for p in self.build.rglob("*") if p.is_file()}
+                    original = snapshot()
+                    with self.assertRaises(ValueError):
+                        rp.restore(self.build, self.state, managed=True, accept=token)
+                    self.assertEqual(snapshot(), original)
+                    return
+                rp.restore(self.build, self.state, managed=True, accept=token)
+            else:
+                run()
+            rp.restore(self.build, self.state, managed=True)
+            self.assertFalse(pending.exists())
+            self.assertEqual(personal.read_bytes(), b"personal")
+            self.assertEqual(content.read_bytes() if content.exists() else None, before)
+            if after is not None and before != after:
+                self.assertEqual(next(self.state.glob("*/after-" + rp.CONTENT)).read_bytes(), after)
+
+    def test_content_exists(self):
+        self.content_case(b"old", b"old")
+
+    def test_content_absent(self):
+        self.content_case(None, None)
+
+    def test_content_created(self):
+        self.content_case(None, b"game", confirmed=True)
+
+    def test_content_deleted_review(self):
+        self.content_case(b"old", None)
+
+    def test_content_changed_review(self):
+        self.content_case(b"old", b"foreign")
+
+    def test_content_v1_lengths(self):
+        self.content_case(b"x" * 484, b"y" * 108, confirmed=True)
+
+    def test_content_digest(self):
+        self.content_case(b"old", b"foreign", fault="digest")
+
+    def test_content_null(self):
+        self.content_case(b"old", b"foreign", fault="null")
+
+    def test_content_missing_backup(self):
+        self.content_case(b"old", b"foreign", fault="missing")
+
+    def test_content_inventory(self):
+        self.content_case(b"old", b"foreign", fault="inventory")
+
+    def test_content_later_change(self):
+        self.content_case(b"old", b"foreign", fault="later")
+
+    def test_content_unknown_file(self):
+        self.content_case(None, None, fault="unknown")
+
+    def test_content_save_drift(self):
+        self.content_case(None, None, fault="save")
+
+    def test_content_reject_unknown_format(self):
+        path = self.local / rp.CONTENT
+        path.write_bytes(b"x" * 108)
+        self.assertFalse(rp.expected_output(rp.CONTENT, {"local": self.local}, "clean"))
+
+    def test_content_requires_exact_active_entries(self):
+        paths = {"local": self.local, "game": self.data.parent, "data": self.data}
+        catalog = [f"Test{i}.esl" for i in range(9)]
+        for name in catalog:
+            (self.data / name).touch()
+        (paths["game"] / "Fallout4.ccc").write_text("\n".join(catalog))
+        content = self.local / rp.CONTENT
+        header = b"test\nheader\n"
+        official = [*rp.audit.MODULES.values(), *catalog]
+        active = "".join(f"*{k}\n" for k in official).encode("ascii")
+        plugin = b"*F4UABase.esp\n"
+        with patch.object(rp, "sha", return_value="19dd25d9e058cfd61dbcc65212b3d56048f52a9a9ac737126fc5f260d686869f"):
+            content.write_bytes(header + active)
+            self.assertTrue(rp.expected_output(rp.CONTENT, paths, "clean"))
+            content.write_bytes(header + active + plugin)
+            self.assertTrue(rp.expected_output(rp.CONTENT, paths, "base-070"))
+            for invalid in (active, active[1:] + plugin, active + plugin[1:], plugin + active,
+                            active + plugin * 2, active + plugin + b"*Other.esp\n"):
+                content.write_bytes(header + invalid)
+                self.assertFalse(rp.expected_output(rp.CONTENT, paths, "base-070"))
+            paths["game"] = self.build / "vanilla"
+            content.write_bytes(header + plugin)
+            self.assertTrue(rp.expected_output(rp.CONTENT, paths, "base-066"))
+
     def test_stage_and_restore(self):
         (self.folder / "seed").mkdir()
         (self.folder / "seed/old.fos").write_bytes(b"old")

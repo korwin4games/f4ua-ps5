@@ -34,7 +34,8 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
-CONFIG = {"plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
+CONTENT = "UserDownloadedContent.txt"
+CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -264,7 +265,7 @@ def validate(build, paths, runtime, profile):
     masters = [audit.BASE] + (list(audit.MODULES.values()) if runtime == "full" else [])
     folder = directory(directory(profiles, profile), runtime)
     hashes = json.loads(regular(child(folder, "ini.json")).read_text(encoding="utf-8-sig"))
-    require(set(hashes) == set(CONFIG) - {"plugins.txt", "loadorder.txt"}, "invalid INI manifest")
+    require(set(hashes) == {k for k, area in CONFIG.items() if area == "documents"}, "invalid INI manifest")
     sources = {}
     for name, expected in hashes.items():
         value = regular(child(folder, name)).read_bytes()
@@ -287,11 +288,65 @@ def validate(build, paths, runtime, profile):
         blob = source.read_bytes()
         require(sha(blob) == expected, f"wrong artifact: {name}")
         sources[name] = blob
+    # Observe this file in place. It is never an input to staging.
+    sources[CONTENT] = None
     return sources
 
 
 def current(path):
     return file_sha(regular(path)) if os.path.lexists(path) else None
+
+
+def protected_files(paths):
+    """Read-only inventory, including personal saves and Steam metadata."""
+    if not paths.get("managed"):
+        return {}
+    result = {}
+    for area in ("local", "documents"):
+        root = paths[area]
+        excluded = {k.lower() for k, v in CONFIG.items() if v == area}
+        pending = [root]
+        while pending:
+            folder = pending.pop()
+            for path in folder.iterdir():
+                if folder == root and path.name.lower() in excluded:
+                    continue
+                if area == "documents" and path == save_dir(paths):
+                    continue
+                info = plain(path)
+                if stat.S_ISDIR(info.st_mode):
+                    require(not os.path.ismount(path), "mounted profile subtree")
+                    pending.append(path)
+                else:
+                    key = area + "/" + path.relative_to(root).as_posix()
+                    result[key] = file_sha(regular(path))
+    return result
+
+
+def expected_output(name, paths, profile):
+    """Match the Steam headers and ordered, active entries from the selected profile."""
+    if name not in (CONTENT, "plugins.txt"):
+        return False
+    data = regular(paths["local"] / name).read_bytes()
+    lines = data.splitlines(keepends=True)
+    header = "19dd25d9e058cfd61dbcc65212b3d56048f52a9a9ac737126fc5f260d686869f"
+    if name == "plugins.txt":
+        header = "e2a25ce02d89899869a01875fa378460253523dddf397f832a3679725d99aad0"
+    if sha(b"".join(lines[:2])) != header:
+        return False
+    plugins = [k for k in PROFILES[profile] if k.endswith(".esp")]
+    official = []
+    if name == CONTENT and paths["game"].name == "full":
+        official = list(audit.MODULES.values())
+        catalog = child(paths["game"], "Fallout4.ccc")
+        if not catalog.is_file():
+            return False
+        esls = catalog.read_text(encoding="ascii").splitlines()
+        if len(esls) != 9 or set(esls) != {p.name for p in paths["data"].glob("*.esl")}:
+            return False
+        official.extend(esls)
+    expected = "".join(f"*{name}\n" for name in official + plugins)
+    return b"".join(lines[2:]) == expected.encode("ascii")
 
 
 def snapshot(state, paths, runtime, profile, sources):
@@ -308,8 +363,9 @@ def snapshot(state, paths, runtime, profile, sources):
             write(backups / name, path.read_bytes())
             require(current(backups / name) == previous[name], "backup mismatch")
     entry = dict(runtime=runtime, profile=profile, backup=backups.name, previous=previous,
-                 staged={k: sha(v) for k, v in sources.items()})
-    entry.update(version=2, managed=bool(paths.get("managed")),
+                 protected=protected_files(paths),
+                 staged={k: previous[k] if k == CONTENT else sha(v) for k, v in sources.items()})
+    entry.update(version=3, managed=bool(paths.get("managed")),
                  roots={k: str(paths[k]) for k in ("data", "documents", "local")})
     # Seal a second inventory from the actual backup set, including absent entries.
     record = dict(entry, previous={k: current(backups / k) for k in files})
@@ -320,14 +376,14 @@ def snapshot(state, paths, runtime, profile, sources):
     return entry
 
 
-def restore(build, state, runtime=None, managed=False, accept=None):
+def restore(build, state, runtime=None, managed=False, accept=None, completed=False):
     pending = child(state, "pending.json")
     if not pending.exists():
         return
     idle()
     encoded = regular(pending).read_bytes()
     entry = json.loads(encoded)
-    require(isinstance(entry, dict) and entry.get("version") == 2 and entry.get("managed") is managed,
+    require(isinstance(entry, dict) and entry.get("version") == 3 and entry.get("managed") is managed,
             "invalid journal version or managed mode mismatch")
     require(isinstance(entry.get("backup"), str) and re.fullmatch("[0-9a-f]{32}", entry["backup"]),
             "invalid transaction ID")
@@ -350,6 +406,9 @@ def restore(build, state, runtime=None, managed=False, accept=None):
     changes = {}
     for name in files:
         require(current(child(backup, name)) == previous[name], "damaged backup or false absence")
+        if name == CONTENT:
+            require(staged[name] == previous[name], "invalid content snapshot")
+            continue
         require(isinstance(staged[name], str) and re.fullmatch("[0-9a-f]{64}", staged[name]), "invalid digest")
     save_files(save_dir(paths))
     for name, path in files.items():
@@ -359,13 +418,28 @@ def restore(build, state, runtime=None, managed=False, accept=None):
                     and value in (None, staged[name]), f"unknown changed payload: {name}")
         if value not in (previous[name], staged[name]):
             changes[name] = value
-    if managed and changes:
+    protected = protected_files(paths)
+    initial = entry["protected"]
+    require(isinstance(initial, dict), "bad profile inventory")
+    delta = {k: [initial.get(k), protected.get(k)] for k in initial.keys() | protected.keys()
+             if initial.get(k) != protected.get(k)}
+    if delta:
+        write(backup / "profile-diff.json", json.dumps(delta, sort_keys=True).encode())
+    unexpected = [k for k in delta if not re.fullmatch(r"documents/Logs/BNet/BNet\.[0-3]\.log", k)]
+    automatic = completed and all(value is not None and expected_output(k, paths, profile)
+                                  and current(files[k]) == value for k, value in changes.items())
+    if changes and not automatic and (managed or CONTENT in changes):
         token = sha(encoded + json.dumps(changes, sort_keys=True).encode())
         require(accept == token, f"review changed settings {changes} before recover --accept-current {token}")
     for name, value in changes.items():
         if value is not None:
-            write(child(backup, "after-" + name), files[name].read_bytes())
+            evidence = child(backup, "after-" + name)
+            if not evidence.exists():
+                write(evidence, files[name].read_bytes())
             require(current(backup / ("after-" + name)) == value, "changed configuration backup failed")
+        elif name == CONTENT:
+            write(child(backup, "deleted-content.json"), json.dumps(changes).encode())
+    require(not unexpected, f"unexpected profile changes: {unexpected}")
     for name, path in files.items():
         require(current(path) == observed[name], "concurrent modification")
         if observed[name] == previous[name]:
@@ -431,6 +505,7 @@ def launch(game):
         elif time.monotonic() - quiet >= (5 if seen else 15):
             break
         time.sleep(1)
+    print("Game exit", process.pid, process.returncode, flush=True)
     require(process.returncode == 0, f"game exit {process.returncode}")
     require(seen == {process.pid}, "unverified launch or Steam handoff, inspect session evidence")
 
@@ -455,10 +530,12 @@ def session(build, state, runtime, profile, dry=False, managed=False):
     isolated(paths)
     idle()
     entry = snapshot(state, paths, runtime, profile, sources)
+    completed = False
     try:
         for name, path in targets(paths, profile).items():
             require(current(path) == entry["previous"][name], "target changed")
-            write(path, sources[name])
+            if name != CONTENT:
+                write(path, sources[name])
             require(current(path) == entry["staged"][name], "stage verification failed")
         for name, expected in seeds.items():
             dest = child(saves, name)
@@ -468,9 +545,18 @@ def session(build, state, runtime, profile, dry=False, managed=False):
         idle()
         game = paths["game"]
         isolated(paths)
-        launch(game)
+        require(protected_files(paths) == entry["protected"], "profile changed before launch")
+        require(all(current(p) == entry["staged"][n] for n, p in targets(paths, profile).items()),
+                "staged profile changed")
+        try:
+            launch(game)
+        except Exception as exc:
+            # A review gate in finally can otherwise hide the launch failure.
+            print("Launch failed before rollback:", exc, file=sys.stderr, flush=True)
+            raise
+        completed = True
     finally:
-        restore(build, state, runtime, managed)
+        restore(build, state, runtime, managed, completed=completed)
 
 
 def main(argv=None):
