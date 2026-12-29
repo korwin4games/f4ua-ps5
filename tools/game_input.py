@@ -1,0 +1,229 @@
+"""Bounded scan-code input for a foreground Fallout 4 test runtime."""
+import argparse
+import ctypes as c
+from ctypes import wintypes as w
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNTIMES = tuple(ROOT / "build/runtime" / name / "Fallout4.exe" for name in ("vanilla", "full"))
+MAX_MS = 5000
+TAP_MS = 68
+SCANS = dict(W=0x11, A=0x1E, S=0x1F, D=0x20, E=0x12, R=0x13,
+             TAB=15, ENTER=28, ESC=1, SPACE=57, UP=0xE048, DOWN=0xE050,
+             LEFT=0xE04B, RIGHT=0xE04D, GRAVE=41, F5=63)
+SCANS.update(zip("1234567890", range(2, 12)))
+SCANS.update(zip("QWERTYUIOP", range(16, 26)))
+SCANS.update(zip("ASDFGHJKL", range(30, 39)))
+SCANS.update(zip("ZXCVBNM", range(44, 51)))
+
+
+class Keyboard(c.Structure):
+    _fields_ = [("vk", w.WORD), ("scan", w.WORD), ("flags", w.DWORD),
+                ("time", w.DWORD), ("extra", c.c_size_t)]
+
+
+class Mouse(c.Structure):
+    _fields_ = [("x", w.LONG), ("y", w.LONG), ("data", w.DWORD), ("flags", w.DWORD),
+                ("time", w.DWORD), ("extra", c.c_size_t)]
+
+
+class Payload(c.Union):
+    _fields_ = [("keyboard", Keyboard), ("mouse", Mouse)]
+
+
+class Input(c.Structure):
+    _fields_ = [("kind", w.DWORD), ("payload", Payload)]
+
+
+def packet(key, up):
+    code = SCANS[key]
+    flags = 8 | (1 if code > 255 else 0) | (2 if up else 0)
+    return Input(1, Payload(keyboard=Keyboard(0, code & 255, flags, 0, 0)))
+
+
+class Windows:
+    def __init__(self):
+        user = c.WinDLL("user32", use_last_error=True)
+        kernel = c.WinDLL("kernel32", use_last_error=True)
+        for lib, name, result, args in (
+            (user, "GetForegroundWindow", w.HWND, []),
+            (user, "GetWindowThreadProcessId", w.DWORD, [w.HWND, c.POINTER(w.DWORD)]),
+            (user, "GetAsyncKeyState", c.c_short, [c.c_int]),
+            (user, "MapVirtualKeyW", w.UINT, [w.UINT, w.UINT]),
+            (user, "SendInput", w.UINT, [w.UINT, c.POINTER(Input), c.c_int]),
+            (kernel, "OpenProcess", w.HANDLE, [w.DWORD, w.BOOL, w.DWORD]),
+            (kernel, "CloseHandle", w.BOOL, [w.HANDLE]),
+            (kernel, "QueryFullProcessImageNameW", w.BOOL,
+             [w.HANDLE, w.DWORD, w.LPWSTR, c.POINTER(w.DWORD)]),
+        ):
+            fn = getattr(lib, name)
+            fn.argtypes, fn.restype = args, result
+        self.user, self.kernel = user, kernel
+
+    def foreground(self):
+        window = self.user.GetForegroundWindow()
+        pid = w.DWORD()
+        if not window or not self.user.GetWindowThreadProcessId(window, c.byref(pid)) or not pid.value:
+            raise RuntimeError("No foreground process")
+        return window, pid.value
+
+    def image(self, pid):
+        handle = self.kernel.OpenProcess(0x1000, False, pid)
+        if not handle:
+            raise c.WinError(c.get_last_error())
+        try:
+            buf = c.create_unicode_buffer(32768)
+            size = w.DWORD(len(buf))
+            if not self.kernel.QueryFullProcessImageNameW(handle, 0, buf, c.byref(size)):
+                raise c.WinError(c.get_last_error())
+            return Path(buf.value)
+        finally:
+            self.kernel.CloseHandle(handle)
+
+    def busy(self, key):
+        vk = self.user.MapVirtualKeyW(SCANS[key], 3)
+        return not vk or any(self.user.GetAsyncKeyState(k) & 0x8000
+                             for k in (vk, 16, 17, 18, 91, 92))
+
+    def send(self, key, up):
+        event = packet(key, up)
+        if self.user.SendInput(1, c.byref(event), c.sizeof(event)) != 1:
+            raise OSError(f"SendInput failed for {key}, up={up}, error={c.get_last_error()}")
+
+
+def target(api, pid=None):
+    window, actual = api.foreground()
+    if pid is not None and actual != pid:
+        raise RuntimeError("Unexpected foreground PID")
+    image = api.image(actual)
+    if image not in RUNTIMES or image.resolve(strict=True) != image:
+        raise RuntimeError("Not a canonical test executable")
+    if not (ROOT / ".git").is_dir() or any(
+            p.lstat().st_file_attributes & 1024 for p in (image, *image.parents)):
+        raise RuntimeError("Require the original checkout without redirected paths")
+    return window, actual, image
+
+
+def plan(command, args):
+    if command == "hold" and len(args) == 2:
+        args = [args[0] + ":" + args[1]]
+    elif command == "tap" and len(args) == 1 and ":" not in args[0]:
+        pass
+    elif command != "sequence":
+        raise ValueError("Expected tap KEY, hold KEY MS or sequence KEY[:MS] ...")
+    if not 1 <= len(args) <= 64:
+        raise ValueError("Expected 1 to 64 steps")
+    result = []
+    for item in args:
+        key, sep, ms = item.upper().partition(":")
+        duration = int(ms) if sep else TAP_MS
+        if key not in SCANS or not 1 <= duration <= MAX_MS:
+            raise ValueError("Unsupported key or duration")
+        result.append((key, duration))
+    return result
+
+
+class Controller:
+    def __init__(self, api, pid=None):
+        self.api, self.identity = api, target(api, pid)
+        self.pressed = None
+
+    def check(self):
+        if self.api.foreground() != self.identity[:2]:
+            raise RuntimeError("Foreground window or PID changed")
+
+    def key_down(self, key):
+        self.check()
+        if key not in SCANS or self.pressed or self.api.busy(key):
+            raise RuntimeError("Key or modifier already down")
+        if self.api.image(self.identity[1]) != self.identity[2]:
+            raise RuntimeError("Process image changed")
+        self.check()
+        self.pressed = key
+        try:
+            self.api.send(key, False)
+        except OSError:
+            self.pressed = None  # SendInput inserted zero events
+            raise
+
+    def key_up(self):
+        if self.pressed:
+            self.api.send(self.pressed, True)
+            self.pressed = None
+
+    def wait(self, ms):
+        end = time.monotonic() + ms / 1000
+        while True:
+            self.check()
+            left = end - time.monotonic()
+            if left <= 0:
+                return
+            time.sleep(min(left, 0.005))
+
+    def hold(self, key, ms):
+        if key not in SCANS or type(ms) is not int or not 1 <= ms <= MAX_MS:
+            raise ValueError("Invalid key or duration")
+        try:
+            self.key_down(key)
+            self.wait(ms)
+        finally:
+            self.key_up()
+
+    def tap(self, key):
+        self.hold(key, TAP_MS)
+
+    def sequence(self, steps):
+        try:
+            for i, (key, ms) in enumerate(steps):
+                if i:
+                    self.wait(67)
+                self.hold(key, ms)
+        finally:
+            self.key_up()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--pid", type=int)
+    parser.add_argument("command", choices=["tap", "hold", "sequence"])
+    parser.add_argument("steps", nargs="+", help="KEY, KEY MS for hold, or KEY[:MS] ...")
+    args = parser.parse_args(argv)
+    log = ROOT / "build/evidence/phase43252/game-input"
+    for folder in (log.parents[2], log.parents[1], log.parent, log):
+        folder.mkdir(exist_ok=True)
+        if folder.resolve() != folder:
+            raise RuntimeError("Redirected log directory")
+    with (log / (uuid.uuid4().hex + ".jsonl")).open("x", encoding="utf8") as stream:
+        def record(status, **data):
+            line = json.dumps(dict(time=time.time(), status=status, **data))
+            print(line, file=stream, flush=True)
+            print(line, flush=True)
+
+        try:
+            steps = plan(args.command, args.steps)
+            record("plan", command=args.command, steps=steps, dry=args.dry_run, pid=args.pid)
+            if args.dry_run:
+                record("dry-run", scans=[SCANS[k] for k, _ in steps])
+                return 0
+            if sys.platform != "win32":
+                raise RuntimeError("Windows required")
+            api = Windows()
+            controller = Controller(api, args.pid)
+            identity = controller.identity
+            record("target", pid=identity[1], runtime=identity[2].parent.name)
+            controller.sequence(steps)
+            record("released")
+            return 0
+        except (ValueError, RuntimeError, OSError, KeyboardInterrupt) as exc:
+            record("stopped", reason=type(exc).__name__, detail=str(exc))
+            return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

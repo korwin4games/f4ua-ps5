@@ -50,6 +50,8 @@ For Phase 4.3.2.5.1, default to isolated Windows folders. Only with explicit use
 
 From Phase 4.3.2.5.2 follow [six-file rollback](docs/phase43252.md). Keep all isolation, authorization, backup, sync and recovery requirements above. Stage only the five settings. Back up and restore `%LOCALAPPDATA%/Fallout4/UserDownloadedContent.txt` without staging it. Keep all other profile files read-only, investigate drift and never automatically approve a recovery token. Require real automatic rollback on both trees before retirement.
 
+For authorized Windows keyboard tests use [game_input.py](docs/game-input.md) with the runner PID and a verified foreground game. Run without elevation. Use Computer Use for screenshots and mouse actions. Stop on focus loss, verify release and record actual game behavior separately from the command log.
+
 ## Windows workspace ownership
 
 Use the original checkout as the permanent Codex workspace. Keep the repository root and its .git directory owned by the trusted Windows user. Never delete, recreate or replace either directory. Prefer git switch after checking status and worktree occupancy. Do not clone again or add worktrees without explicit approval. Leave unrelated changes and existing worktrees intact.

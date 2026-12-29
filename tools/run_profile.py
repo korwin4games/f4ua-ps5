@@ -454,7 +454,23 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     print("Restored", entry["runtime"], backup.name)
 
 
-def game_images():
+def game_pids():
+    output = subprocess.check_output([str(Path(os.environ["SystemRoot"]) / "System32/tasklist.exe"),
+                                      "/FI", "IMAGENAME eq Fallout4.exe", "/FO", "CSV", "/NH"])
+    rows = csv.reader(io.StringIO(output.decode("mbcs", "replace")))
+    return {int(row[1]) for row in rows if row and row[0].lower() == "fallout4.exe"}
+
+
+def live_child(pid, verified):
+    """Only reuse a checked path while the original process handle is live."""
+    if verified is not None:
+        process, image = verified
+        if pid == process.pid and process.poll() is None:
+            return image
+    return None
+
+
+def game_images(verified=None):
     """Windows process snapshot with image paths, including a replacement Steam PID."""
     import ctypes
     from ctypes import wintypes as w
@@ -463,23 +479,29 @@ def game_images():
     kernel.OpenProcess.restype = w.HANDLE
     kernel.QueryFullProcessImageNameW.argtypes = (w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD))
     kernel.CloseHandle.argtypes = (w.HANDLE,)
-    output = subprocess.check_output([str(Path(os.environ["SystemRoot"]) / "System32/tasklist.exe"),
-                                      "/FI", "IMAGENAME eq Fallout4.exe", "/FO", "CSV", "/NH"])
     result = {}
-    for row in csv.reader(io.StringIO(output.decode("mbcs", "replace"))):
-        if not row or row[0].lower() != "fallout4.exe":
+    for pid in game_pids():
+        known = live_child(pid, verified)
+        if known is not None:
+            result[pid] = known
             continue
-        pid = int(row[1])
+        if verified is not None and pid == verified[0].pid:
+            # poll() confirmed exit while tasklist was running. Recheck before
+            # querying the image of a potentially reused process ID.
+            if pid not in game_pids():
+                continue
         handle = kernel.OpenProcess(0x1000, False, pid)
         if not handle and ctypes.get_last_error() == 87:
             continue  # exited during enumeration
         if not handle:
-            raise ctypes.WinError(ctypes.get_last_error())
+            error = ctypes.WinError(ctypes.get_last_error())
+            raise OSError(f"OpenProcess Fallout4.exe PID {pid}: {error}") from error
         try:
             buf = ctypes.create_unicode_buffer(32768)
             length = w.DWORD(len(buf))
             if not kernel.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(length)):
-                raise ctypes.WinError(ctypes.get_last_error())
+                error = ctypes.WinError(ctypes.get_last_error())
+                raise OSError(f"QueryFullProcessImageNameW Fallout4.exe PID {pid}: {error}") from error
             result[pid] = Path(buf.value).resolve(strict=True)
         finally:
             kernel.CloseHandle(handle)
@@ -492,7 +514,8 @@ def launch(game):
     seen = set()
     quiet = None
     while True:
-        images = game_images()
+        verified = (process, exe) if process.pid in seen else None
+        images = game_images(verified)
         for pid, image in images.items():
             require(image == exe, "Steam launched a different executable, close it before recovery")
             if pid not in seen:
@@ -552,7 +575,7 @@ def session(build, state, runtime, profile, dry=False, managed=False):
             launch(game)
         except Exception as exc:
             # A review gate in finally can otherwise hide the launch failure.
-            print("Launch failed before rollback:", exc, file=sys.stderr, flush=True)
+            print("Launch failed before rollback:", game / "Fallout4.exe", exc, file=sys.stderr, flush=True)
             raise
         completed = True
     finally:

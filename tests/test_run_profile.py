@@ -414,6 +414,33 @@ class ProfileTests(unittest.TestCase):
         text = dict(poc.probe_record(blob)[3])[b"FULL"].decode()
         self.assertEqual(phase4324.glyph_gaps(text), "")
 
+    def test_only_reuse_verified_running_child(self):
+        from unittest.mock import Mock
+        child = Mock(pid=47)
+        child.poll.return_value = None
+        exe = self.data.parent / "Fallout4.exe"
+        self.assertIsNone(rp.live_child(47, None))
+        self.assertIsNone(rp.live_child(48, (child, exe)))
+        self.assertEqual(rp.live_child(47, (child, exe)), exe)
+        child.poll.return_value = 0
+        self.assertIsNone(rp.live_child(47, (child, exe)))
+
+    def test_exit_during_snapshot(self):
+        import ctypes
+        from unittest.mock import Mock
+        child = Mock(pid=47)
+        child.poll.return_value = 0
+        verified = child, self.data.parent / "Fallout4.exe"
+        with patch.object(ctypes, "WinDLL", create=True) as dll, patch.object(
+                rp, "game_pids", side_effect=[{47}, set()]):
+            self.assertEqual(rp.game_images(verified), {})
+            dll.return_value.OpenProcess.assert_not_called()
+        with patch.object(ctypes, "WinDLL", create=True) as dll, patch.object(
+                rp, "game_pids", return_value={47}):
+            dll.return_value.OpenProcess.side_effect = PermissionError
+            with self.assertRaises(PermissionError):
+                rp.game_images(verified)
+
     def test_wrong_steam_image(self):
         with patch.object(rp.subprocess, "Popen"), patch.object(
                 rp, "game_images", return_value={1: self.build / "other.exe"}):

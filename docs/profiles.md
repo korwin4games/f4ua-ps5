@@ -64,3 +64,5 @@ python tools/run_profile.py --root $R run --runtime vanilla --profile clean --ma
 python tools/run_profile.py --root $R run --runtime vanilla --profile clean --managed --sync-paused
 python tools/run_profile.py --root $R status
 ```
+
+[Введення з клавіатури / Keyboard input](game-input.md)
