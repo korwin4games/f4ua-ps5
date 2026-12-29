@@ -1,0 +1,206 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import run_profile as rp
+
+
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.build = Path(temp.name).resolve() / "build"
+        self.state = self.build / "profile-state"
+        self.data = self.build / "runtime/full/Data"
+        self.folder = self.build / "profiles/base-070/full"
+        self.private = self.build / "profiles/isolated"
+        self.local = self.private / "local"
+        self.saves = self.private / "documents/Saves"
+        self.art = self.build / "artifacts/base-070"
+        for path in (self.data, self.folder, self.local, self.saves, self.art, self.state):
+            path.mkdir(parents=True)
+        self.plugins = self.local / "plugins.txt"
+        self.plugins.write_bytes(b"original")
+        self.ini = self.folder / "ini.json"
+        pins = {}
+        for name, area in rp.CONFIG.items():
+            if area == "documents":
+                (self.folder / name).write_bytes(b"settings")
+                pins[name] = rp.sha(b"settings")
+        self.ini.write_text(json.dumps(pins))
+        (self.build / "profiles/full.json").write_text("{}")
+        hashes = {}
+        for name in rp.BASE:
+            (self.art / name).write_bytes(b"test")
+            hashes[name] = rp.sha(b"test")
+        for mock in (patch.dict(rp.PROFILES, {"base-070": hashes}), patch.object(rp, "idle"),
+                     patch.object(rp, "isolated"), patch.object(rp, "stock", return_value={})):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def run_case(self, callback=None, dry=False):
+        with patch.object(rp, "launch", side_effect=callback) as launch:
+            rp.session(self.build, self.state, "full", "base-070", dry)
+            return launch
+
+    def clean(self):
+        self.assertFalse(list(self.data.iterdir()))
+        self.assertFalse(list(self.saves.iterdir()))
+        self.assertEqual(self.plugins.read_bytes(), b"original")
+        self.assertFalse((self.state / "pending.json").exists())
+
+    def test_stage_and_restore(self):
+        (self.folder / "seed").mkdir()
+        (self.folder / "seed/old.fos").write_bytes(b"old")
+        def check(game):
+            self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
+            self.assertEqual(len(list(self.data.iterdir())), 2)
+            self.assertEqual((self.saves / "old.fos").read_bytes(), b"old")
+            (self.saves / "new.fos").write_bytes(b"new")
+            self.plugins.write_bytes(b"game edited")
+        self.run_case(check)
+        self.clean()
+        self.assertEqual(next(self.state.glob("*/saves/new.fos")).read_bytes(), b"new")
+
+    def test_dry(self):
+        self.run_case(dry=True).assert_not_called()
+        self.clean()
+
+    def test_wrong_digest(self):
+        for name in rp.BASE:
+            (self.art / name).write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError, "wrong artifact"):
+                self.run_case()
+            (self.art / name).write_bytes(b"test")
+        self.clean()
+
+    def test_missing_pair(self):
+        (self.art / rp.phase54.ARCHIVE).unlink()
+        with self.assertRaises(OSError):
+            self.run_case()
+        self.clean()
+
+    def test_dlc_without_masters(self):
+        for profile in ("wasteland-070", "workshop-all"):
+            with self.assertRaisesRegex(ValueError, "needs full"):
+                rp.validate(self.build, {}, "vanilla", profile)
+
+    def test_runner_crash(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_case(KeyboardInterrupt())
+        self.clean()
+
+    def test_interrupted_staging(self):
+        original = rp.write
+        def fail(path, value):
+            if path.parent == self.data and path.name == rp.phase54.ARCHIVE:
+                raise OSError("interruption")
+            original(path, value)
+        with patch.object(rp, "write", side_effect=fail), self.assertRaises(OSError):
+            self.run_case()
+        self.clean()
+
+    def test_recover_and_repeat(self):
+        with patch.object(rp, "restore", side_effect=OSError("busy")), self.assertRaises(OSError):
+            self.run_case()
+        with self.assertRaisesRegex(ValueError, "recover"):
+            self.run_case()
+        with self.assertRaisesRegex(ValueError, "runtime mismatch"):
+            rp.restore(self.build, self.state, "vanilla")
+        for _ in range(2):
+            rp.restore(self.build, self.state)
+        self.clean()
+
+    def test_interrupted_restore(self):
+        original = rp.write
+        def fail(path, value):
+            if path == self.plugins and value == b"original":
+                raise OSError("disk full")
+            original(path, value)
+        with patch.object(rp, "write", side_effect=fail), self.assertRaises(OSError):
+            self.run_case()
+        rp.restore(self.build, self.state)
+        self.clean()
+
+    def test_unknown_plugin(self):
+        path = self.data / rp.phase54.PLUGIN
+        path.write_bytes(b"unknown")
+        with self.assertRaisesRegex(ValueError, "occupied"):
+            self.run_case()
+        self.assertEqual(path.read_bytes(), b"unknown")
+
+    def test_payload_drift_stops_rollback(self):
+        path = self.data / rp.phase54.PLUGIN
+        with self.assertRaisesRegex(ValueError, "unknown changed"):
+            self.run_case(lambda game: path.write_bytes(b"foreign"))
+        self.assertTrue((self.state / "pending.json").exists())
+        self.assertEqual(path.read_bytes(), b"foreign")
+
+    def test_hardlinked_config(self):
+        os.link(self.plugins, self.build / "outside")
+        with self.assertRaisesRegex(ValueError, "private file"):
+            self.run_case()
+        self.clean()
+
+    def test_concurrent(self):
+        with rp.lock(self.state):
+            with self.assertRaises(OSError):
+                with rp.lock(self.state):
+                    self.fail("second lock")
+
+    def test_unverified_ini(self):
+        self.ini.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "INI"):
+            self.run_case()
+        self.clean()
+
+    def test_nonempty_saves(self):
+        (self.saves / "existing.fos").write_bytes(b"keep")
+        with self.assertRaisesRegex(ValueError, "empty"):
+            self.run_case()
+        self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
+
+    def test_no_extra_profiles(self):
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8])
+        self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
+
+    def test_reject_external_save_path(self):
+        name = "Fallout4.ini"
+        value = b"[General]\nsLocalSavePath=..\\User"
+        (self.folder / name).write_bytes(value)
+        hashes = json.loads(self.ini.read_text())
+        hashes[name] = rp.sha(value)
+        self.ini.write_text(json.dumps(hashes))
+        with self.assertRaisesRegex(ValueError, "save path"):
+            self.run_case()
+        self.clean()
+
+
+class ManifestTests(unittest.TestCase):
+    def test_stock_and_drift(self):
+        from test_phase4_audit import master
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp).resolve()
+            game = build / "game"
+            data = game / "Data"
+            data.mkdir(parents=True)
+            (game / "Fallout4.exe").write_bytes(b"fake")
+            blob = master()
+            (data / "Fallout4.esm").write_bytes(blob)
+            (data / "test.csg").write_bytes(b"a")
+            (data / "test.cdx").write_bytes(b"b")
+            with patch.object(rp.phase42, "MASTER_SHA", rp.sha(blob)):
+                initial = rp.stock(game, "vanilla")
+                (build / "profiles").mkdir()
+                (build / "profiles/vanilla.json").write_text(json.dumps(initial))
+                (data / "test.csg").write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "drift"):
+                    rp.validate(build, {"game": game}, "vanilla", "clean")
+                with self.assertRaisesRegex(ValueError, "missing plugins"):
+                    rp.stock(game, "full")
+                (data / "F4UAWastelandCompat.esp").touch()
+                with self.assertRaisesRegex(ValueError, "clean Data"):
+                    rp.stock(game, "vanilla")
