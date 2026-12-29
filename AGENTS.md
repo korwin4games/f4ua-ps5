@@ -17,3 +17,9 @@ Use stock game assets and official Bethesda Creations for console delivery. Tool
 Resolve translations against the exact owning master, table kind, string ID, record and field. Preserve master order, record identity, references and other field values. Stop a conversion on an ambiguous match. The initial probe contains only the BobbyPin override from Fallout4.esm and original diagnostic text.
 
 Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
+
+## Automatic cleanup after successful testing
+
+After all required tests for a run pass, close writers, verify rollback and the retained packages, and finish the evidence manifests. Automatically run `cleanup.cmd --safe --passed RUN` once for each disposable duplicate Phase 4 output created by that run (on other hosts use `python -B tools/cleanup.py --safe --passed RUN`). RUN is the exact direct child name under `build/phase4`. Keep the canonical output unmarked. Check the exit status and report removals, protected copies and the measured free space change. A cleanup error must be reported separately from test results.
+
+Never pass an output still referenced by evidence, a plan input, a baseline, a backup, an active worktree, a release or a subsequent test. Never release a failed, interrupted, pending or partially verified run. Keep profiles, saves, source assets, local inputs, reports, logs, screenshots and unique builds intact. Do not run broad deletion commands or mark unrelated runs. If eligibility is unclear, leave the directory intact. See [cleanup instructions](docs/cleanup.md).
