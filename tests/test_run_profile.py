@@ -55,6 +55,8 @@ class ProfileTests(unittest.TestCase):
     def test_stage_and_restore(self):
         (self.folder / "seed").mkdir()
         (self.folder / "seed/old.fos").write_bytes(b"old")
+        (self.folder / "seed.json").write_text(json.dumps({
+            "old.fos": {"sha256": rp.sha(b"old"), "plugins": [rp.audit.BASE]}}))
         def check(game):
             self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
             self.assertEqual(len(list(self.data.iterdir())), 2)
@@ -164,7 +166,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):
@@ -177,6 +179,117 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "save path"):
             self.run_case()
         self.clean()
+
+
+    def test_null_hash_cannot_delete_config(self):
+        with patch.object(rp, "restore"):
+            self.run_case()
+        journal = self.state / "pending.json"
+        record = json.loads(journal.read_bytes())
+        record["previous"]["plugins.txt"] = None
+        journal.write_text(json.dumps(record, sort_keys=True))
+        before = self.plugins.read_bytes()
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            rp.restore(self.build, self.state)
+        self.assertEqual(before, self.plugins.read_bytes())
+        self.assertTrue(journal.exists())
+        backup = self.state / record["backup"]
+        self.assertEqual((backup / "plugins.txt").read_bytes(), b"original")
+        (backup / "inventory.json").write_bytes(journal.read_bytes())
+        with self.assertRaisesRegex(ValueError, "false absence"):
+            rp.restore(self.build, self.state)
+        self.assertEqual(before, self.plugins.read_bytes())
+
+    def test_missing_inventory(self):
+        with patch.object(rp, "restore"):
+            self.run_case()
+        next(self.state.glob("*/inventory.json")).unlink()
+        with self.assertRaises(OSError):
+            rp.restore(self.build, self.state)
+        self.assertTrue((self.state / "pending.json").exists())
+
+    def test_missing_backup_prevents_writes(self):
+        with patch.object(rp, "restore"):
+            self.run_case()
+        next(self.state.glob("*/plugins.txt")).unlink()
+        with patch.object(rp, "write") as writer, self.assertRaisesRegex(ValueError, "damaged backup"):
+            rp.restore(self.build, self.state)
+        writer.assert_not_called()
+
+    def test_managed_ini(self):
+        value = b"[General]\r\nsLocalSavePath=Saves\\\r\n[Other]\r\nx=1"
+        rendered = rp.managed_ini(value)
+        self.assertIn(b"sLocalSavePath=F4UA-Test\\", rendered)
+        self.assertEqual(rendered.count(b"sLocalSavePath"), 1)
+        self.assertIn(b"x=1", rendered)
+        self.assertEqual(rp.managed_ini(rendered), rendered)
+
+    def test_managed_changed_settings(self):
+        paths = {k: self.build / k / "Fallout4" for k in ("local", "documents")}
+        for path in paths.values():
+            path.mkdir(parents=True)
+        (paths["documents"] / "F4UA-Test").mkdir()
+        personal = paths["documents"] / "Saves"
+        personal.mkdir()
+        (personal / "real.fos").write_bytes(b"protected")
+        plugins = paths["local"] / "plugins.txt"
+        plugins.write_bytes(b"before")
+        with patch.object(rp, "known_folders", return_value=paths), patch.object(
+                rp, "launch", side_effect=lambda game: plugins.write_bytes(b"changed")):
+            with self.assertRaisesRegex(ValueError, "accept-current") as caught:
+                rp.session(self.build, self.state, "full", "base-070", managed=True)
+            token = str(caught.exception).split()[-1]
+            with self.assertRaisesRegex(ValueError, "mode mismatch"):
+                rp.restore(self.build, self.state)
+            with self.assertRaisesRegex(ValueError, "accept-current"):
+                rp.restore(self.build, self.state, managed=True, accept="wrong")
+            self.assertEqual(plugins.read_bytes(), b"changed")
+            rp.restore(self.build, self.state, managed=True, accept=token)
+        self.assertEqual(plugins.read_bytes(), b"before")
+        self.assertEqual((personal / "real.fos").read_bytes(), b"protected")
+        self.clean()
+
+    def test_managed_sync_gate(self):
+        with self.assertRaises(SystemExit), patch.object(rp, "session", side_effect=AssertionError):
+            rp.main(["--root", str(self.build.parent), "run", "--profile", "clean", "--runtime", "full",
+                     "--managed"])
+
+    def test_seed_incompatible_with_profile(self):
+        (self.folder / "seed").mkdir()
+        (self.folder / "seed/new.fos").write_bytes(b"test")
+        (self.folder / "seed.json").write_text(json.dumps({
+            "new.fos": {"sha256": rp.sha(b"test"), "plugins": [rp.audit.BASE, "Missing.esp"]}}))
+        with self.assertRaisesRegex(ValueError, "incompatible seed"):
+            self.run_case()
+        self.clean()
+
+    def test_probe(self):
+        from tools import poc, phase4324
+        import struct
+        master = self.data / "Fallout4.esm"
+        master.write_bytes(b"example")
+        original = (struct.pack("<IIII", 0, poc.TARGET, 0, 0),
+                    [(b"EDID", b"BobbyPin\0"), (b"FULL", bytes(4))])
+        with patch.object(rp.phase42, "MASTER_SHA", rp.file_sha(master)), patch.object(
+                poc, "master_record", return_value=original):
+            blob = rp.glyph_probe(master)
+        text = dict(poc.probe_record(blob)[3])[b"FULL"].decode()
+        self.assertEqual(phase4324.glyph_gaps(text), "")
+
+    def test_wrong_steam_image(self):
+        with patch.object(rp.subprocess, "Popen"), patch.object(
+                rp, "game_images", return_value={1: self.build / "other.exe"}):
+            with self.assertRaisesRegex(ValueError, "different executable"):
+                rp.launch(self.data.parent)
+
+    def test_handoff_waits_then_reports(self):
+        from unittest.mock import Mock
+        image = self.data.parent / "Fallout4.exe"
+        with patch.object(rp.subprocess, "Popen", return_value=Mock(pid=1, returncode=0)), patch.object(
+                rp, "game_images", side_effect=[{1: image}, {2: image}, {}, {}]), patch.object(
+                rp.time, "sleep"), patch.object(rp.time, "monotonic", side_effect=[0, 7]):
+            with self.assertRaisesRegex(ValueError, "handoff"):
+                rp.launch(self.data.parent)
 
 
 class ManifestTests(unittest.TestCase):

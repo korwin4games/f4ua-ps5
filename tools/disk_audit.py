@@ -80,7 +80,7 @@ def scan(root):
                     if link(info):
                         skipped += 1
                     elif stat.S_ISDIR(info.st_mode):
-                        if path.is_mount():
+                        if os.path.ismount(path):
                             skipped += 1
                         else:
                             counts.update(visit(path))

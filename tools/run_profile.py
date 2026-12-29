@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,8 @@ PROFILES = {
     "wasteland-070": {**BASE, **WW},
     "workshop-all": {**BASE, **WW, **CW, **VT},
 }
+PROBE = "F4UAGlyphProbe.esp"
+PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
 CONFIG = {"plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +48,7 @@ def child(parent, name):
     path = parent / name
     if os.path.lexists(path):
         info = plain(path)
-        require(not stat.S_ISDIR(info.st_mode) or not path.is_mount(), f"mounted directory: {path}")
+        require(not stat.S_ISDIR(info.st_mode) or not os.path.ismount(path), f"mounted directory: {path}")
     return path
 
 
@@ -106,16 +109,38 @@ def idle():
     require(not busy, f"close game and editors first: {busy}")
 
 
-def isolated(paths):
-    """Never create redirects or write into personal known folders."""
+def known_folders():
+    """Read Windows folder locations without modifying system settings."""
     require(os.name == "nt", "actual game sessions require Windows")
     import ctypes
+    result = {}
     for key, csidl, suffix in (("local", 28, "Fallout4"), ("documents", 5, "My Games/Fallout4")):
         buf = ctypes.create_unicode_buffer(32768)
         require(not ctypes.windll.shell32.SHGetFolderPathW(None, csidl, None, 0, buf), "known folder lookup")
-        actual = (Path(buf.value) / suffix).resolve(strict=True)
+        actual = Path(buf.value)
+        for part in Path(suffix).parts:
+            actual = directory(actual, part)
+        actual = actual.resolve(strict=True)
+        result[key] = actual
+    return result
+
+
+def managed_paths(paths):
+    for key, folder in known_folders().items():
+        require(folder.name.casefold() == "fallout4" and folder.is_dir(), "unexpected known folder")
+        paths[key] = folder
+    paths["managed"] = True
+    return paths
+
+
+def save_dir(paths):
+    return directory(paths["documents"], "F4UA-Test" if paths.get("managed") else "Saves")
+
+
+def isolated(paths):
+    for key, actual in known_folders().items():
         require(actual == paths[key], f"Windows {key} must already resolve to {paths[key]}")
-    saves = child(paths["documents"], "Saves")
+    saves = save_dir(paths)
     if saves.exists():
         require(saves.is_dir(), "unexpected Saves")
         for path in saves.iterdir():
@@ -153,11 +178,14 @@ def stock(game, runtime):
         for path in pending.pop().iterdir():
             info = plain(path)
             if stat.S_ISDIR(info.st_mode):
-                require(not path.is_mount(), "mounted Data subtree")
+                require(not os.path.ismount(path), "mounted Data subtree")
                 pending.append(path)
             elif path.suffix.lower() in (".csg", ".cdx", ".esl"):
                 geometry[path.relative_to(data).as_posix().lower()] = file_sha(path)
-    require(all(any(k.endswith(ext) for k in geometry) for ext in (".csg", ".cdx")), "missing geometry")
+    count = 2 if runtime == "vanilla" else 12
+    require(sum(k.endswith((".csg", ".cdx")) for k in geometry) == count
+            and all(any(k.endswith(ext) for k in geometry) for ext in (".csg", ".cdx")),
+            "unexpected geometry set")
     return dict(masters=graph, exe=file_sha(exe), geometry=geometry)
 
 
@@ -175,13 +203,56 @@ def validate_seed(folder):
 
 
 def archive_saves(paths, backup):
-    saves = directory(paths["documents"], "Saves")
+    saves = save_dir(paths)
     destination = directory(backup, "saves", True)
     for name, digest in save_files(saves).items():
         target = child(destination, name)
-        require(not target.exists(), "save archive collision")
-        os.rename(saves / name, target)
-        require(current(target) == digest, "save archive mismatch")
+        if not target.exists():
+            write(target, (saves / name).read_bytes())
+        require(current(target) == current(saves / name) == digest, "save archive mismatch")
+        (saves / name).unlink()
+
+
+def managed_ini(value):
+    """Set the private relative save path without editing a user's original INI in place."""
+    bom, enc, text = phase54.pc_profile.decode(value)
+    require("\x00" not in text, "unrecognized INI encoding")
+    lines = text.splitlines()
+    general = [i for i, line in enumerate(lines) if line.strip().lower() == "[general]"]
+    require(len(general) <= 1, "duplicate General section")
+    key = "sLocalSavePath=F4UA-Test\\"
+    lines = [line for line in lines if line.partition("=")[0].strip().lower() != "slocalsavepath"]
+    if general:
+        idx = next(i for i, line in enumerate(lines) if line.strip().lower() == "[general]")
+        lines.insert(idx + 1, key)
+    else:
+        lines.extend(["[General]", key])
+    return bom + ("\r\n".join(lines) + "\r\n").encode(enc)
+
+
+def glyph_probe(master):
+    from tools import poc, phase12_records as records
+    from tools.phase4324 import GLYPHS
+    require(file_sha(master) == phase42.MASTER_SHA, "unexpected probe master")
+    original = poc.master_record(master)
+    label = (GLYPHS + " " + GLYPHS.lower() + " '’ʼ").encode() + b"\0"
+    header = records.pack_record(b"TES4", *records.plugin_header(2))
+    plugin = poc.write_probe(header, b"MISC" + bytes(12), records.inline_header(original[0]), original[1], label)
+    poc.verify_against_master(plugin, original, label)
+    return plugin
+
+
+def check_dependencies(folder, seeds, sources):
+    if not seeds:
+        return
+    reviewed = json.loads(regular(child(folder, "seed.json")).read_text(encoding="utf-8-sig"))
+    require(isinstance(reviewed, dict) and reviewed.keys() == seeds.keys(), "seed inventory mismatch")
+    active = sources["loadorder.txt"].decode("ascii").splitlines()
+    for name, digest in seeds.items():
+        item = reviewed[name]
+        require(item["sha256"] == digest and isinstance(item["plugins"], list), "seed hash mismatch")
+        require(item["plugins"] and item["plugins"][0] == audit.BASE and
+                item["plugins"] == [p for p in active if p in item["plugins"]], "incompatible seed plugins")
 
 
 def validate(build, paths, runtime, profile):
@@ -203,11 +274,14 @@ def validate(build, paths, runtime, profile):
             if key.strip().lower() == "slocalsavepath":
                 require(setting.split(";", 1)[0].strip().lower() in ("saves", "saves/", "saves\\"),
                         "unexpected save path")
-        sources[name] = value
+        sources[name] = managed_ini(value) if paths.get("managed") else value
     plugins = [k for k in PROFILES[profile] if k.endswith(".esp")]
     sources["plugins.txt"] = "".join(f"*{name}\r\n" for name in plugins).encode("ascii")
     sources["loadorder.txt"] = "".join(f"{name}\r\n" for name in masters + plugins).encode("ascii")
     for name, expected in PROFILES[profile].items():
+        if name == PROBE:
+            sources[name] = glyph_probe(paths["data"] / audit.BASE)
+            continue
         group = "base-066" if profile == "base-066" else "base-070" if name in BASE else "dlc"
         source = child(directory(directory(build, "artifacts"), group), name)
         blob = source.read_bytes()
@@ -235,35 +309,66 @@ def snapshot(state, paths, runtime, profile, sources):
             require(current(backups / name) == previous[name], "backup mismatch")
     entry = dict(runtime=runtime, profile=profile, backup=backups.name, previous=previous,
                  staged={k: sha(v) for k, v in sources.items()})
-    write(pending, json.dumps(entry).encode())
+    entry.update(version=2, managed=bool(paths.get("managed")),
+                 roots={k: str(paths[k]) for k in ("data", "documents", "local")})
+    # Seal a second inventory from the actual backup set, including absent entries.
+    record = dict(entry, previous={k: current(backups / k) for k in files})
+    require(record == entry, "backup inventory mismatch")
+    encoded = json.dumps(record, sort_keys=True).encode()
+    write(backups / "inventory.json", encoded)
+    write(pending, encoded)
     return entry
 
 
-def restore(build, state, runtime=None):
+def restore(build, state, runtime=None, managed=False, accept=None):
     pending = child(state, "pending.json")
     if not pending.exists():
         return
     idle()
-    entry = json.loads(regular(pending).read_bytes())
+    encoded = regular(pending).read_bytes()
+    entry = json.loads(encoded)
+    require(isinstance(entry, dict) and entry.get("version") == 2 and entry.get("managed") is managed,
+            "invalid journal version or managed mode mismatch")
+    require(isinstance(entry.get("backup"), str) and re.fullmatch("[0-9a-f]{32}", entry["backup"]),
+            "invalid transaction ID")
+    backup = directory(state, entry["backup"])
+    require(regular(child(backup, "inventory.json")).read_bytes() == encoded,
+            "journal differs from backup inventory")
+    require(not os.path.lexists(backup / "restored.json"), "already completed transaction")
     require(runtime in (None, entry["runtime"]), "pending runtime mismatch")
     paths = locations(build, entry["runtime"])
+    if managed:
+        managed_paths(paths)
+    require(entry["roots"] == {k: str(paths[k]) for k in ("data", "documents", "local")},
+            "transaction roots changed")
     profile = entry["profile"]
-    require(profile in PROFILES and uuid.UUID(entry["backup"]).hex == entry["backup"], "bad journal")
-    backup = directory(state, entry["backup"])
+    require(profile in PROFILES, "bad journal")
     files = targets(paths, profile)
     previous, staged = entry["previous"], entry["staged"]
     require(files.keys() == previous.keys() == staged.keys(), "journal keys mismatch")
+    observed = {k: current(p) for k, p in files.items()}
+    changes = {}
+    for name in files:
+        require(current(child(backup, name)) == previous[name], "damaged backup or false absence")
+        require(isinstance(staged[name], str) and re.fullmatch("[0-9a-f]{64}", staged[name]), "invalid digest")
+    save_files(save_dir(paths))
     for name, path in files.items():
-        value = current(path)
+        value = observed[name]
         if name not in CONFIG:
-            require(previous[name] is None and staged[name] == PROFILES[profile][name]
+            require(previous[name] is None and (name == PROBE or staged[name] == PROFILES[profile][name])
                     and value in (None, staged[name]), f"unknown changed payload: {name}")
-        elif previous[name] is not None:
-            require(current(child(backup, name)) == previous[name], "damaged backup")
-        if value not in (None, previous[name], staged[name]):
-            write(backup / ("after-" + name), path.read_bytes())
+        if value not in (previous[name], staged[name]):
+            changes[name] = value
+    if managed and changes:
+        token = sha(encoded + json.dumps(changes, sort_keys=True).encode())
+        require(accept == token, f"review changed settings {changes} before recover --accept-current {token}")
+    for name, value in changes.items():
+        if value is not None:
+            write(child(backup, "after-" + name), files[name].read_bytes())
+            require(current(backup / ("after-" + name)) == value, "changed configuration backup failed")
     for name, path in files.items():
-        if current(path) == previous[name]:
+        require(current(path) == observed[name], "concurrent modification")
+        if observed[name] == previous[name]:
             continue
         if previous[name] is None:
             path.unlink()
@@ -275,26 +380,73 @@ def restore(build, state, runtime=None):
     print("Restored", entry["runtime"], backup.name)
 
 
+def game_images():
+    """Windows process snapshot with image paths, including a replacement Steam PID."""
+    import ctypes
+    from ctypes import wintypes as w
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = (w.DWORD, w.BOOL, w.DWORD)
+    kernel.OpenProcess.restype = w.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = (w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD))
+    kernel.CloseHandle.argtypes = (w.HANDLE,)
+    output = subprocess.check_output([str(Path(os.environ["SystemRoot"]) / "System32/tasklist.exe"),
+                                      "/FI", "IMAGENAME eq Fallout4.exe", "/FO", "CSV", "/NH"])
+    result = {}
+    for row in csv.reader(io.StringIO(output.decode("mbcs", "replace"))):
+        if not row or row[0].lower() != "fallout4.exe":
+            continue
+        pid = int(row[1])
+        handle = kernel.OpenProcess(0x1000, False, pid)
+        if not handle and ctypes.get_last_error() == 87:
+            continue  # exited during enumeration
+        if not handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            buf = ctypes.create_unicode_buffer(32768)
+            length = w.DWORD(len(buf))
+            if not kernel.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(length)):
+                raise ctypes.WinError(ctypes.get_last_error())
+            result[pid] = Path(buf.value).resolve(strict=True)
+        finally:
+            kernel.CloseHandle(handle)
+    return result
+
+
 def launch(game):
-    # Start the isolated executable directly. A short-lived Steam handoff is not a valid session.
-    started = time.monotonic()
-    process = subprocess.Popen([str(game / "Fallout4.exe")], cwd=game)
-    print("Game PID", process.pid, flush=True)
-    code = process.wait()
-    require(code == 0, f"game exit {code}")
-    if time.monotonic() - started < 5:
-        time.sleep(5)
-        raise ValueError("short launch, verify Steam process and profile")
+    exe = game / "Fallout4.exe"
+    process = subprocess.Popen([str(exe)], cwd=game)
+    seen = set()
+    quiet = None
+    while True:
+        images = game_images()
+        for pid, image in images.items():
+            require(image == exe, "Steam launched a different executable, close it before recovery")
+            if pid not in seen:
+                print("Verified game PID", pid, image, flush=True)
+                seen.add(pid)
+        if images or process.poll() is None:
+            quiet = None
+        elif quiet is None:
+            quiet = time.monotonic()
+        elif time.monotonic() - quiet >= (5 if seen else 15):
+            break
+        time.sleep(1)
+    require(process.returncode == 0, f"game exit {process.returncode}")
+    require(seen == {process.pid}, "unverified launch or Steam handoff, inspect session evidence")
 
 
-def session(build, state, runtime, profile, dry=False):
+def session(build, state, runtime, profile, dry=False, managed=False):
     require(not child(state, "pending.json").exists(), "recover pending transaction first")
     paths = locations(build, runtime)
+    if managed:
+        managed_paths(paths)
     sources = validate(build, paths, runtime, profile)
     print("Verified", runtime, profile, list(sources))
     folder = directory(directory(directory(build, "profiles"), profile), runtime)
     seeds = validate_seed(folder)
-    saves = directory(paths["documents"], "Saves")
+    require(profile != "glyph-test" or not seeds, "probe requires a disposable new session")
+    check_dependencies(folder, seeds, sources)
+    saves = save_dir(paths)
     require(not list(saves.iterdir()), "isolated Saves must start empty")
     for path in targets(paths, profile).values():
         current(path)
@@ -318,7 +470,7 @@ def session(build, state, runtime, profile, dry=False):
         isolated(paths)
         launch(game)
     finally:
-        restore(build, state, runtime)
+        restore(build, state, runtime, managed)
 
 
 def main(argv=None):
@@ -331,7 +483,12 @@ def main(argv=None):
             p.add_argument("--runtime", choices=RUNTIMES, required=True)
         if name in ("run", "verify"):
             p.add_argument("--profile", choices=PROFILES, required=name == "run", default="clean")
+        if name in ("run", "verify", "restore", "recover"):
+            p.add_argument("--managed", action="store_true", help="opt in to backed-up Windows profile files")
+        if name == "recover":
+            p.add_argument("--accept-current", help="reviewed transaction-specific settings change digest")
         if name == "run":
+            p.add_argument("--sync-paused", action="store_true", help="confirm Steam Cloud and OneDrive are paused")
             p.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -348,9 +505,12 @@ def main(argv=None):
                 path = child(state, "pending.json")
                 print(regular(path).read_text() if path.exists() else "No pending transaction")
             elif args.action in ("restore", "recover"):
-                restore(build, state, getattr(args, "runtime", None))
+                restore(build, state, getattr(args, "runtime", None), args.managed,
+                        getattr(args, "accept_current", None))
             else:
-                session(build, state, args.runtime, args.profile, args.action == "verify" or args.dry_run)
+                dry = args.action == "verify" or args.dry_run
+                require(dry or not args.managed or args.sync_paused, "managed launch requires --sync-paused")
+                session(build, state, args.runtime, args.profile, dry, args.managed)
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Profile stopped: {exc}\n")
 

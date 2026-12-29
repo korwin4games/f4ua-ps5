@@ -3,6 +3,7 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -35,7 +36,7 @@ def inventory(build):
             try:
                 info = plain(path)
                 if stat.S_ISDIR(info.st_mode):
-                    if path.name == ".git" or path.is_mount():
+                    if path.name == ".git" or os.path.ismount(path):
                         skipped += 1
                     else:
                         pending.extend(path.iterdir())
@@ -58,7 +59,7 @@ def digest(path):
 
 def inspect(run):
     for directory in (run.parent.parent, run.parent, run):
-        if not stat.S_ISDIR(plain(directory).st_mode) or directory.is_mount():
+        if not stat.S_ISDIR(plain(directory).st_mode) or os.path.ismount(directory):
             raise ValueError("unexpected directory or mount")
     entries = {}
     for path in run.iterdir():
