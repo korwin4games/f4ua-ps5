@@ -25,3 +25,25 @@ Use the prefixed directory name without a path. The example assumes workshop-ww0
 Only direct build/phase4 children starting with pilot-, continuation-, workshop02-, workshop03-, safe-base- or workshop- qualify. Copies must share the prefix and identical plan.json bytes, and all ESP/BA2 hashes must match. At least one copy survives. The default prefers unmarked survivors. Explicit --keep-last N protects the N newest plan modification times per group. The .cleanup-passed marker binds the directory name to the plan hash.
 
 Steam copies, worktrees, backups, build/phase54 and other directories are inventory only. With no queued items --safe may free zero bytes. Logical sizes count hardlinks. Volume free space deltas include other disk activity.
+
+## Read-only audit / Аудит без видалення
+
+```bat
+cleanup.cmd --audit
+cleanup.cmd --audit "D:\projects\fallout4\f4ua-ps5"
+```
+
+Без шляху перевіряється корінь робочого дерева зі скриптом. З окремого worktree вкажіть основний каталог проєкту явно. Зупиніть запис файлів перед вимірюванням. Виводиться корінь і каталоги від 100 МіБ. Не додавайте рядки вкладених каталогів. Для кожного рядка межі обліку визначає саме цей каталог.
+
+Without a path the audit scans the checkout containing the script. Supply the original project root when working in a nested checkout. Stop writers first. The report shows the root and directories of at least 100 MiB logical size. Each directory defines its own boundary. Nested rows overlap.
+
+| Metric | English | Українська |
+| --- | --- | --- |
+| Logical | File length per directory entry | Розмір за кожним іменем файла |
+| Unique | Allocation counted once per volume and file ID | Виділені байти один раз на том та File ID |
+| Shared | Allocation with links outside this directory | Дані з посиланнями поза каталогом |
+| Exclusive | All known names within this directory | Усі відомі посилання в цьому каталозі |
+
+На Windows використано FileIdInfo і FileStandardInfo, на Linux — пристрій, inode та виділені блоки. Зовнішні посилання визначаються за кількістю імен. Власника поза каталогом утиліта не шукає. Пропускаються точки повторного аналізу, символьні посилання, точки монтування і спеціальні файли. Помилки читання дають частковий звіт і код 1. Режим не сумісний із параметрами очищення. Exclusive не означає, що дані зайві або їх дозволено видаляти.
+
+Windows uses FileIdInfo and FileStandardInfo. Linux uses device, inode and allocated blocks. Link counts indicate external names without locating them. Reparse points, symlinks, mounts and special files are skipped. Read errors produce a partial report and exit code 1. Cleanup options are rejected. Exclusive is an allocation estimate for regular file data, excluding filesystem metadata and alternate streams. It is neither a deletion list nor guaranteed free space.

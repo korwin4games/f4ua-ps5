@@ -169,6 +169,8 @@ def execute(root, args):
 def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit", nargs="?", type=Path, const=root, metavar="ROOT",
+                      help="read-only physical inventory of the checkout or specified directory")
     mode.add_argument("--safe", action="store_true", help="remove released duplicates")
     mode.add_argument("--dry-run", action="store_true", help="preview only (default)")
     mode.add_argument("--mark", action="store_true", help="queue --passed RUN for later cleanup")
@@ -180,6 +182,15 @@ def main(argv=None, root=ROOT):
     if (args.keep_last is not None and args.keep_last < 1) or (args.passed is not None and not RUN.fullmatch(args.passed)):
         parser.error("expected a Phase 4 run name and positive retention")
     try:
+        if args.audit is not None:
+            if args.passed is not None or args.keep_last is not None:
+                parser.error("--audit cannot select cleanup targets")
+            if __package__:
+                from .disk_audit import report
+            else:
+                from disk_audit import report
+            report(args.audit)
+            return
         execute(root, args)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Cleanup stopped: {exc}\n")
