@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-29. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2026-12-31. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -35,18 +35,39 @@ Updated / Оновлено 2026-12-29. Released / Опубліковано — n
 
 ### One release per DLC / Окремий реліз після кожного DLC
 
-Each accepted DLC gets its own feature release with bilingual notes and individual platform evidence. Keep VERSION unchanged until the author confirms the corresponding Creation is live. Proposed sequence below. Patch releases remain available for fixes.
+Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-World closes the six-DLC plan with **1.0.0**. Keep VERSION unchanged until the author confirms publication. Historical review data using 0.12.0 refers to this same Nuka-World milestone.
 
-Для кожного перевіреного DLC готуємо окремий реліз із двомовними примітками та результатами за платформами. VERSION змінюємо після підтвердження автором публікації відповідної Creation. Нижче запропонована нумерація. Виправлення можуть виходити окремими патчами.
+Для кожного прийнятого DLC готуємо двомовні примітки й окремі докази за платформами. **1.0.0 — фінальний реліз серії з шести DLC разом із Nuka-World.** VERSION змінюємо після підтвердження публікації автором. У старих звітах 0.12.0 позначає той самий етап Nuka-World.
 
-| DLC | Proposed / План |
+| DLC | Planned release / План |
 | --- | --- |
 | Wasteland Workshop | 0.7.0 |
 | Contraptions Workshop | 0.8.0 |
 | Vault-Tec Workshop | 0.9.0 |
 | Automatron | 0.10.0 |
 | Far Harbor | 0.11.0 |
-| Nuka-World | 0.12.0 |
+| Nuka-World | 1.0.0 |
+
+### Proposed PC 0.7.0 test scope / Пропозиція щодо перевірок ПК 0.7.0
+
+The 166 inherited Base/DLC pairs include no DLCworkshop01.esm pair. The [Base converter](tools/phase4321.py) removes two CONT and three FLST overrides and verifies the retained records byte for byte. All eight story forms are retained. Their full routes can move to the milestones below if the same candidate hashes and load order are confirmed and no new regression appears. Keep the original 18-row matrix, Q5 instructions and unresolved results intact. This proposal does not authorize release or establish six-DLC compatibility.
+
+Серед 166 успадкованих пар Base/DLC немає DLCworkshop01.esm. [Конвертер Base](tools/phase4321.py) прибирає два CONT і три FLST та побайтово звіряє збережені записи. Усі вісім сюжетних форм збережено. Повні маршрути можна перенести за таблицею, якщо підтверджено хеші тих самих кандидатів, порядок завантаження та відсутність нових регресій у перевірених сценах. Зберігаємо всі 18 рядків матриці, інструкції Q5 й відкриті результати. Пропозиція не підтверджує сумісності із шістьма DLC й не дозволяє публікацію.
+
+| ID | Record / Запис | FormID | Risk / Ризик | Full check / Повна перевірка |
+| --- | --- | --- | --- | --- |
+| S1 | BoS301 | 000AE51C | P2 | Far Harbor 0.11.0 |
+| S2 | COMNick | 000BBD98 | P1 | Far Harbor 0.11.0 |
+| S3 | Min01 | 0005DEE4 | P2 | Nuka-World 1.0.0 |
+| S4 | BoS203 | 0009FF4E | P2 | Nuka-World 1.0.0 |
+| S5 | GenericBrawl | 000AC018 | P2 | Nuka-World 1.0.0 |
+| S6 | AO_Companion_LoiterSearch | 000F4AC3 | P2 | Nuka-World 1.0.0 |
+| S7 | MinRecruit00 | 0011B36E | P1 | Nuka-World 1.0.0 |
+| S8 | WastelandWhisperer01 | 001D248A | P1 | Nuka-World 1.0.0 |
+
+For 0.7.0 retain verified evidence for Base without DLC, upgrade and reload, optional module loading and removal, BA2 mounting, both containers, cages, neon, power after reload and the Vault menu with DLC installed. Check the [Beta Wave Emitter requirements](https://www.siliconera.com/preparing-fallout-4-wasteland-workshop-menagerie/) in the official recipe and the localized workshop with and without the required ranks. Compare against the same official DLC without the translation if results differ. This covers the S8 workshop dependency only. Escalate any new candidate-specific regression immediately.
+
+Для 0.7.0 зберігаємо підтвердження роботи Base без DLC, оновлення й завантаження сейву, увімкнення та вимкнення модуля, монтування BA2, обох контейнерів, кліток, неону, живлення після перезапуску й меню Сховища за наявності DLC. Звірте вимоги Beta Wave Emitter з офіційним рецептом та українським меню майстерні за відсутності й наявності необхідних рангів. При розбіжності порівняйте з тими самими офіційними DLC без перекладу. Ця перевірка охоплює лише залежність майстерні від S8. Нову регресію кандидата розглядаємо відразу.
 
 **Phase 4.2 · 0.7.0 candidate.** Both private builds of the Wasteland Workshop pilot matched. All 115 tests passed. In upcoming releases, check settlement objects, subtitles and the four inherited base ESP conflicts with and without the pilot. Record results separately for each storefront and console model. [EN](docs/phase42.md)
 
