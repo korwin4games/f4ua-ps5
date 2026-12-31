@@ -23,3 +23,9 @@ From the original checkout run `.\doctor.cmd --owner-sid <SID>` before and after
 - 2 means failed or incomplete checks. Block game launches and retirement.
 
 The scan skips links. Review skipped paths and partial installations separately. Disk audit, profile validation, actual launches and rollback remain required. The doctor does not test effective WRITE_DAC, change ACLs or repair a sandbox that cannot start.
+
+## 4.3.2.5.4
+
+Optional `build/profiles/resource-only.json` maps exact root-relative marker paths (forward slashes) to independently verified lowercase SHA-256 values. Review provenance first. Only standalone markers under build outside build/runtime qualify. A paired tree, changed digest, stale path or Data with BA2 blocks the exemption. Unlisted extras still return 1. Listed resources remain visible. Never use this inventory to authorize deletion.
+
+Необов’язковий `build/profiles/resource-only.json` зіставляє точні шляхи від кореня через / з незалежно перевіреними SHA-256 у нижньому регістрі. Спочатку перевірте походження. Тільки окремі файли під build поза build/runtime можуть отримати статус RESOURCE. Пара EXE і майстер, змінений хеш, застарілий шлях або Data з BA2 блокують виняток. Інші залишки дають код 1. Перелік не дозволяє видалення.

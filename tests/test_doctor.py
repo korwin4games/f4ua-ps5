@@ -1,3 +1,4 @@
+import json
 import io
 import os
 from pathlib import Path
@@ -74,3 +75,29 @@ class DoctorTests(unittest.TestCase):
                         "commit", "--allow-empty", "-qm", "fixture"], check=True)
         with patch("sys.stdout", new=io.StringIO()):
             self.assertEqual(doctor.git_state(self.root), [self.root])
+
+    def reviewed(self):
+        marker = self.root / "build/artifacts/inputs/Data/Fallout4.esm"
+        marker.parent.mkdir(parents=True)
+        marker.write_bytes(b"stock")
+        profile = self.root / "build/profiles"
+        profile.mkdir()
+        (profile / "resource-only.json").write_text(json.dumps({
+            marker.relative_to(self.root).as_posix(): doctor.rp.file_sha(marker)}))
+        return marker
+
+    def test_reviewed_single_resource(self):
+        marker = self.reviewed()
+        self.assertEqual(self.run_check(), 0)
+        marker.write_bytes(b"changed")
+        self.assertEqual(self.run_check(), 2)
+
+    def test_never_exempt_pair(self):
+        marker = self.reviewed()
+        (marker.parent.parent / "Fallout4.exe").touch()
+        self.assertEqual(self.run_check(), 2)
+
+    def test_reviewed_master_with_archives(self):
+        marker = self.reviewed()
+        (marker.parent / "Fallout4 - Interface.ba2").touch()
+        self.assertEqual(self.run_check(), 2)

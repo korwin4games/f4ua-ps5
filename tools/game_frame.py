@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import struct
 import sys
+import time
 import uuid
 
 if __name__ == "__main__" and not __package__:
@@ -68,7 +69,38 @@ def capture(window):
         gdi.DeleteDC(dc)
 
 
-def save(api, pid, label):
+def steam_capture(api, pid, folder):
+    """Use an already enabled Steam Overlay. Never read an existing screenshot."""
+    rp.require(folder.is_absolute() and folder.resolve(strict=True) == folder and
+               [x.lower() for x in folder.parts[-4:]] == ["760", "remote", "377160", "screenshots"],
+               "expected an existing local Steam Fallout 4 screenshot folder")
+    rp.plain(folder)
+    def images():
+        return {p for p in folder.iterdir() if p.suffix.lower() in (".jpg", ".jpeg")}
+    initial = images()
+    controller = keys.Controller(api, pid)
+    controller.tap("F12")
+    last = None
+    for _ in range(32):
+        time.sleep(0.25)
+        controller.check()
+        new = images() - initial
+        rp.require(len(new) <= 1, "ambiguous Steam capture")
+        if not new:
+            continue
+        path = rp.regular(next(iter(new)))
+        status = path.stat()
+        rp.require(status.st_size <= 32 * 1024**2, "unexpected screenshot size")
+        signature = (path, status.st_size, status.st_mtime_ns)
+        if signature == last:
+            frame = path.read_bytes()
+            if frame.startswith(b"\xff\xd8") and frame.endswith(b"\xff\xd9"):
+                return frame
+        last = signature
+    raise ValueError("no completed new Steam JPEG")
+
+
+def save(api, pid, label, steam_dir=None):
     rp.require(re.fullmatch("[A-Za-z0-9_-]{1,48}", label), "invalid evidence label")
     build = rp.directory(keys.ROOT, "build")
     state = rp.directory(build, "profile-state")
@@ -81,14 +113,17 @@ def save(api, pid, label):
     rp.require(rp.regular(rp.child(backup, "inventory.json")).read_bytes() == raw, "inventory mismatch")
     before = keys.target(api, pid)
     rp.require(before[2].parent.name == record["runtime"], "wrong runtime")
-    frame = capture(before[0])
+    if steam_dir is None:
+        frame, suffix = capture(before[0]), "bmp"
+    else:
+        frame, suffix = steam_capture(api, pid, steam_dir), "jpg"
     stamp = datetime.now(timezone.utc)
     rp.require(keys.target(api, pid) == before and rp.regular(pending).read_bytes() == raw,
                "focus or transaction changed")
     folder = build
-    for name in ("evidence", "phase43253", "frames", tx):
+    for name in ("evidence", "phase43254", "frames", tx):
         folder = rp.directory(folder, name, True)
-    filename = f"{stamp:%Y%m%dT%H%M%S%fZ}-{pid}-{label}-{uuid.uuid4().hex}.bmp"
+    filename = f"{stamp:%Y%m%dT%H%M%S%fZ}-{pid}-{label}-{uuid.uuid4().hex}.{suffix}"
     path = rp.child(folder, filename)
     with path.open("xb") as stream:
         stream.write(frame)
@@ -99,8 +134,9 @@ def save(api, pid, label):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pid", required=True, type=int)
+    parser.add_argument("--steam-dir", type=Path, help="use verified Steam F12 binding and local screenshot folder")
     parser.add_argument("label")
     args = parser.parse_args()
     if os.name != "nt" or args.pid <= 0:
         parser.error("requires Windows and a verified game PID")
-    save(keys.Windows(), args.pid, args.label)
+    save(keys.Windows(), args.pid, args.label, args.steam_dir)

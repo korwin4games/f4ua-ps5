@@ -110,6 +110,33 @@ def resources(root, runtime):
     return f"stock matches baseline, ESL={esls}"
 
 
+def reviewed_assets(root, games, data):
+    """Only exact, reviewed partial markers. Never exempt a paired installation."""
+    manifest = root / "build/profiles/resource-only.json"
+    if not os.path.lexists(manifest):
+        return set()
+    folder = rp.directory(rp.directory(root, "build"), "profiles")
+    items = json.loads(rp.regular(rp.child(folder, manifest.name)).read_text(encoding="utf-8-sig"))
+    rp.require(isinstance(items, dict), "expected resource marker map")
+    found = set()
+    for path in games ^ data:
+        if not path.is_relative_to(root / "build") or path.is_relative_to(root / "build/runtime"):
+            continue
+        marker = path / ("Fallout4.exe" if path in games else "Data/Fallout4.esm")
+        key = marker.relative_to(root).as_posix()
+        if key not in items:
+            continue
+        rp.require(stat.S_ISREG(rp.plain(marker).st_mode) and rp.file_sha(marker) == items[key],
+                   f"changed resource marker: {key}")
+        # A Data set containing game archives still needs investigation.
+        payload = rp.child(path, "Data")
+        if payload.is_dir() and any(p.suffix.lower() == ".ba2" for p in payload.iterdir()):
+            raise ValueError(f"review Data archives separately: {key}")
+        found.add(path)
+    rp.require(len(found) == len(items), "unknown, paired or stale resource marker")
+    return found
+
+
 def diagnose(root, sid, minimum):
     failed = []
     def check(label, callback):
@@ -134,14 +161,15 @@ def diagnose(root, sid, minimum):
     stock = [check(name, lambda: resources(root, name)) for name in rp.RUNTIMES]
     games, data, skipped, errors = inventory(roots or [root])
     print("EXE", len(games), "DATA_WITH_MASTER", len(data), "PAIRS", len(games & data), "SKIPPED", skipped)
+    assets = check("REVIEWED_ASSETS", lambda: reviewed_assets(root, games, data)) or set()
     for path in sorted(games | data):
-        print("PAIR" if path in games & data else "PARTIAL", path)
+        print("PAIR" if path in games & data else "RESOURCE" if path in assets else "PARTIAL", path)
     for error in errors:
         print("FAIL inventory", error)
     canonical = {root / "build/runtime" / n for n in rp.RUNTIMES}
     if not roots or errors or not all(stock) or not canonical.issubset(games & data):
         failed.append("INVENTORY")
-    extras = (games | data) - canonical
+    extras = (games | data) - canonical - assets
     print("STATIC_LAYOUT =", "UNVERIFIED" if "INVENTORY" in failed else
           "EXTRA" if extras else "TWO_CANDIDATES")
     print("Runtime, sandbox and rollback require separate verification.")

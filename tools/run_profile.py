@@ -428,7 +428,9 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
         write(backup / "profile-diff.json", json.dumps(delta, sort_keys=True).encode())
     unexpected = [k for k in delta if not re.fullmatch(r"documents/Logs/BNet/BNet\.[0-3]\.log", k)]
     if trace is not None:
-        trace.update(changed=sorted(changes), protected_drift=len(unexpected))
+        trace.update(changed=sorted(changes), protected_drift=len(unexpected),
+                     setting_digests={k: {"previous": previous[k], "staged": staged[k], "observed": v}
+                                      for k, v in changes.items()})
     automatic = completed and all(value is not None and expected_output(k, paths, profile)
                                   and current(files[k]) == value for k, value in changes.items())
     if changes and not automatic and (managed or CONTENT in changes):
@@ -553,7 +555,27 @@ def launch(game, trace=None):
     require(seen == {process.pid}, "unverified launch or Steam handoff, inspect session evidence")
 
 
-def session(build, state, runtime, profile, dry=False, managed=False):
+def checkpoint(build, name, runtime, profile, sources, data):
+    """Load one independently reviewed disposable save, never the personal Saves folder."""
+    require(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name) and profile != "glyph-test",
+            "invalid checkpoint or probe")
+    folder = directory(directory(directory(build, "profiles"), "checkpoints"), name)
+    seeds = validate_seed(folder)
+    require(len(seeds) == 1, "checkpoint requires exactly one save")
+    filename = next(iter(seeds))
+    require(filename.lower().endswith(".fos"), "checkpoint requires .fos")
+    check_dependencies(folder, seeds, sources)
+    meta = json.loads(regular(child(folder, "checkpoint.json")).read_text(encoding="utf-8-sig"))
+    require(meta["runtime"] == runtime and meta["profile"] == profile and
+            meta["sha256"] == seeds[filename] and meta["filename"] == filename,
+            "checkpoint identity mismatch")
+    esls = sorted(p.name.lower() for p in data.iterdir() if p.suffix.lower() == ".esl")
+    require(isinstance(meta["esl"], list) and all(isinstance(k, str) for k in meta["esl"]) and
+            sorted(k.lower() for k in meta["esl"]) == esls, "checkpoint ESL mismatch")
+    return folder, seeds
+
+
+def session(build, state, runtime, profile, dry=False, managed=False, resume=None):
     require(not child(state, "pending.json").exists(), "recover pending transaction first")
     paths = locations(build, runtime)
     if managed:
@@ -561,9 +583,13 @@ def session(build, state, runtime, profile, dry=False, managed=False):
     sources = validate(build, paths, runtime, profile)
     print("Verified", runtime, profile, list(sources))
     folder = directory(directory(directory(build, "profiles"), profile), runtime)
-    seeds = validate_seed(folder)
-    require(profile != "glyph-test" or not seeds, "probe requires a disposable new session")
-    check_dependencies(folder, seeds, sources)
+    if resume is not None:
+        folder, seeds = checkpoint(build, resume, runtime, profile, sources, paths["data"])
+        print("Verified checkpoint", resume, seeds)
+    else:
+        seeds = validate_seed(folder)
+        require(profile != "glyph-test" or not seeds, "probe requires a disposable new session")
+        check_dependencies(folder, seeds, sources)
     saves = save_dir(paths)
     require(not list(saves.iterdir()), "isolated Saves must start empty")
     for path in targets(paths, profile).values():
@@ -573,7 +599,7 @@ def session(build, state, runtime, profile, dry=False, managed=False):
     isolated(paths)
     idle()
     entry = snapshot(state, paths, runtime, profile, sources)
-    trace = dict(transaction=entry["backup"], runtime=runtime, profile=profile,
+    trace = dict(transaction=entry["backup"], runtime=runtime, profile=profile, resume=resume, seeds=seeds,
                  started_utc=utc(), verified_exit=False, rollback="pending")
     completed = False
     try:
@@ -585,7 +611,9 @@ def session(build, state, runtime, profile, dry=False, managed=False):
         for name, expected in seeds.items():
             dest = child(saves, name)
             require(not dest.exists(), "occupied save destination")
-            write(dest, regular(folder / "seed" / name).read_bytes())
+            payload = regular(child(directory(folder, "seed"), name)).read_bytes()
+            require(sha(payload) == expected, "seed changed before staging")
+            write(dest, payload)
             require(current(dest) == expected, "seed mismatch")
         idle()
         game = paths["game"]
@@ -630,6 +658,7 @@ def main(argv=None):
         if name in ("run", "verify", "restore", "inspect"):
             p.add_argument("--runtime", choices=RUNTIMES, required=True)
         if name in ("run", "verify"):
+            p.add_argument("--resume", help="single verified checkpoint ID under build/profiles/checkpoints")
             p.add_argument("--profile", choices=PROFILES, required=name == "run", default="clean")
         if name in ("run", "verify", "restore", "recover"):
             p.add_argument("--managed", action="store_true", help="opt in to backed-up Windows profile files")
@@ -658,7 +687,7 @@ def main(argv=None):
             else:
                 dry = args.action == "verify" or args.dry_run
                 require(dry or not args.managed or args.sync_paused, "managed launch requires --sync-paused")
-                session(build, state, args.runtime, args.profile, dry, args.managed)
+                session(build, state, args.runtime, args.profile, dry, args.managed, args.resume)
     except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Profile stopped: {exc}\n")
 

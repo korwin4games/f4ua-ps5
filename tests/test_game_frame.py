@@ -58,3 +58,35 @@ class FrameTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 frame.save(None, 123, label)
         frame.capture.assert_not_called()
+
+    def steam_dir(self):
+        folder = self.build / "760/remote/377160/screenshots"
+        folder.mkdir(parents=True)
+        (folder / "existing.jpg").write_bytes(b"private")
+        return folder.resolve()
+
+    def test_steam_frame(self):
+        folder = self.steam_dir()
+        jpeg = b"\xff\xd8test\xff\xd9"
+        with patch.object(frame.keys, "Controller") as key, patch.object(frame.time, "sleep"):
+            key.return_value.tap.side_effect = lambda _: (folder / "new.jpg").write_bytes(jpeg)
+            frame.save(None, 123, "hire", folder)
+            key.return_value.tap.assert_called_once_with("F12")
+        self.assertEqual(next((self.build / "evidence").rglob("*.jpg")).read_bytes(), jpeg)
+        self.assertEqual((folder / "existing.jpg").read_bytes(), b"private")
+
+    def test_steam_rejects_old_or_wrong_directory(self):
+        folder = self.steam_dir()
+        with patch.object(frame.keys, "Controller") as key, patch.object(frame.time, "sleep"):
+            with self.assertRaises(ValueError):
+                frame.save(None, 123, "scene", folder.parent)
+            key.assert_not_called()
+            with self.assertRaisesRegex(ValueError, "no completed"):
+                frame.save(None, 123, "scene", folder)
+
+    def test_steam_ambiguous(self):
+        folder = self.steam_dir()
+        with patch.object(frame.keys, "Controller") as key, patch.object(frame.time, "sleep"):
+            key.return_value.tap.side_effect = lambda _: [(folder / k).touch() for k in ("a.jpg", "b.jpg")]
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                frame.save(None, 123, "scene", folder)

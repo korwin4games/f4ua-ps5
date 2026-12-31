@@ -162,6 +162,52 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(trace["exit_hex"], "0xC0000005")
             self.assertEqual(trace["verified_pids"], [1])
 
+    def prepare_checkpoint(self):
+        folder = self.build / "profiles/checkpoints/f53return"
+        (folder / "seed").mkdir(parents=True)
+        name = "f53return.fos"
+        (folder / "seed" / name).write_bytes(b"test")
+        digest = rp.sha(b"test")
+        (folder / "seed.json").write_text(json.dumps({
+            name: {"plugins": [rp.audit.BASE], "sha256": digest}}))
+        (folder / "checkpoint.json").write_text(json.dumps(dict(
+            runtime="full", profile="base-070", filename=name, sha256=digest, esl=[])))
+        return folder
+
+    def test_resume_disposable_seed(self):
+        folder = self.prepare_checkpoint()
+        (self.folder / "seed").mkdir()
+        (self.folder / "seed/unused.fos").touch()
+        def play(game, trace):
+            self.assertEqual(trace["resume"], "f53return")
+            self.assertEqual(list(self.saves.iterdir()), [self.saves / "f53return.fos"])
+            (self.saves / "f53return.fos").write_bytes(b"progress")
+        with patch.object(rp, "launch", side_effect=play):
+            rp.session(self.build, self.state, "full", "base-070", resume="f53return")
+        self.assertEqual((folder / "seed/f53return.fos").read_bytes(), b"test")
+        self.clean()
+
+    def test_resume_invalid_scope(self):
+        for name in ("../other", "f53return.fos", "", "D:/save"):
+            with self.assertRaisesRegex(ValueError, "invalid checkpoint"):
+                rp.session(self.build, self.state, "full", "base-070", resume=name)
+
+    def test_resume_bad_hash(self):
+        folder = self.prepare_checkpoint()
+        (folder / "seed/f53return.fos").write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "seed hash"):
+            rp.session(self.build, self.state, "full", "base-070", resume="f53return")
+        self.clean()
+
+    def test_resume_wrong_dependencies(self):
+        path = self.prepare_checkpoint() / "checkpoint.json"
+        original = json.loads(path.read_bytes())
+        for key, value in (("esl", ["foreign.esl"]), ("profile", "clean"), ("runtime", "vanilla")):
+            path.write_text(json.dumps({**original, key: value}))
+            with self.assertRaisesRegex(ValueError, "checkpoint"):
+                rp.session(self.build, self.state, "full", "base-070", dry=True, resume="f53return")
+        self.clean()
+
     def test_content_exists(self):
         self.content_case(b"old", b"old")
 

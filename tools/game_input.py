@@ -15,7 +15,7 @@ MAX_MS = 5000
 TAP_MS = 68
 SCANS = dict(W=0x11, A=0x1E, S=0x1F, D=0x20, E=0x12, R=0x13,
              TAB=15, ENTER=28, ESC=1, SPACE=57, UP=0xE048, DOWN=0xE050,
-             LEFT=0xE04B, RIGHT=0xE04D, GRAVE=41, F5=63)
+             LEFT=0xE04B, RIGHT=0xE04D, GRAVE=41, F5=63, F12=88)
 SCANS.update(zip("1234567890", range(2, 12)))
 SCANS.update(zip("QWERTYUIOP", range(16, 26)))
 SCANS.update(zip("ASDFGHJKL", range(30, 39)))
