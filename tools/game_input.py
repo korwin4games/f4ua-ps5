@@ -1,5 +1,6 @@
-"""Bounded scan-code input for a foreground Fallout 4 test runtime."""
+"""Bounded keyboard and relative mouse input for a foreground Fallout 4 test runtime."""
 import argparse
+from contextlib import contextmanager
 import ctypes as c
 from ctypes import wintypes as w
 import json
@@ -46,12 +47,53 @@ def packet(key, up):
     return Input(1, Payload(keyboard=Keyboard(0, code & 255, flags, 0, 0)))
 
 
+MOUSE_COMMANDS = ("mouse-hold", "mouse-click", "mouse-move", "aim-tap", "aim-click")
+BUTTONS = {"left": (2, 4), "right": (8, 16)}
+MAX_MOVE = 500
+
+
+def mouse_packet(action, up=False, dx=0, dy=0):
+    if action == "move":
+        if up or not 0 < max(abs(dx), abs(dy)) <= MAX_MOVE:
+            raise ValueError("Invalid relative motion")
+        flags = 1
+    elif action in BUTTONS and dx == dy == 0:
+        flags = BUTTONS[action][int(up)]
+    else:
+        raise ValueError("Invalid mouse event")
+    return Input(0, Payload(mouse=Mouse(dx, dy, 0, flags, 0, 0)))
+
+
+def gesture(command, args):
+    if command == "mouse-move" and len(args) == 2:
+        dx, dy = map(int, args)
+        mouse_packet("move", dx=dx, dy=dy)
+        return dict(move=(dx, dy))
+    if command == "mouse-click" and len(args) == 1:
+        args = [*args, str(TAP_MS)]
+        command = "mouse-hold"
+    if command == "mouse-hold" and len(args) == 2 and args[0].lower() in BUTTONS:
+        ms = int(args[1])
+        if 1 <= ms <= MAX_MS:
+            return dict(button=args[0].lower(), ms=ms)
+    if ((command == "aim-click" and len(args) == 1) or
+            (command == "aim-tap" and len(args) == 2 and args[0].upper() in SCANS)):
+        ms = int(args[-1])
+        if 250 <= ms <= MAX_MS:
+            return dict(button="right", ms=ms, during="click" if command == "aim-click" else args[0].upper())
+    raise ValueError("Invalid mouse gesture, key or duration")
+
+
 class Windows:
     def __init__(self):
         user = c.WinDLL("user32", use_last_error=True)
         kernel = c.WinDLL("kernel32", use_last_error=True)
         for lib, name, result, args in (
             (user, "GetForegroundWindow", w.HWND, []),
+            (user, "GetCursorPos", w.BOOL, [c.POINTER(w.POINT)]),
+            (user, "WindowFromPoint", w.HWND, [w.POINT]),
+            (user, "ScreenToClient", w.BOOL, [w.HWND, c.POINTER(w.POINT)]),
+            (user, "GetClientRect", w.BOOL, [w.HWND, c.POINTER(w.RECT)]),
             (user, "GetWindowThreadProcessId", w.DWORD, [w.HWND, c.POINTER(w.DWORD)]),
             (user, "GetAsyncKeyState", c.c_short, [c.c_int]),
             (user, "MapVirtualKeyW", w.UINT, [w.UINT, w.UINT]),
@@ -89,6 +131,23 @@ class Windows:
         vk = self.user.MapVirtualKeyW(SCANS[key], 3)
         return not vk or any(self.user.GetAsyncKeyState(k) & 0x8000
                              for k in (vk, 16, 17, 18, 91, 92))
+
+    def mouse_ready(self, window, aiming):
+        point, rect = w.POINT(), w.RECT()
+        if (not self.user.GetCursorPos(c.byref(point)) or self.user.WindowFromPoint(point) != window
+                or not self.user.ScreenToClient(window, c.byref(point))
+                or not self.user.GetClientRect(window, c.byref(rect))
+                or not (0 <= point.x < rect.right and 0 <= point.y < rect.bottom)):
+            raise RuntimeError("Cursor outside game client or covered")
+        if any(self.user.GetAsyncKeyState(vk) & 0x8000 for vk in (1, 4, 5, 6, 16, 17, 18, 91, 92)):
+            raise RuntimeError("Mouse button or modifier busy")
+        if bool(self.user.GetAsyncKeyState(2) & 0x8000) != aiming:
+            raise RuntimeError("Unexpected right button state")
+
+    def mouse(self, *args):
+        event = mouse_packet(*args)
+        if self.user.SendInput(1, c.byref(event), c.sizeof(event)) != 1:
+            raise OSError(f"Mouse SendInput failed: {c.get_last_error()}")
 
     def send(self, key, up):
         event = packet(key, up)
@@ -177,6 +236,52 @@ class Controller:
     def tap(self, key):
         self.hold(key, TAP_MS)
 
+    def mouse_guard(self, aiming=False):
+        self.check()
+        if self.api.image(self.identity[1]) != self.identity[2]:
+            raise RuntimeError("Process image changed")
+        self.api.mouse_ready(self.identity[0], aiming)
+        self.check()
+
+    @contextmanager
+    def button(self, name, aiming=False):
+        self.mouse_guard(aiming)
+        release = True
+        try:
+            try:
+                self.api.mouse(name, False)
+            except OSError:
+                release = False  # SendInput inserted zero events
+                raise
+            yield
+        finally:
+            if release:
+                try:
+                    self.api.mouse(name, True)
+                except OSError:
+                    self.api.mouse(name, True)
+                    raise
+
+    def perform(self, command, args):
+        spec = gesture(command, args)
+        if "move" in spec:
+            self.mouse_guard()
+            self.api.mouse("move", False, *spec["move"])
+            self.check()
+            return
+        with self.button(spec["button"]):
+            if "during" not in spec:
+                self.wait(spec["ms"])
+                return
+            self.wait(spec["ms"] - 2 * TAP_MS)
+            if spec["during"] == "click":
+                with self.button("left", aiming=True):
+                    self.wait(TAP_MS)
+            else:
+                self.mouse_guard(aiming=True)
+                self.sequence([(spec["during"], TAP_MS)])
+            self.wait(TAP_MS)
+
     def sequence(self, steps):
         try:
             for i, (key, ms) in enumerate(steps):
@@ -191,10 +296,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--pid", type=int)
-    parser.add_argument("command", choices=["tap", "hold", "sequence"])
-    parser.add_argument("steps", nargs="+", help="KEY, KEY MS for hold, or KEY[:MS] ...")
+    parser.add_argument("command", choices=["tap", "hold", "sequence", *MOUSE_COMMANDS])
+    parser.add_argument("steps", nargs="+", help="KEY, KEY MS, KEY[:MS] ..., BUTTON [MS], DX DY, or [KEY] AIM_MS")
     args = parser.parse_args(argv)
-    log = ROOT / "build/evidence/phase43252/game-input"
+    log = ROOT / "build/evidence/phase43255/game-input"
     for folder in (log.parents[2], log.parents[1], log.parent, log):
         folder.mkdir(exist_ok=True)
         if folder.resolve() != folder:
@@ -206,10 +311,13 @@ def main(argv=None):
             print(line, flush=True)
 
         try:
-            steps = plan(args.command, args.steps)
+            mouse = args.command in MOUSE_COMMANDS
+            if mouse and not args.dry_run and (not args.pid or args.pid < 1):
+                raise ValueError("Mouse commands require --pid from the runner")
+            steps = (gesture if mouse else plan)(args.command, args.steps)
             record("plan", command=args.command, steps=steps, dry=args.dry_run, pid=args.pid)
             if args.dry_run:
-                record("dry-run", scans=[SCANS[k] for k, _ in steps])
+                record("dry-run", scans=[] if mouse else [SCANS[k] for k, _ in steps])
                 return 0
             if sys.platform != "win32":
                 raise RuntimeError("Windows required")
@@ -217,7 +325,10 @@ def main(argv=None):
             controller = Controller(api, args.pid)
             identity = controller.identity
             record("target", pid=identity[1], runtime=identity[2].parent.name)
-            controller.sequence(steps)
+            if mouse:
+                controller.perform(args.command, args.steps)
+            else:
+                controller.sequence(steps)
             record("released")
             return 0
         except (ValueError, RuntimeError, OSError, KeyboardInterrupt) as exc:

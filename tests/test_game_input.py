@@ -112,3 +112,99 @@ class InputTests(unittest.TestCase):
             self.assertEqual(gi.main(["hold", "W", "1500", "--dry-run"]), 0)
             api.assert_not_called()
             self.assertEqual(len(list(Path(root).rglob("*.jsonl"))), 1)
+
+    def test_mouse_packets(self):
+        for action, down, up in (("left", 2, 4), ("right", 8, 16)):
+            for release, flag in ((False, down), (True, up)):
+                packet = gi.mouse_packet(action, release)
+                self.assertEqual((packet.kind, packet.payload.mouse.flags), (0, flag))
+        move = gi.mouse_packet("move", False, -42, 25).payload.mouse
+        self.assertEqual((move.x, move.y, move.flags), (-42, 25, 1))
+
+    def test_gesture_limits(self):
+        for cmd, args in (("mouse-click", ["wheel"]), ("mouse-hold", ["left", "5001"]),
+                          ("mouse-move", ["-501", "10"]), ("mouse-move", ["0", "0"]),
+                          ("aim-click", ["249"]), ("aim-tap", ["ALT", "1200"]),
+                          ("mouse-hold", ["right", "-1"]), ("aim-click", ["5001"])):
+            with self.assertRaises(ValueError):
+                self.ctrl.perform(cmd, args)
+        self.api.mouse.assert_not_called()
+
+    def test_aim_tap_clock(self):
+        now = [0.0]
+        def advance(dt):
+            now[0] += dt
+        with patch.object(gi.time, "monotonic", side_effect=lambda: now[0]), patch.object(
+                gi.time, "sleep", side_effect=advance):
+            self.ctrl.perform("aim-tap", ["E", "2500"])
+        self.assertAlmostEqual(now[0], 2.5)
+        self.assertEqual([item for item in self.api.method_calls if item[0] in ("mouse", "send")],
+                         [call.mouse("right", False), call.send("E", False),
+                          call.send("E", True), call.mouse("right", True)])
+
+    def test_aim_click_order(self):
+        with patch.object(self.ctrl, "wait"):
+            self.ctrl.perform("aim-click", ["1500"])
+        self.assertEqual(self.api.mouse.call_args_list, [call("right", False), call("left", False),
+                                                       call("left", True), call("right", True)])
+
+    def test_mouse_lost_focus(self):
+        self.api.foreground.side_effect = [(41, 123), (41, 123), (42, 124)]
+        with self.assertRaises(RuntimeError):
+            self.ctrl.perform("aim-tap", ["E", "900"])
+        self.api.send.assert_not_called()
+        self.assertEqual(self.api.mouse.call_args_list, [call("right", False), call("right", True)])
+
+    def test_mouse_interrupt_nested(self):
+        with patch.object(self.ctrl, "wait", side_effect=[None, KeyboardInterrupt]), self.assertRaises(KeyboardInterrupt):
+            self.ctrl.perform("aim-click", ["500"])
+        self.assertEqual(self.api.mouse.call_args_list[-2:], [call("left", True), call("right", True)])
+
+    def test_mouse_release_failure(self):
+        self.api.mouse.side_effect = [None, None, OSError(), None, None]
+        with patch.object(self.ctrl, "wait"), self.assertRaises(OSError):
+            self.ctrl.perform("aim-click", ["500"])
+        self.assertEqual(self.api.mouse.call_args_list[-3:], [call("left", True),
+                                                            call("left", True), call("right", True)])
+
+    def test_mouse_rejected_down(self):
+        self.api.mouse.side_effect = OSError()
+        with self.assertRaises(OSError):
+            self.ctrl.perform("mouse-click", ["left"])
+        self.api.mouse.assert_called_once_with("left", False)
+
+    def test_mouse_busy_or_covered(self):
+        self.api.mouse_ready.side_effect = RuntimeError("busy")
+        with self.assertRaises(RuntimeError):
+            self.ctrl.perform("mouse-move", ["1", "1"])
+        self.api.mouse.assert_not_called()
+
+    def test_mouse_guard_windows(self):
+        api = gi.Windows.__new__(gi.Windows)
+        api.user = Mock()
+        api.user.WindowFromPoint.return_value = 41
+        def rect(hwnd, result):
+            result._obj.right = result._obj.bottom = 100
+            return True
+        api.user.GetClientRect.side_effect = rect
+        api.user.GetAsyncKeyState.side_effect = lambda vk: 0x8000 if vk == 2 else 0
+        api.mouse_ready(41, True)
+        with self.assertRaises(RuntimeError):
+            api.mouse_ready(41, False)
+        api.user.WindowFromPoint.return_value = 45
+        with self.assertRaises(RuntimeError):
+            api.mouse_ready(41, True)
+
+    def test_mouse_cli_dry_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root)), patch.object(
+                gi, "Windows") as api:
+            self.assertEqual(gi.main(["mouse-hold", "right", "250"]), 1)
+            for cmd in ("mouse-hold right 3000", "mouse-hold left 1000", "mouse-click left",
+                        "mouse-move 100 -20", "aim-tap E 2500", "aim-click 1500"):
+                self.assertEqual(gi.main(["--dry-run", *cmd.split()]), 0)
+            api.assert_not_called()
+
+    def test_mouse_motion(self):
+        self.ctrl.perform("mouse-move", ["10", "-25"])
+        self.api.mouse.assert_called_once_with("move", False, 10, -25)

@@ -50,7 +50,7 @@ For Phase 4.3.2.5.1, default to isolated Windows folders. Only with explicit use
 
 From Phase 4.3.2.5.2 follow [six-file rollback](docs/phase43252.md). Keep all isolation, authorization, backup, sync and recovery requirements above. Stage only the five settings. Back up and restore `%LOCALAPPDATA%/Fallout4/UserDownloadedContent.txt` without staging it. Keep all other profile files read-only, investigate drift and never automatically approve a recovery token. Require real automatic rollback on both trees before retirement.
 
-For authorized Windows keyboard tests use [game_input.py](docs/game-input.md) with the runner PID and a verified foreground game. Run without elevation. Use Computer Use for screenshots and mouse actions. Stop on focus loss, verify release and record actual game behavior separately from the command log.
+For authorized Windows keyboard tests use [game_input.py](docs/game-input.md) with the runner PID and a verified foreground game. Run without elevation. Use Computer Use for visual inspection and ordinary navigation. For authorized Phase 4.3.2.5.5 mouse gestures use game_input.py with the verified runner PID and the game client in focus. Never issue concurrent input or force-stop a hold. Check release before continuing. Stop on focus loss, verify release and record actual game behavior separately from the command log.
 
 ## Windows workspace ownership
 
