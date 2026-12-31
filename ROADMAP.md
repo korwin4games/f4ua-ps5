@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2026-12-31. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2027-01-01. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Updated / Оновлено 2026-12-31. Released / Опубліковано — n
 | 4.3.2.5.2 | Steam QA | [Six-file rollback and migration / Відновлення шести файлів та міграція](docs/phase43252.md). Two trees verified on PC / Дві копії перевірено на ПК. |
 | 4.3.2.5.3 | Steam QA | [Session diagnostics and remaining scenarios / Діагностика сеансів і залишкові сценарії](docs/phase43253.md). PC release pending / Випуск ПК очікує перевірки. |
 | 4.3.2.5.4 | Steam QA | [Resume from f53return / Продовження з f53return](docs/phase43254.md). Companion and story checks pending / Залишилися супутник і сюжетні перевірки. |
-| 4.3.2.5.5 | Steam QA | [Mouse input / Миша](docs/game-input.md) · [Q5](docs/phase43255-codex.uk.md) · q4day → S6, q4gun → S8/S3/S7. Windows test pending / Очікує перевірки на ПК. |
+| 4.3.2.5.5 | Steam GO · 44/44 | [Q5](docs/phase43255-codex.uk.md) · q5beta. Nine scenarios deferred / Дев’ять сценаріїв відкладено. |
+| 4.3.2.6 | [0.7.0 candidate / Кандидат](releases/0.7.0.md) | [Private packaging / Приватні пакети](docs/phase4326.md) · [Windows QA](docs/phase4326-codex.uk.md). Verify CK inputs and test each console separately / Звірити файли CK й окремо перевірити кожну консоль. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -48,11 +49,11 @@ Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-Wo
 | Far Harbor | 0.11.0 |
 | Nuka-World | 1.0.0 |
 
-### Proposed PC 0.7.0 test scope / Пропозиція щодо перевірок ПК 0.7.0
+### PC 0.7.0 test scope / Обсяг перевірок ПК 0.7.0
 
-The 166 inherited Base/DLC pairs include no DLCworkshop01.esm pair. The [Base converter](tools/phase4321.py) removes two CONT and three FLST overrides and verifies the retained records byte for byte. All eight story forms are retained. Their full routes can move to the milestones below if the same candidate hashes and load order are confirmed and no new regression appears. Keep the original 18-row matrix, Q5 instructions and unresolved results intact. This proposal does not authorize release or establish six-DLC compatibility.
+The 166 inherited Base/DLC pairs include no DLCworkshop01.esm pair. The [Base converter](tools/phase4321.py) removes two CONT and three FLST overrides and verifies the retained records byte for byte. All eight story forms are retained. Their full routes can move to the milestones below if the same candidate hashes and load order are confirmed and no new regression appears. Keep the original 18-row matrix, Q5 instructions and unresolved results intact. This scope does not authorize release or establish six-DLC compatibility.
 
-Серед 166 успадкованих пар Base/DLC немає DLCworkshop01.esm. [Конвертер Base](tools/phase4321.py) прибирає два CONT і три FLST та побайтово звіряє збережені записи. Усі вісім сюжетних форм збережено. Повні маршрути можна перенести за таблицею, якщо підтверджено хеші тих самих кандидатів, порядок завантаження та відсутність нових регресій у перевірених сценах. Зберігаємо всі 18 рядків матриці, інструкції Q5 й відкриті результати. Пропозиція не підтверджує сумісності із шістьма DLC й не дозволяє публікацію.
+Серед 166 успадкованих пар Base/DLC немає DLCworkshop01.esm. [Конвертер Base](tools/phase4321.py) прибирає два CONT і три FLST та побайтово звіряє збережені записи. Усі вісім сюжетних форм збережено. Повні маршрути можна перенести за таблицею, якщо підтверджено хеші тих самих кандидатів, порядок завантаження та відсутність нових регресій у перевірених сценах. Зберігаємо всі 18 рядків матриці, інструкції Q5 й відкриті результати. Ця перевірка не підтверджує сумісності із шістьма DLC й не дозволяє публікацію.
 
 | ID | Record / Запис | FormID | Risk / Ризик | Full check / Повна перевірка |
 | --- | --- | --- | --- | --- |
