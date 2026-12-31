@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from tools import phase4321, phase52, phase53, phase54, run_profile
+from tools import phase4321, phase52, phase53, phase54, run_profile, unified_archive
 from tools.phase12_inputs import sha
 from tools.run_profile import child, directory, regular, require
 
@@ -97,12 +97,14 @@ def run(args):
     require(re.fullmatch(r"[A-Za-z0-9_-]{1,48}", args.run), "invalid run name")
     build = directory(phase54.ROOT, "build")
     parent = directory(build, "phase4", create=args.action == "build")
-    dest = child(parent, "release070-" + args.run)
+    unified = getattr(args, "unified", False)
+    dest = child(parent, ("unified070-" if unified else "release070-") + args.run)
     if args.action == "build":
         require(not dest.exists(), f"already exists: {dest}")
     else:
         require(dest.is_dir(), f"missing candidate: {dest}")
-    files = products(args.base, args.dlc, args.platform, args.archive2)
+    builder = unified_archive.products if unified else products
+    files = builder(args.base, args.dlc, args.platform, args.archive2)
     if args.action == "build":
         with tempfile.TemporaryDirectory(dir=parent) as temp:
             stage = Path(temp) / "candidate"
@@ -118,6 +120,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--unified", action="store_true", help="experimental single-ESP package")
     parser.add_argument("action", choices=("build", "verify"))
     parser.add_argument("--platform", required=True, choices=("pc", "all"))
     parser.add_argument("--run", required=True)

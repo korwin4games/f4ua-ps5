@@ -52,6 +52,25 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_unified_single_plugin_and_rollback(self):
+        self.folder.parent.rename(self.build / "profiles" / rp.UNIFIED)
+        root = self.build / "profiles" / rp.UNIFIED
+        plugin, archive = rp.phase54.PLUGIN, rp.phase54.ARCHIVE
+
+        def game(_, trace):
+            self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
+            self.assertEqual({p.name for p in self.data.iterdir()}, {plugin, archive})
+            self.assertEqual((self.data / archive).read_bytes(), b"unified")
+
+        with patch.dict(rp.PROFILES[rp.UNIFIED], {plugin: rp.sha(b"test")}), patch.object(
+                rp, "unified_pc", return_value=b"unified"), patch.object(rp, "launch", side_effect=game):
+            rp.session(self.build, self.state, "full", rp.UNIFIED)
+            self.clean()
+            (root / "full").rename(root / "vanilla")
+            (self.build / "profiles/full.json").rename(self.build / "profiles/vanilla.json")
+            (self.build / "runtime/full").rename(self.build / "runtime/vanilla")
+            rp.session(self.build, self.state, "vanilla", rp.UNIFIED, dry=True)
+
     def content_case(self, before, after, *, confirmed=False, fault=None):
         roots = {k: self.build / k / "Fallout4" for k in ("local", "documents")}
         for root in roots.values():
@@ -390,7 +409,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):

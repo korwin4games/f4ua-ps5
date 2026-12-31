@@ -17,6 +17,6 @@ Check the version on the Creation’s page, then open the matching notes. [0.7.0
 - **PS5** — The base-game localization is available. We’re checking menu fonts, subtitle readability and quest progression on console.
 - **Windows PC** — On Steam, we’ve tested the main menu, keyboard and mouse input, and loading a Sanctuary Hills save. Gameplay and controller checks are next, along with testing the Microsoft Store and Epic editions.
 - **Xbox Series X/S** — The package has passed checks on PC. Installation and gameplay still need testing on both console models.
-- **Wasteland Workshop** — The [0.7.0 candidate](0.7.0.md#english) passed 44/44 Steam checks. Once released, update Base first. The optional module requires the official DLC. Console testing is pending.
+- **Wasteland Workshop** — [0.7.0](0.7.0.md#english) is planned as an update to the existing Creation. Unified delivery is under test.
 
 [Full roadmap](../ROADMAP.md) · [Build and testing guide](../docs/phase54.md)

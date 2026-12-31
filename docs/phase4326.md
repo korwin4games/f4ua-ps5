@@ -1,5 +1,7 @@
 # Phase 4.3.2.6 · 0.7.0 private packaging / Приватна підготовка
 
+> Historical split control only. Do not publish these drafts. / Лише контрольна збірка. Не публікувати ці чернетки. [Unified Creation](phase4327.md)
+
 **Steam Q5** — 44/44 per the local report / за локальним звітом. Technical / технічні 10, Base 9, Wasteland 12, Workshop compatibility / сумісність 3, Beta Wave Emitter / випромінювач бета-хвиль 10. At Red Rocket, defense rose from 0 to 4 after releasing a non-hostile mole rat and persisted after restart. У Red Rocket після випуску мирного кротощура захист зріс з 0 до 4 і зберігся після перезапуску. Checkpoint / сейв — `q5beta`.
 
 The eight [story routes](../ROADMAP.md) and Codsworth dismissal/rehire remain deferred. Two earlier crashes (0xC0000005) remain unexplained. Q5 used live observation, saves and logs without new local screenshots. Вісім сюжетних маршрутів і відпускання та повторний найм Кодсворта відкладено. Причину двох давніх аварій не встановлено. Докази Q5 охоплюють спостереження у грі, сейви й журнали без нових локальних скриншотів.

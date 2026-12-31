@@ -20,7 +20,11 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 | 4.3.2.5.3 | Steam QA | [Session diagnostics and remaining scenarios / Діагностика сеансів і залишкові сценарії](docs/phase43253.md). PC release pending / Випуск ПК очікує перевірки. |
 | 4.3.2.5.4 | Steam QA | [Resume from f53return / Продовження з f53return](docs/phase43254.md). Companion and story checks pending / Залишилися супутник і сюжетні перевірки. |
 | 4.3.2.5.5 | Steam GO · 44/44 | [Q5](docs/phase43255-codex.uk.md) · q5beta. Nine scenarios deferred / Дев’ять сценаріїв відкладено. |
-| 4.3.2.6 | [0.7.0 candidate / Кандидат](releases/0.7.0.md) | [Private packaging / Приватні пакети](docs/phase4326.md) · [Windows QA](docs/phase4326-codex.uk.md). Verify CK inputs and test each console separately / Звірити файли CK й окремо перевірити кожну консоль. |
+| 4.3.2.6 | [Control / Контроль](docs/phase4326.md) | Split packaging for comparison only / Роздільні пакети лише для порівняння. |
+| 4.3.2.7 | [Unified Creation](docs/phase4327.md) · [Codex QA](docs/phase4327-codex.uk.md) | One ESP, Wasteland tables in Base. Verify on Steam with and without DLC / Один ESP, таблиці Wasteland у Base. Перевірити Steam з DLC і без них. |
+| 4.3.2.7 · PS4 | Open / Відкрито | [Vault 111 descent](docs/phase4327.md#ps4) · Compare the PS4 edition with and without localization / Порівняти початковий спуск із локалізацією та без неї. |
+| 4.3.2.8 | Subtitle readability / Читабельність субтитрів | Compare 2/8, 4/12, 5/15 on light and dark scenes / Порівняти три контури на світлому й темному тлі. |
+| 4.3.2.9 | [0.7.0](releases/0.7.0.md) | Rebuild, verify CK, retest each target before updating the existing Creation / Збірка, перевірка CK та кожної платформи перед оновленням наявної Creation. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
 | 5.1.1 — Warnings and data integrity / Попередження й цілісність даних | Host verified, retail pending / Перевірено на ПК, очікує PS5 | CK 653 → 569, active-file GUI 570, FO4Dump 1,891 → 1,788, 57 tests. Усі 205 контекстів перевірено, 24 назви перевищують межу редактора, 103 виправлення ігрових полів потребують перевірки на PS5. [EN](docs/phase511-continuation.md) · [УК](docs/phase511-continuation.uk.md) |
@@ -34,7 +38,11 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 
 ## Current priority / Поточний пріоритет
 
-### One release per DLC / Окремий реліз після кожного DLC
+### One Creation, one update per DLC / Одна Creation, одне оновлення на кожне DLC
+
+Keep the existing listing and F4UABase.esp with Fallout4.esm as its sole master. Add verified DLC tables cumulatively to platform archives. If runtime delivery fails, hold that release and investigate. Q5 44/44 applies only to the split control.
+
+Зберігаємо наявну сторінку та F4UABase.esp з єдиним майстром Fallout4.esm. Послідовно додаємо перевірені таблиці DLC до платформних архівів. Якщо гра їх не читає, призупиняємо відповідний випуск і з’ясовуємо причину. Результат Q5 44/44 стосується лише роздільної контрольної збірки.
 
 Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-World closes the six-DLC plan with **1.0.0**. Keep VERSION unchanged until the author confirms publication. Historical review data using 0.12.0 refers to this same Nuka-World milestone.
 
@@ -66,9 +74,9 @@ The 166 inherited Base/DLC pairs include no DLCworkshop01.esm pair. The [Base co
 | S7 | MinRecruit00 | 0011B36E | P1 | Nuka-World 1.0.0 |
 | S8 | WastelandWhisperer01 | 001D248A | P1 | Nuka-World 1.0.0 |
 
-For 0.7.0 retain verified evidence for Base without DLC, upgrade and reload, optional module loading and removal, BA2 mounting, both containers, cages, neon, power after reload and the Vault menu with DLC installed. Check the [Beta Wave Emitter requirements](https://www.siliconera.com/preparing-fallout-4-wasteland-workshop-menagerie/) in the official recipe and the localized workshop with and without the required ranks. Compare against the same official DLC without the translation if results differ. This covers the S8 workshop dependency only. Escalate any new candidate-specific regression immediately.
+For 0.7.0 retain verified evidence for Base without DLC, upgrade and reload, enabling and disabling the unified package, BA2 mounting, both containers, cages, neon, power after reload and the Vault menu with DLC installed. Check the [Beta Wave Emitter requirements](https://www.siliconera.com/preparing-fallout-4-wasteland-workshop-menagerie/) in the official recipe and the localized workshop with and without the required ranks. Compare against the same official DLC without the translation if results differ. This covers the S8 workshop dependency only. Escalate any new candidate-specific regression immediately.
 
-Для 0.7.0 зберігаємо підтвердження роботи Base без DLC, оновлення й завантаження сейву, увімкнення та вимкнення модуля, монтування BA2, обох контейнерів, кліток, неону, живлення після перезапуску й меню Сховища за наявності DLC. Звірте вимоги Beta Wave Emitter з офіційним рецептом та українським меню майстерні за відсутності й наявності необхідних рангів. При розбіжності порівняйте з тими самими офіційними DLC без перекладу. Ця перевірка охоплює лише залежність майстерні від S8. Нову регресію кандидата розглядаємо відразу.
+Для 0.7.0 зберігаємо підтвердження роботи Base без DLC, оновлення й завантаження сейву, увімкнення та вимкнення єдиного пакета, монтування BA2, обох контейнерів, кліток, неону, живлення після перезапуску й меню Сховища за наявності DLC. Звірте вимоги Beta Wave Emitter з офіційним рецептом та українським меню майстерні за відсутності й наявності необхідних рангів. При розбіжності порівняйте з тими самими офіційними DLC без перекладу. Ця перевірка охоплює лише залежність майстерні від S8. Нову регресію кандидата розглядаємо відразу.
 
 **Phase 4.2 · 0.7.0 candidate.** Both private builds of the Wasteland Workshop pilot matched. All 115 tests passed. In upcoming releases, check settlement objects, subtitles and the four inherited base ESP conflicts with and without the pilot. Record results separately for each storefront and console model. [EN](docs/phase42.md)
 

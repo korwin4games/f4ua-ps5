@@ -6,6 +6,8 @@ Keep only original source, original test text, documentation and metadata in Git
 
 After each completed change, verify it, commit your own edits and push the working branch to `origin`. Leave unrelated local edits for their author.
 
+Keep a single existing Creation (610b0330-cd94-4188-a6db-bfad24168fe9) throughout the DLC roadmap. Keep F4UABase.esp dependent only on Fallout4.esm. Use [Unified Creation](docs/phase4327.md) for experimental cumulative delivery. Treat split ESP packages as private controls only. Never transfer a split runtime verdict to the combined archives. Do not create separate DLC listings.
+
 For each player-facing update, prepare bilingual notes under `releases/X.Y.Z.md` and use a new version for the existing Bethesda Creation. Once the author confirms the update is live, advance `VERSION` on `main` to that same number. This triggers the matching GitHub Release. Use a patch increment for fixes and a minor increment for a new feature. Repository maintenance alone keeps the current version.
 
 The root `install.cmd` with no arguments must prepare a complete CK update from this checkout. Build and verify PC, PS5 and Xbox, run the whole test suite, then stage the shared ESP and three named BA2 archives in a single checked transaction. Keep the player profile out of CK preparation. Exercise the root command and its failure gates after changes.

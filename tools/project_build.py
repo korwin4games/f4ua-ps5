@@ -24,6 +24,8 @@ def launch(argv):
     if not argv:
         return main(["--builder", "tools.phase54", "--install", "--", "--platform", "all"])
     first = argv[0]
+    if first == "unified070":
+        return subprocess.run([sys.executable, "-m", "tools.phase4326", "--unified", *argv[1:]], cwd=ROOT).returncode
     if first == "package070":
         return subprocess.run([sys.executable, "-m", "tools.phase4326", *argv[1:]], cwd=ROOT).returncode
     if first == "workshop":

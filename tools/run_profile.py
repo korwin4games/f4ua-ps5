@@ -18,7 +18,7 @@ import uuid
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools import phase42, phase4321, phase54, phase4_audit as audit
+from tools import phase42, phase4321, phase54, unified_archive, phase4_audit as audit
 from tools.cleanup import plain
 from tools.phase12_inputs import file_sha, sha
 
@@ -35,6 +35,8 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
+UNIFIED = "unified-070"
+PROFILES[UNIFIED] = {**BASE, phase54.ARCHIVE: "generated-from-pinned-archives"}
 CONTENT = "UserDownloadedContent.txt"
 CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
@@ -257,9 +259,16 @@ def check_dependencies(folder, seeds, sources):
                 item["plugins"] == [p for p in active if p in item["plugins"]], "incompatible seed plugins")
 
 
+def unified_pc(build):
+    artifacts = directory(build, "artifacts")
+    base = child(directory(artifacts, "base-070"), phase54.ARCHIVE)
+    dlc = child(directory(artifacts, "dlc"), unified_archive.DLC_ARCHIVE)
+    return unified_archive.wasteland(base.read_bytes(), dlc.read_bytes())
+
+
 def validate(build, paths, runtime, profile):
     require(profile in PROFILES, "unknown profile")
-    require(runtime == "full" or profile in ("clean", "base-066", "base-070"), "DLC needs full")
+    require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED), "DLC needs full")
     profiles = directory(build, "profiles")
     baseline = json.loads(regular(child(profiles, runtime + ".json")).read_text(encoding="utf-8-sig"))
     require(stock(paths["game"], runtime) == baseline, "master, executable or geometry drift")
@@ -281,6 +290,10 @@ def validate(build, paths, runtime, profile):
     sources["plugins.txt"] = "".join(f"*{name}\r\n" for name in plugins).encode("ascii")
     sources["loadorder.txt"] = "".join(f"{name}\r\n" for name in masters + plugins).encode("ascii")
     for name, expected in PROFILES[profile].items():
+        if profile == UNIFIED and name == phase54.ARCHIVE:
+            sources[name] = unified_pc(build)
+            print("Unified PC SHA-256", sha(sources[name]))
+            continue
         if name == PROBE:
             sources[name] = glyph_probe(paths["data"] / audit.BASE)
             continue
@@ -377,7 +390,7 @@ def snapshot(state, paths, runtime, profile, sources):
     return entry
 
 
-def restore(build, state, runtime=None, managed=False, accept=None, completed=False, trace=None):
+def restore(build, state, runtime=None, managed=False, accept=None, completed=False, trace=None, unified_blob=None):
     pending = child(state, "pending.json")
     if not pending.exists():
         return
@@ -415,7 +428,10 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     for name, path in files.items():
         value = observed[name]
         if name not in CONFIG:
-            require(previous[name] is None and (name == PROBE or staged[name] == PROFILES[profile][name])
+            expected = PROFILES[profile][name]
+            if profile == UNIFIED and name == phase54.ARCHIVE:
+                expected = sha(unified_blob if unified_blob is not None else unified_pc(build))
+            require(previous[name] is None and (name == PROBE or staged[name] == expected)
                     and value in (None, staged[name]), f"unknown changed payload: {name}")
         if value not in (previous[name], staged[name]):
             changes[name] = value
@@ -634,7 +650,8 @@ def session(build, state, runtime, profile, dry=False, managed=False, resume=Non
         raise
     finally:
         try:
-            restore(build, state, runtime, managed, completed=completed, trace=trace)
+            restore(build, state, runtime, managed, completed=completed, trace=trace,
+                    unified_blob=sources[phase54.ARCHIVE] if profile == UNIFIED else None)
         except BaseException as exc:
             trace["rollback_error"] = type(exc).__name__
             raise

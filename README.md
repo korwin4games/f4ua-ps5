@@ -22,6 +22,6 @@ If the item names are Ukrainian but the main menu is still in English on Steam, 
 
 [Updating an existing installation](releases/README.md)
 
-**Steam 0.7.0 candidate.** Base works without DLC. The [optional Wasteland Workshop module and instructions](releases/0.7.0.md#english) are prepared for a future release.
+**In development — [0.7.0](releases/0.7.0.md#english).** We are testing Wasteland Workshop text in the same Creation while retaining support for the game without DLC.
 
 ![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
