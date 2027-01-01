@@ -1,4 +1,4 @@
-"""Build private PS4-edition A/B controls from authenticated 0.6.6 assets. No staging."""
+"""Build private PS4-edition A/B controls from 0.6.6 or Unified rc3. No staging."""
 import argparse
 import io
 import json
@@ -191,12 +191,71 @@ def inputs(build, source, ps):
             phase53.checked(ps, phase54.PLAYSTATION_SHA))
 
 
+def hud_control(parent):
+    """H1 retains the rc3 plugin identity and drops only the custom HUD in CK and PS."""
+    from tools import perks070
+    root = directory(parent, "perks070-rc3")
+    data = directory(directory(root, "ck"), "Data")
+    raw = regular(root / "manifest.json").read_bytes()
+    checks = regular(root / "SHA256SUMS").read_bytes().splitlines()
+    require(f"{sha(raw)}  manifest.json".encode() in checks, "rc3 manifest checksum mismatch")
+    manifest = json.loads(raw)
+    require(manifest["candidate"] == "0.7.0-rc3" and manifest["private"] is True
+            and manifest["rc2_ps_sha256"] == perks070.RC2_PS, "expected private rc3")
+    files, inputs = {}, {}
+    for name in (phase54.PLUGIN, phase54.ARCHIVE, phase54.PLAYSTATION_ARCHIVE):
+        key = "ck/Data/" + name
+        blob = regular(data / name).read_bytes()
+        inputs[name] = sha(blob)
+        require(inputs[name] == manifest["sha256"][key] and
+                f"{inputs[name]}  {key}".encode() in checks, f"rc3 checksum mismatch: {name}")
+        if name == phase54.PLUGIN:
+            require(inputs[name] == perks070.RC1[name], "unexpected rc3 plugin")
+        else:
+            members = unified_archive.decode(blob)[1]
+            require(LOAD not in members and HUD in members and LEVEL in members, "unexpected rc3 menus")
+            blob, delta = edit_archive(blob, "P2")
+            require(delta == [HUD.decode()], "unexpected H1 delta")
+            perks070.verify_fields(blob, manifest["fields"])
+        files[key] = blob
+    report = {"case": "H1", "source": "0.7.0-rc3", "source_sha256": inputs,
+              "removed": HUD.decode(), "private": True, "runtime": "NOT VERIFIED",
+              "sha256": {key: sha(value) for key, value in files.items()}}
+    files["manifest.json"] = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    files["SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n, b in sorted(files.items())).encode()
+    return files
+
+
+def run_hud(parent, args):
+    require(not (args.cases or args.source or args.ps), "rc3 HUD cannot mix with 0.6.6 inputs")
+    dest = child(parent, "ps4-rc3-hud-" + args.run)
+    if args.action == "build":
+        require(not dest.exists(), "run exists, use verify")
+    else:
+        require(dest.is_dir(), "missing H1 package")
+    files = hud_control(parent)
+    if args.action == "build":
+        with tempfile.TemporaryDirectory(dir=parent) as temp:
+            stage = Path(temp) / "candidate"
+            for name, blob in files.items():
+                path = stage / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(blob)
+            phase4326.verify(stage, files)
+            stage.rename(dest)
+    phase4326.verify(dest, files)
+    print("Private H1, no staging. Console NOT VERIFIED.", dest / "ck/Data")
+    print(files["SHA256SUMS"].decode(), end="")
+
+
 def run(args):
     require(re.fullmatch(r"[A-Za-z0-9_-]{1,36}", args.run), "invalid run name")
     cases = args.cases or START
     require(len(set(cases)) == len(cases), "duplicate case")
     build = directory(phase54.ROOT, "build")
     parent = directory(build, "phase4", create=args.action == "build")
+    if getattr(args, "rc3_hud", False):
+        return run_hud(parent, args)
     dest = child(parent, "ps4-066-" + args.run)
     src = inputs(build, args.source, args.ps)
     if args.action == "build":
@@ -227,12 +286,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("build", "verify"))
     parser.add_argument("--run", required=True)
+    parser.add_argument("--rc3-hud", action="store_true", help="H1 from perks070-rc3 without HUDMenu")
     parser.add_argument("--source", type=Path, help="0.6.6 directory with ESP and PC BA2")
     parser.add_argument("--ps", type=Path, help="original 0.6.6 Main_ps.ba2")
     parser.add_argument("--cases", nargs="+", choices=tuple(CASES))
     try:
         run(parser.parse_args())
-    except (OSError, ValueError, KeyError, struct.error) as exc:
+    except (OSError, ValueError, KeyError, TypeError, struct.error) as exc:
         parser.exit(1, f"PS4 diagnostics stopped: {exc}\n")
 
 
