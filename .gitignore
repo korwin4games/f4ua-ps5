@@ -35,3 +35,7 @@
 !/reports/phase52-ui-coverage.csv
 !/install.cmd
 !/reports/phase53-dictionary-decisions.csv
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/f4ua*/
+!/.agents/skills/f4ua*/SKILL.md

@@ -10,18 +10,12 @@ import shutil
 import stat
 import tempfile
 
-from tools import cleanup, current_package, package070, phase53, run_profile as rp, phase54 as pkg
+from tools import cleanup, current_package, package070, phase53, run_profile as rp, workshop071
 from tools.phase12_inputs import file_sha, sha
 from tools.run_profile import child, directory, regular, require
 
 PROTECTED = {"runtime", "artifacts", "profiles", "profile-state", "current", "evidence",
              "backups", "ck-backups", "saves", "local", "inputs", "worktrees", "archive"}
-BASELINE_SHA256 = {
-    pkg.PLUGIN: "2b9bc54870c58c1471e215670460f26ce09bd4659fb5480c226275c6689d8143",
-    pkg.ARCHIVE: "adbcf2ac7d0e2cb739ce2e3be66a4c36e3e57e5e51137c07515b1d5fdcb1f174",
-    pkg.PLAYSTATION_ARCHIVE: "5d821f7e8bde42689efdb1195c983d251b70e39c05419336dcefdf45e7c632e6",
-    pkg.XBOX_ARCHIVE: "ebc21fa85b5796be6c7eb24bcccf18336bd82d52aca804eaf13b48eafe0de5f9",
-}
 PC_ZIP = "9332212c2a849557c100c89f131852d0d20bda382b6b446caf769272905cdcf6"
 
 
@@ -69,13 +63,13 @@ def inspect(root, folder):
 
 def baseline(folder):
     data = checked(folder, "ck/Data")
-    require({p.name for p in data.iterdir()} == BASELINE_SHA256.keys(), "wrong baseline files")
-    for name, digest in BASELINE_SHA256.items():
+    require({p.name for p in data.iterdir()} == workshop071.SOURCE.keys(), "wrong baseline files")
+    for name, digest in workshop071.SOURCE.items():
         require(file_sha(regular(data / name)) == digest, f"baseline mismatch: {name}")
     require(file_sha(regular(directory(folder, "pc") / Path(package070.ZIP).name)) == PC_ZIP,
             "wrong 0.7.0 ZIP")
     manifest = regular(folder / "manifest.json").read_bytes()
-    expected = {"ck/Data/" + k: v for k, v in BASELINE_SHA256.items()}
+    expected = {workshop071.DATA + k: v for k, v in workshop071.SOURCE.items()}
     expected[package070.ZIP] = PC_ZIP
     require(json.loads(manifest)["sha256"] == expected, "baseline manifest mismatch")
     expected["manifest.json"] = sha(manifest)
@@ -149,7 +143,7 @@ def plan(root, name):
     state = directory(build, "profile-state")
     require(not child(state, "pending.json").exists(), "pending transaction")
     current, _ = current_package.read_current(directory(build, "current"))
-    require(current["sha256"] == BASELINE_SHA256, "expected verified 0.7.0 current before migration")
+    require(current["sha256"] == workshop071.SOURCE, "expected verified 0.7.0 current before migration")
     pending = moves(root)
     require(not name or not pending, "migrate active inputs first")
     return dict(root=str(root), moves=pending, retire=retired(root, name) if name else None)

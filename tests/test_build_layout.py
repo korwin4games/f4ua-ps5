@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools import build_layout as layout, current_package
+from tools import build_layout as layout, current_package, workshop071 as ww
 from tools.phase12_inputs import sha
 
 
@@ -23,7 +23,7 @@ class Layout(unittest.TestCase):
         self.art.mkdir(parents=True)
         (base / "profiles").mkdir()
         self.old = base / "phase4" / layout.package070.LABEL
-        data = self.old / "ck/Data"
+        data = self.old / ww.DATA
         data.mkdir(parents=True)
         payload = {n: n.encode() for n in current_package.ALL}
         for name, blob in payload.items():
@@ -32,13 +32,13 @@ class Layout(unittest.TestCase):
         zipfile.parent.mkdir()
         zipfile.write_bytes(b"zip")
         pins = {k: sha(v) for k, v in payload.items()}
-        sums = {"ck/Data/" + k: v for k, v in pins.items()}
+        sums = {ww.DATA + k: v for k, v in pins.items()}
         sums[layout.package070.ZIP] = sha(b"zip")
         raw = layout.encode({"sha256": sums})
         (self.old / "manifest.json").write_bytes(raw)
         sums["manifest.json"] = sha(raw)
         (self.old / "SHA256SUMS").write_bytes("".join(f"{v}  {k}\n" for k, v in sorted(sums.items())).encode())
-        for ctx in (patch.dict(layout.BASELINE_SHA256, pins), patch.object(layout, "PC_ZIP", sha(b"zip")),
+        for ctx in (patch.dict(ww.SOURCE, pins), patch.object(layout, "PC_ZIP", sha(b"zip")),
                     patch.object(layout.rp, "idle")):
             ctx.start()
             self.addCleanup(ctx.stop)
@@ -56,9 +56,7 @@ class Layout(unittest.TestCase):
         self.assertFalse((self.art / "baseline").exists())
         self.migrate()
         self.assertFalse(self.old.exists())
-        data = self.art / "baseline/ck/Data"
-        self.assertEqual({p.name: p.read_bytes() for p in data.iterdir()},
-                         current_package.read_current(self.build / "current")[1])
+        self.assertEqual(ww.source(self.art), current_package.read_current(self.build / "current")[1])
         self.assertFalse(layout.plan(self.root, None)["moves"])
 
     def test_duplicate_removal_preserves_one_verified_object_and_map(self):

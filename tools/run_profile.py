@@ -35,12 +35,16 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
+WORKSHOP_PATCH = "candidate"
+H3 = "baseline"
+PROFILES[H3] = {key: "verified-h3" for key in BASE}
 PERKS = "perks-070"
 CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
 PROFILES[UNIFIED] = {**BASE, phase54.ARCHIVE: "generated-from-pinned-archives"}
 PROFILES[CANDIDATE] = {key: "generated-from-unified" for key in PROFILES[UNIFIED]}
 PROFILES[PERKS] = {key: "verified-perks-package" for key in PROFILES[UNIFIED]}
+PROFILES[WORKSHOP_PATCH] = {key: "verified-workshop-patch" for key in PROFILES[UNIFIED]}
 CONTENT = "UserDownloadedContent.txt"
 CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
@@ -307,6 +311,32 @@ def perks_pc(build):
     return result
 
 
+def workshop_pin(build):
+    from tools.workshop071 import SOURCE
+    folder = directory(directory(build, "profiles"), WORKSHOP_PATCH)
+    pin = json.loads(regular(folder / "package.json").read_text(encoding="utf-8-sig"))
+    require(all(re.fullmatch(r"[0-9a-f]{64}", pin[key]) for key in ("pc_sha256", "manifest_sha256")),
+            "invalid Workshop pin")
+    return {phase54.PLUGIN: SOURCE[phase54.PLUGIN], phase54.ARCHIVE: pin["pc_sha256"]}, pin["manifest_sha256"]
+
+
+def workshop_pc(build):
+    from tools.workshop071 import SOURCE
+    hashes, digest = workshop_pin(build)
+    root = directory(directory(build, "artifacts"), WORKSHOP_PATCH)
+    manifest = regular(root / "manifest.json").read_bytes()
+    require(sha(manifest) == digest, "Workshop manifest drift")
+    report = json.loads(manifest)
+    require(report["case"] == WORKSHOP_PATCH and report["source_sha256"] == SOURCE, "wrong Workshop baseline")
+    folder = directory(directory(root, "ck"), "Data")
+    result = {}
+    for name, expected in hashes.items():
+        blob = regular(folder / name).read_bytes()
+        require(sha(blob) == expected == report["sha256"]["ck/Data/" + name], "Workshop package drift")
+        result[name] = blob
+    return result
+
+
 def validate(build, paths, runtime, profile):
     require(profile in PROFILES, "unknown profile")
     require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED, CANDIDATE, PERKS), "DLC needs full")
@@ -334,8 +364,14 @@ def validate(build, paths, runtime, profile):
         sources.update(candidate_pc(build))
     if profile == PERKS:
         sources.update(perks_pc(build))
+    if profile == H3:
+        from tools.workshop071 import source
+        baseline = source(directory(build, "artifacts"))
+        sources.update({name: baseline[name] for name in BASE})
+    if profile == WORKSHOP_PATCH:
+        sources.update(workshop_pc(build))
     for name, expected in PROFILES[profile].items():
-        if profile in (CANDIDATE, PERKS):
+        if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH, H3):
             print("Integrated PC SHA-256", name, sha(sources[name]))
             continue
         if profile == UNIFIED and name == phase54.ARCHIVE:
@@ -461,8 +497,11 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     require(entry["roots"] == {k: str(paths[k]) for k in ("data", "documents", "local")},
             "transaction roots changed")
     profile = entry["profile"]
-    if profile == PERKS and candidate_sources is None:
-        _, perk_hashes, _ = perks_pin(build)
+    if candidate_sources is None:
+        if profile == PERKS:
+            _, pinned, _ = perks_pin(build)
+        if profile == WORKSHOP_PATCH:
+            pinned, _ = workshop_pin(build)
     if profile == CANDIDATE and candidate_sources is None:
         candidate_sources = candidate_pc(build)
     require(profile in PROFILES, "bad journal")
@@ -482,10 +521,13 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
         value = observed[name]
         if name not in CONFIG:
             expected = PROFILES[profile][name]
+            if profile == H3:
+                from tools.workshop071 import SOURCE
+                expected = SOURCE[name]
             if profile == CANDIDATE:
                 expected = sha(candidate_sources[name])
-            if profile == PERKS:
-                expected = sha(candidate_sources[name]) if candidate_sources is not None else perk_hashes[name]
+            if profile in (PERKS, WORKSHOP_PATCH):
+                expected = sha(candidate_sources[name]) if candidate_sources is not None else pinned[name]
             if profile == UNIFIED and name == phase54.ARCHIVE:
                 expected = sha(unified_blob if unified_blob is not None else unified_pc(build))
             require(previous[name] is None and (name == PROBE or staged[name] == expected)
@@ -596,12 +638,39 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
+def observe_focus(trace, pid):
+    """Sample foreground ownership only. No input or window titles."""
+    if os.name != "nt":
+        return
+    import ctypes
+    try:
+        user = ctypes.WinDLL("user32")
+        user.GetForegroundWindow.restype = ctypes.c_void_p
+        hwnd = user.GetForegroundWindow()
+        owner = ctypes.c_ulong()
+        if hwnd:
+            user.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
+        active = owner.value == pid if owner.value else None
+        events = trace.setdefault("focus_samples", [])
+        if not events or events[-1]["active"] != active:
+            events.append(dict(utc=utc(), active=active))
+    except (AttributeError, OSError):
+        trace["focus_unavailable"] = True
+
+
+STEAM_APP_ID = "377160"
+
+
 def launch(game, trace=None):
     if trace is None:
         trace = {}
     trace["launch_utc"] = utc()
     exe = game / "Fallout4.exe"
-    process = subprocess.Popen([str(exe)], cwd=game)
+    # Windows treats environment keys case-insensitively. Never mutate the runner.
+    env = {k: v for k, v in os.environ.items() if k.casefold() != "steamappid"}
+    env["SteamAppId"] = STEAM_APP_ID
+    trace["steam_app_id"] = STEAM_APP_ID
+    process = subprocess.Popen([str(exe)], cwd=game, env=env)
     trace.update(pid=process.pid, verified_pids=[])
     seen = set()
     quiet = None
@@ -614,6 +683,8 @@ def launch(game, trace=None):
                 print("Verified game PID", pid, image, flush=True)
                 seen.add(pid)
                 trace["verified_pids"] = sorted(seen)
+        if process.pid in images:
+            observe_focus(trace, process.pid)
         if images or process.poll() is None:
             quiet = None
         elif quiet is None:
@@ -708,7 +779,7 @@ def session(build, state, runtime, profile, dry=False, managed=False, resume=Non
     finally:
         try:
             restore(build, state, runtime, managed, completed=completed, trace=trace,
-                    candidate_sources=sources if profile in (CANDIDATE, PERKS) else None,
+                    candidate_sources=sources if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH) else None,
                     unified_blob=sources[phase54.ARCHIVE] if profile == UNIFIED else None)
         except BaseException as exc:
             trace["rollback_error"] = type(exc).__name__

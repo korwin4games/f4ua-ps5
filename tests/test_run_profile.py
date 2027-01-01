@@ -52,6 +52,67 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_workshop_patch_managed_baseline(self):
+        from tools import workshop071 as ww
+        self.folder.parent.rename(self.build / "profiles/baseline")
+        data = self.build / "artifacts/baseline/ck/Data"
+        data.mkdir(parents=True)
+        paths = {k: self.build / k / "Fallout4" for k in ("local", "documents")}
+        for folder in paths.values():
+            folder.mkdir(parents=True)
+        (paths["documents"] / "F4UA-Test").mkdir()
+        for name in ww.SOURCE:
+            (data / name).write_bytes(name.encode())
+
+        def crash(_, trace):
+            self.assertEqual((self.data / rp.phase54.ARCHIVE).read_bytes(), rp.phase54.ARCHIVE.encode())
+            trace["exit_hex"] = "0xC0000005"
+            raise ValueError("game exit")
+
+        with patch.dict(ww.SOURCE, {n: rp.sha(n.encode()) for n in ww.SOURCE}), patch.object(
+                rp, "known_folders", return_value=paths), patch.object(rp, "launch", side_effect=crash) as game:
+            with self.assertRaisesRegex(ValueError, "game exit"):
+                rp.session(self.build, self.state, "full", rp.H3, managed=True)
+            self.clean()
+            trace = json.loads(next(self.state.glob("*/session.json")).read_bytes())
+            self.assertEqual(trace["exit_hex"], "0xC0000005")
+            self.assertFalse(trace["verified_exit"])
+            (data / rp.phase54.ARCHIVE).write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError, "source mismatch"):
+                rp.session(self.build, self.state, "full", rp.H3, managed=True)
+            game.assert_called_once()
+
+    def test_workshop_patch_pin_and_rollback(self):
+        from tools import workshop071 as ww
+        folder = self.build / "profiles" / rp.WORKSHOP_PATCH
+        self.folder.parent.rename(folder)
+        root = self.build / "artifacts" / ww.LABEL
+        data = root / "ck/Data"
+        data.mkdir(parents=True)
+        plugin, archive = rp.phase54.PLUGIN, rp.phase54.ARCHIVE
+        blobs = {plugin: b"minimal", archive: b"workshop"}
+        for name, blob in blobs.items():
+            (data / name).write_bytes(blob)
+        with patch.dict(ww.SOURCE, {plugin: rp.sha(blobs[plugin])}):
+            manifest = json.dumps(dict(case=ww.LABEL, source_sha256=ww.SOURCE,
+                                       sha256={ww.DATA + k: rp.sha(v) for k, v in blobs.items()})).encode()
+            (root / "manifest.json").write_bytes(manifest)
+            (folder / "package.json").write_text(json.dumps(dict(pc_sha256=rp.sha(blobs[archive]),
+                                                                 manifest_sha256=rp.sha(manifest))))
+
+            def launch(_, trace):
+                self.assertEqual((self.data / archive).read_bytes(), blobs[archive])
+                self.assertEqual((self.data / plugin).read_bytes(), blobs[plugin])
+
+            with patch.object(rp, "launch", side_effect=launch) as game:
+                rp.session(self.build, self.state, "full", rp.WORKSHOP_PATCH)
+                self.clean()
+                (data / archive).write_bytes(b"other")
+                with self.assertRaisesRegex(ValueError, "Workshop package drift"):
+                    rp.session(self.build, self.state, "full", rp.WORKSHOP_PATCH)
+                game.assert_called_once()
+                self.clean()
+
     def test_perks_verified_pair_and_rollback(self):
         from tools import perks070
         folder = self.build / "profiles" / rp.PERKS
@@ -457,7 +518,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2, 2, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):
@@ -593,6 +654,30 @@ class ProfileTests(unittest.TestCase):
             dll.return_value.OpenProcess.side_effect = PermissionError
             with self.assertRaises(PermissionError):
                 rp.game_images(verified)
+
+    def test_steam_app_id_is_scoped_to_game(self):
+        from unittest.mock import Mock
+        for runtime, inherited, code in (("full", {}, 0), ("vanilla", {"STEAMAPPID": "999"}, 53)):
+            game = self.build / "runtime" / runtime
+            exe = game / "Fallout4.exe"
+            trace = {}
+            with self.subTest(runtime=runtime), patch.dict(
+                    os.environ, {"PATH": "keep", **inherited}, clear=True), patch.object(
+                    rp.subprocess, "Popen", return_value=Mock(pid=7, returncode=code)) as spawn, patch.object(
+                    rp, "game_images", side_effect=[{7: exe}, {}, {}]), patch.object(
+                    rp, "observe_focus"), patch.object(rp.time, "sleep"), patch.object(
+                    rp.time, "monotonic", side_effect=[0, 7]):
+                parent = dict(os.environ)
+                if code:
+                    with self.assertRaisesRegex(ValueError, "game exit 53"):
+                        rp.launch(game, trace)
+                else:
+                    rp.launch(game, trace)
+                spawn.assert_called_once_with([str(exe)], cwd=game,
+                                              env={"PATH": "keep", "SteamAppId": "377160"})
+                self.assertEqual(dict(os.environ), parent)
+                self.assertEqual(trace["steam_app_id"], "377160")
+                self.assertEqual(trace["exit_code"], code)
 
     def test_wrong_steam_image(self):
         with patch.object(rp.subprocess, "Popen"), patch.object(
