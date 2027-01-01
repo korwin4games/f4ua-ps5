@@ -43,9 +43,9 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 
 ### 0.7.0 scope / Обсяг 0.7.0
 
-The rc2 report is in. Correct Steady Aim III, Scrapper II and V.A.N.S. in rc3. Use the [focused plan](docs/verification.md) through release. Reuse verified results and check only missing steps or reported failures. The remaining 124 pairs and full regression are outside this milestone.
+[0.7.0 H3 packaging](docs/release070-h3.md) preserves the minimal H2 plugin and both H3 archives. The owner completed the first descent from a save in the PS4 edition on PS5 and reported shorter loads. No timing benchmark. Use the [focused plan](docs/verification.md) only for outstanding checks below. Far Harbor follows during release testing. The 124 other pairs stay deferred.
 
-Звіт rc2 отримано. У rc3 виправляємо Steady Aim III, Scrapper II і V.A.N.S. До публікації використовуємо [цільовий план](docs/verification.md). Зараховуємо підтверджені результати й перевіряємо тільки прогалини та заявлені дефекти. Решта 124 перетини й повна регресія не входять до цього етапу.
+[Пакування 0.7.0 H3](docs/release070-h3.md) зберігає мінімальний плагін H2 й обидва архіви H3. Власник пройшов перший спуск зі збереження у PS4-версії на PS5 й відзначив швидше завантаження. Час не вимірювали. За [цільовим планом](docs/verification.md) перевіряємо тільки прогалини нижче. Far Harbor перевіримо під час підготовки релізу. Решту 124 перетини відкладено.
 
 | Target / Ціль | Acceptance / Критерій |
 | --- | --- |
