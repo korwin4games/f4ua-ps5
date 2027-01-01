@@ -26,6 +26,7 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 | 4.3.2.7 · PERK | Investigate before release / Перевірити до випуску | Compare P0, K1, K2 and K3 with Far Harbor. Audit other DLC rank links across platforms. / Звірити ланцюжки рангів і на інших платформах. |
 | 4.3.2.8 | [Integrated rc1](docs/phase4328-codex.uk.md) | PC checkpoint and 4/12 outline passed at the flash. 47/47 winners. English perk reproduced. Keep rc1 as control. / На ПК спуск із сейва й контур під час спалаху пройшли. 47/47 переможців. Залишився англійський текст перка. Зберегти rc1. |
 | 4.3.2.9 | [Perk text rc2 / Текст перків](docs/phase4329.md) · [Codex QA](docs/phase4329-codex.uk.md) | Reuse rc1 ESP, check 82 inherited fields and 15 added ranks. Private QA pending. / ESP від rc1, 82 успадковані поля та 15 доданих рангів. Потрібна приватна перевірка. |
+| 4.3.2.9.1–4.3.2.9.4 | rc3 planned after the rc2 report / rc3 заплановано після звіту rc2 | One integrated build for the remaining 124 pairs and the [verification registry](docs/verification.md). / Одна збірка для решти 124 пар і [реєстру перевірок](docs/verification.md). |
 | 4.3.2.10 | [0.7.0](releases/0.7.0.md) | Rebuild, verify CK, retest each target before updating the existing Creation / Збірка, перевірка CK та кожної платформи перед оновленням наявної Creation. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
 | 5.1 — PS5 UI and fonts / Шрифти й інтерфейс PS5 | Partial retail acceptance / Частково прийнято на PS5 | Consistent pause type and translated observed Pip-Boy tabs/prompts. Terminal boxes, mixed tab sizes and English startup, settings, menus, dialogs and map footer remain. |
@@ -39,6 +40,20 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 | 6 — Release and trophies / Випуск і трофеї | Research / Дослідження | Document distribution permissions, compatibility and rollback; obtain explicit publication approval. Confirm PS5 trophy designation and test before claiming support. |
 
 ## Current priority / Поточний пріоритет
+
+### 0.7.0 integration and release / Інтеграція та випуск 0.7.0
+
+1. **rc2.** Wait for the Codex report. Reconcile the tested commit, artifact hashes, findings and unverified scenarios before starting rc3.
+2. **rc3.** Combine Phases 4.3.2.9.1–4.3.2.9.4 and the registry in one candidate. Document the decision for each of the 166 inherited pairs (39 PERK, 3 SPEL and 124 remaining). Use Delta for fixes and Regression for the integrated candidate, including Steam with and without DLC.
+3. **Merge.** After a regression GO, merge the tested integration into `main` following [AGENTS.md](AGENTS.md). Run an independent review agent on the merged commit. Track and retest fixes on separate branches. Keep `VERSION` at 0.6.6.
+4. **Release.** Console checks may follow the merge. Run Release checks before publication, including separate hardware results for PS4, PS4 on PS5, native PS5 and Xbox Series X and S. Recheck the first Vault 111 descent without DLC and Far Harbor rank navigation and purchase on both PS4 configurations. Require final GO for the target and explicit approval for upload and publication.
+
+1. **rc2.** Чекаємо на звіт Codex. Перед початком rc3 звіряємо перевірений коміт, контрольні суми пакетів, дефекти й неперевірені сценарії.
+2. **rc3.** Об’єднуємо фази 4.3.2.9.1–4.3.2.9.4 та реєстр в одному кандидатові. Фіксуємо рішення щодо кожної зі 166 успадкованих пар (39 PERK, 3 SPEL і решта 124). Для виправлень використовуємо Delta, для об’єднаної збірки — Regression, зокрема в Steam із DLC та без них.
+3. **Злиття.** Після GO за результатами регресії зливаємо перевірені зміни в `main` за [правилами проєкту](AGENTS.md). Незалежний агент перевіряє отриманий коміт. Виправлення готуємо й перевіряємо в окремих гілках. Зберігаємо `VERSION` на 0.6.6.
+4. **Випуск.** Консольні перевірки можна завершити після злиття. Перед публікацією виконуємо перевірки Release окремо для PS4, версії PS4 на PS5, нативної PS5, Xbox Series X та S. В обох конфігураціях PS4 перевіряємо перший спуск у Сховище 111 без DLC, а з Far Harbor — перемикання та придбання рангів. Для цільової платформи потрібен фінальний GO. Завантаження й публікація потребують окремих дозволів.
+
+For each subsequent DLC, start a dedicated branch from `main`, test it, merge after GO, review the merged commit and issue one cumulative update. / Для кожного наступного DLC створюємо окрему гілку від `main`, тестуємо її, після GO зливаємо зміни, перевіряємо отриманий коміт і випускаємо одне накопичувальне оновлення.
 
 ### One Creation, one update per DLC / Одна Creation, одне оновлення на кожне DLC
 

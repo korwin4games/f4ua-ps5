@@ -20,6 +20,14 @@ Resolve translations against the exact owning master, table kind, string ID, rec
 
 Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
 
+## Merge rules
+
+Follow the [roadmap](ROADMAP.md). For 0.7.0, wait for the rc2 report before preparing rc3. Integrate the reviewed rc2 work, verification registry and Phases 4.3.2.9.1–4.3.2.9.4 in a single candidate. Account for all 166 pairs and preserve one Creation with no required DLC. For each later DLC, branch separately from current `main` and plan one cumulative release through Nuka-World 1.0.0.
+
+- Merge only the reviewed scope of the tested branch. Compare against current `main`, inspect the complete diff and exclude private assets, evidence and unrelated changes. Record the candidate SHA, artifact hashes, regression verdict and open risks. Require integration Regression GO with mandatory checks passed and no unresolved merge blockers. If conflict resolution or intervening changes alter the tested integration, verify the resulting changes before merging.
+- After merge, run an independent review agent against the resulting `main` SHA and the diff from the previous `main`. Report findings and outstanding checks. Address blocking review findings and console defects in separate fix branches, retest affected scenarios and review the merged fixes.
+- Console qualification may finish after merge. Keep unresolved platform results open. Before publication require Release checks and final GO for the target. A merge grants no upload or publication approval. Keep `VERSION` at 0.6.6 through the 0.7.0 merge. Only advance it after confirmed publication as described above.
+
 ## Verification planning for Unified candidates
 
 Use [the private verification registry](docs/verification.md) after package verification and before runtime work. Codex prepares the context and records reviewed results in the original project root. Keep the registry, stable setup snapshots, plans and evidence private under build/evidence. Never destroy or overwrite prior evidence. Register historical checks oldest first, once, only when the original evidence, tested artifact hashes, scope and environment are established.
