@@ -171,7 +171,8 @@ def install(files, data, *, backup_root=None, refresh_matching=False):
     return install_payload(payload, data, backup_root=backup_root, refresh_matching=refresh_matching)
 
 
-def install_payload(files, data, *, backup_root=None, refresh_matching=False, after_install=None):
+def install_payload(files, data, *, backup_root=None, refresh_matching=False, after_install=None,
+                    previous_hashes=None):
     # All targets share a destination lock, including when their filename sets overlap.
     lock = data / ".f4ua-install.lock"
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_TEMPORARY", 0)
@@ -181,14 +182,15 @@ def install_payload(files, data, *, backup_root=None, refresh_matching=False, af
         raise ValueError(f"Installation lock already exists at {lock}") from exc
     try:
         return stage_files(files, data, backup_root, refresh_matching=refresh_matching,
-                           after_install=after_install)
+                           after_install=after_install, previous_hashes=previous_hashes)
     finally:
         os.close(descriptor)
         if os.name != "nt":
             lock.unlink()
 
 
-def stage_files(files, data, backup_root, *, refresh_matching=False, after_install=None):
+def stage_files(files, data, backup_root, *, refresh_matching=False, after_install=None,
+                    previous_hashes=None):
     # Check every destination before writing any of them.
     previous = {}
     for name, blob in files.items():
@@ -196,7 +198,8 @@ def stage_files(files, data, backup_root, *, refresh_matching=False, after_insta
         if destination.is_symlink():
             raise ValueError(f"Different file at {destination} (symbolic link). Installation stopped.")
         old = destination.read_bytes() if destination.exists() else None
-        if old is not None and old != blob and sha(old) not in KNOWN_INSTALLS.get(name, ()):
+        allowed = KNOWN_INSTALLS.get(name, ()) if previous_hashes is None else previous_hashes.get(name, ())
+        if old is not None and old != blob and sha(old) not in allowed:
             raise ValueError(f"Different file at {destination} (SHA-256 {sha(old)}). Installation stopped.")
         previous[destination] = old
     content_changed = any(old != files[path.name] for path, old in previous.items())
