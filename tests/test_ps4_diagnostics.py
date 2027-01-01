@@ -170,6 +170,42 @@ class Controls(unittest.TestCase):
             for name in (phase54.ARCHIVE, phase54.PLAYSTATION_ARCHIVE):
                 self.assertEqual(d.unified_archive.decode((out / name).read_bytes())[1], expected)
                 self.assertEqual((data / name).read_bytes(), blob)
+            game = Path(tmp) / "Fallout 4"
+            target = game / "Data"
+            target.mkdir(parents=True)
+            for name, raw in files.items():
+                (target / name).write_bytes(raw)
+            (target / "Fallout4.esm").write_bytes(b"master")
+            (game / "Fallout4.exe").touch()
+            from tools import run_profile, base_port
+            with patch.dict(d.os.environ, {"F4UA_DATA": str(target)}), patch.object(run_profile, "idle"):
+                args.action = "install"
+                self.assertRaisesRegex(ValueError, "CreationKit", d.run, args)
+                (game / "CreationKit.exe").touch()
+                ps = target / phase54.PLAYSTATION_ARCHIVE
+                ps.write_bytes(b"unrecognized")
+                self.assertRaisesRegex(ValueError, "Different file", d.run, args)
+                self.assertEqual(ps.read_bytes(), b"unrecognized")
+                ps.write_bytes(blob)
+                write = base_port.write_atomic
+                def fail_last(path, value):
+                    if path == ps:
+                        raise OSError("interrupted")
+                    write(path, value)
+                with patch.object(base_port, "write_atomic", side_effect=fail_last):
+                    self.assertRaisesRegex(OSError, "interrupted", d.run, args)
+                self.assertEqual((target / phase54.ARCHIVE).read_bytes(), blob)
+                d.run(args)
+                d.run(args)
+                for name in files:
+                    self.assertEqual((target / name).read_bytes(), (out / name).read_bytes())
+                self.assertEqual((target / "Fallout4.esm").read_bytes(), b"master")
+                self.assertTrue(list((parent.parent / "ps4-ck-backups").glob("before-*/install.json")))
+                args.action = "restore-rc3"
+                d.run(args)
+                for name, raw in files.items():
+                    self.assertEqual((target / name).read_bytes(), raw)
+                args.action = "verify"
             (out / phase54.PLUGIN).write_bytes(b"drift")
             self.assertRaises(ValueError, d.run, args)
             args.action, args.run = "build", "bad"
