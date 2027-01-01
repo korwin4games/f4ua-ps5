@@ -99,7 +99,12 @@ def run(args):
     parent = directory(build, "phase4", create=args.action == "build")
     unified = getattr(args, "unified", False)
     integrated = getattr(args, "integrated", False)
+    perks = getattr(args, "perks", False)
     prefix = "candidate070-" if integrated else "unified070-" if unified else "release070-"
+    if perks:
+        prefix = "perks070-"
+    pin = getattr(args, "pin", False)
+    require(not pin or (perks and args.action == "verify"), "--pin requires perks070 verify")
     dest = child(parent, prefix + args.run)
     if args.action == "build":
         require(not dest.exists(), f"already exists: {dest}")
@@ -109,7 +114,10 @@ def run(args):
     if integrated:
         from tools import integrated070
         builder = integrated070.products
-    files = builder(args.base, args.dlc, args.platform, args.archive2)
+    if perks:
+        from tools import perks070
+        builder = perks070.products
+    files = builder(args.base, build if perks else args.dlc, args.platform, args.archive2)
     if args.action == "build":
         with tempfile.TemporaryDirectory(dir=parent) as temp:
             stage = Path(temp) / "candidate"
@@ -120,15 +128,27 @@ def run(args):
             verify(stage, files)
             stage.rename(dest)
     verify(dest, files)
+    if pin:
+        folder = directory(directory(build, "profiles"), run_profile.PERKS, create=True)
+        config = child(folder, "package.json")
+        value = {"run": args.run, "pc_sha256": sha(files["ck/Data/" + phase54.ARCHIVE]),
+                 "manifest_sha256": sha(files["manifest.json"])}
+        if config.exists():
+            require(json.loads(regular(config).read_bytes()) == value, "different profile pin, preserve for recovery")
+        else:
+            with config.open("x", encoding="utf-8") as stream:
+                json.dump(value, stream, sort_keys=True)
     print(dest, sha(files["SHA256SUMS"]))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--perks", action="store_true", help="RC2 from pinned Integrated rc1 ck/Data")
     mode.add_argument("--integrated", action="store_true", help="private integrated trial from Unified ck/Data")
     mode.add_argument("--unified", action="store_true", help="experimental single-ESP package")
     parser.add_argument("action", choices=("build", "verify"))
+    parser.add_argument("--pin", action="store_true", help="save verified rc2 profile hashes without staging")
     parser.add_argument("--platform", required=True, choices=("pc", "all"))
     parser.add_argument("--run", required=True)
     parser.add_argument("--base", type=Path)
@@ -137,9 +157,13 @@ def main():
     try:
         args = parser.parse_args()
         if args.base is None:
-            args.base = phase54.BUILD / "phase4/unified070-u27a-all1/ck/Data" if args.integrated else phase54.OUT
+            args.base = phase54.OUT
+            if args.integrated:
+                args.base = phase54.BUILD / "phase4/unified070-u27a-all1/ck/Data"
+            if args.perks:
+                args.base = phase54.BUILD / "phase4/candidate070-rc1/ck/Data"
         run(args)
-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Package 0.7.0 stopped: {exc}\n")
 
 

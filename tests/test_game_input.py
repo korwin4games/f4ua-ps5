@@ -85,6 +85,73 @@ class InputTests(unittest.TestCase):
         self.assertEqual(gi.plan("hold", ["E", "1200"]), [("E", 1200)])
         self.assertEqual(gi.plan("tap", ["Esc"]), [("ESC", 68)])
 
+    def test_rank_taps_only(self):
+        for key, scan in (("ALT", 0x38), ("CTRL", 0x1D)):
+            self.assertEqual(gi.plan("rank-tap", [key.lower()]), [(key, 68)])
+            for up in (True, False):
+                packet = gi.packet(key, up).payload.keyboard
+                self.assertEqual((packet.scan, packet.flags), (scan, 10 if up else 8))
+            for cmd, steps in (("tap", [key]), ("hold", [key, "68"]), ("sequence", [key]),
+                               ("rank-tap", [key, "TAB"]), ("rank-tap", [key + ":200"])):
+                with self.assertRaises(ValueError):
+                    gi.plan(cmd, steps)
+            with self.assertRaises(ValueError):
+                gi.gesture("aim-tap", [key, "250"])
+            with self.assertRaises(ValueError):
+                self.ctrl.key_down(key)
+            with self.assertRaises(ValueError):
+                self.ctrl.rank_tap(key)
+        for steps in (["W"], ["CTRL+E"], ["ALT+TAB"], [], ["SHIFT"]):
+            with self.assertRaises(ValueError):
+                gi.plan("rank-tap", steps)
+        self.api.send.assert_not_called()
+
+    def test_rank_tap_duration_and_release(self):
+        with patch.object(gi, "target", return_value=(41, 123, gi.RUNTIMES[0])):
+            ctrl = gi.Controller(self.api, 123)
+        with patch.object(ctrl, "wait") as wait:
+            ctrl.rank_tap("CTRL")
+            wait.assert_called_once_with(68)
+        self.assertEqual(self.api.send.call_args_list, [call("CTRL", False), call("CTRL", True)])
+        self.assertIsNone(ctrl.pressed)
+        self.api.send.reset_mock()
+        self.api.foreground.side_effect = [(41, 123), (41, 123), (42, 124)]
+        with self.assertRaises(RuntimeError):
+            ctrl.rank_tap("ALT")
+        self.assertEqual(self.api.send.call_args_list, [call("ALT", False), call("ALT", True)])
+        self.assertIsNone(ctrl.pressed)
+
+    def test_rank_tap_busy_and_release_error(self):
+        with patch.object(gi, "target", return_value=(41, 123, gi.RUNTIMES[0])):
+            ctrl = gi.Controller(self.api, 123)
+        self.api.busy.return_value = True
+        with self.assertRaises(RuntimeError):
+            ctrl.rank_tap("ALT")
+        self.api.send.assert_not_called()
+        self.api.busy.return_value = False
+        self.api.send.side_effect = [None, OSError(), None]
+        with patch.object(ctrl, "wait"), self.assertRaises(OSError):
+            ctrl.rank_tap("ALT")
+        self.assertEqual(self.api.send.call_args_list, [call("ALT", False), call("ALT", True), call("ALT", True)])
+        self.assertIsNone(ctrl.pressed)
+
+    def test_rank_tap_refuses_other_pressed_keys_and_buttons(self):
+        api = gi.Windows.__new__(gi.Windows)
+        api.user = Mock()
+        api.user.MapVirtualKeyW.return_value = 0xA4
+        for held in (1, 2, 9, 0x41, 0x73, 0xA3, 0xA4, None):
+            api.user.GetAsyncKeyState.side_effect = lambda k: 0x8000 if k == held else 0
+            self.assertEqual(api.busy("ALT"), held is not None)
+
+    def test_rank_tap_requires_pid_except_dry_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root)), patch.object(
+                gi, "Windows") as api:
+            self.assertEqual(gi.main(["rank-tap", "CTRL"]), 1)
+            self.assertEqual(gi.main(["--pid", "0", "rank-tap", "ALT"]), 1)
+            self.assertEqual(gi.main(["--dry-run", "rank-tap", "CTRL"]), 0)
+            api.assert_not_called()
+
     def test_packets(self):
         for key in "W A S D E R TAB ENTER ESC SPACE UP DOWN LEFT RIGHT".split():
             packet = gi.packet(key, True)

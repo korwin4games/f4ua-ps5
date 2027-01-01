@@ -21,6 +21,9 @@ SCANS.update(zip("1234567890", range(2, 12)))
 SCANS.update(zip("QWERTYUIOP", range(16, 26)))
 SCANS.update(zip("ASDFGHJKL", range(30, 39)))
 SCANS.update(zip("ZXCVBNM", range(44, 51)))
+# Keep left Alt and left Ctrl out of general taps, holds, sequences and aim-tap.
+RANK_SCANS = {"ALT": 0x38, "CTRL": 0x1D}
+PACKET_SCANS = SCANS | RANK_SCANS
 
 
 class Keyboard(c.Structure):
@@ -42,7 +45,7 @@ class Input(c.Structure):
 
 
 def packet(key, up):
-    code = SCANS[key]
+    code = PACKET_SCANS[key]
     flags = 8 | (1 if code > 255 else 0) | (2 if up else 0)
     return Input(1, Payload(keyboard=Keyboard(0, code & 255, flags, 0, 0)))
 
@@ -128,7 +131,10 @@ class Windows:
             self.kernel.CloseHandle(handle)
 
     def busy(self, key):
-        vk = self.user.MapVirtualKeyW(SCANS[key], 3)
+        vk = self.user.MapVirtualKeyW(PACKET_SCANS[key], 3)
+        if key in RANK_SCANS:
+            # A modifier must not turn a held key or mouse button into a shortcut.
+            return not vk or any(self.user.GetAsyncKeyState(k) & 0x8000 for k in range(1, 255))
         return not vk or any(self.user.GetAsyncKeyState(k) & 0x8000
                              for k in (vk, 16, 17, 18, 91, 92))
 
@@ -169,6 +175,10 @@ def target(api, pid=None):
 
 
 def plan(command, args):
+    if command == "rank-tap":
+        if len(args) != 1 or args[0].upper() not in RANK_SCANS:
+            raise ValueError("Expected rank-tap ALT or rank-tap CTRL")
+        return [(args[0].upper(), TAP_MS)]
     if command == "hold" and len(args) == 2:
         args = [args[0] + ":" + args[1]]
     elif command == "tap" and len(args) == 1 and ":" not in args[0]:
@@ -190,6 +200,7 @@ def plan(command, args):
 class Controller:
     def __init__(self, api, pid=None):
         self.api, self.identity = api, target(api, pid)
+        self.pinned_pid = pid
         self.pressed = None
 
     def check(self):
@@ -197,8 +208,13 @@ class Controller:
             raise RuntimeError("Foreground window or PID changed")
 
     def key_down(self, key):
+        if key not in SCANS:
+            raise ValueError("Invalid key")
+        self._press(key)
+
+    def _press(self, key):
         self.check()
-        if key not in SCANS or self.pressed or self.api.busy(key):
+        if self.pressed or self.api.busy(key):
             raise RuntimeError("Key or modifier already down")
         if self.api.image(self.identity[1]) != self.identity[2]:
             raise RuntimeError("Process image changed")
@@ -235,6 +251,22 @@ class Controller:
 
     def tap(self, key):
         self.hold(key, TAP_MS)
+
+    def rank_tap(self, key):
+        if key not in RANK_SCANS or not self.pinned_pid or self.pinned_pid != self.identity[1]:
+            raise ValueError("Rank taps require ALT or CTRL and the runner PID")
+        if self.pressed:
+            raise RuntimeError("Input already active")
+        try:
+            self._press(key)
+            self.wait(TAP_MS)
+        finally:
+            try:
+                self.key_up()
+            except OSError:
+                self.key_up()
+                raise
+        self.check()
 
     def mouse_guard(self, aiming=False):
         self.check()
@@ -296,8 +328,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--pid", type=int)
-    parser.add_argument("command", choices=["tap", "hold", "sequence", *MOUSE_COMMANDS])
-    parser.add_argument("steps", nargs="+", help="KEY, KEY MS, KEY[:MS] ..., BUTTON [MS], DX DY, or [KEY] AIM_MS")
+    parser.add_argument("command", choices=["tap", "hold", "sequence", "rank-tap", *MOUSE_COMMANDS])
+    parser.add_argument("steps", nargs="+", help="KEY, KEY MS, KEY[:MS] ..., rank-tap ALT or CTRL, BUTTON [MS], DX DY, or [KEY] AIM_MS")
     args = parser.parse_args(argv)
     log = ROOT / "build/evidence/phase43255/game-input"
     for folder in (log.parents[2], log.parents[1], log.parent, log):
@@ -312,12 +344,13 @@ def main(argv=None):
 
         try:
             mouse = args.command in MOUSE_COMMANDS
-            if mouse and not args.dry_run and (not args.pid or args.pid < 1):
-                raise ValueError("Mouse commands require --pid from the runner")
+            rank = args.command == "rank-tap"
+            if (mouse or rank) and not args.dry_run and (not args.pid or args.pid < 1):
+                raise ValueError("Mouse and rank commands require --pid from the runner")
             steps = (gesture if mouse else plan)(args.command, args.steps)
             record("plan", command=args.command, steps=steps, dry=args.dry_run, pid=args.pid)
             if args.dry_run:
-                record("dry-run", scans=[] if mouse else [SCANS[k] for k, _ in steps])
+                record("dry-run", scans=[] if mouse else [PACKET_SCANS[k] for k, _ in steps])
                 return 0
             if sys.platform != "win32":
                 raise RuntimeError("Windows required")
@@ -327,6 +360,8 @@ def main(argv=None):
             record("target", pid=identity[1], runtime=identity[2].parent.name)
             if mouse:
                 controller.perform(args.command, args.steps)
+            elif rank:
+                controller.rank_tap(steps[0][0])
             else:
                 controller.sequence(steps)
             record("released")

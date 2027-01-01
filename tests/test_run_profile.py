@@ -52,6 +52,42 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_perks_verified_pair_and_rollback(self):
+        from tools import perks070
+        folder = self.build / "profiles" / rp.PERKS
+        self.folder.parent.rename(folder)
+        dest = self.build / "phase4/perks070-test/ck/Data"
+        dest.mkdir(parents=True)
+        plugin, archive = rp.phase54.PLUGIN, rp.phase54.ARCHIVE
+        (dest / plugin).write_bytes(b"same plugin")
+        (dest / archive).write_bytes(b"new tables")
+        config = folder / "package.json"
+        manifest = b'{"fields":{}}'
+        (dest.parent.parent / "manifest.json").write_bytes(manifest)
+        config.write_text(json.dumps({"run": "test", "pc_sha256": rp.sha(b"new tables"),
+                                      "manifest_sha256": rp.sha(manifest)}))
+
+        def launch(_, trace):
+            self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
+            self.assertEqual((self.data / archive).read_bytes(), b"new tables")
+            self.assertEqual((self.data / plugin).read_bytes(), b"same plugin")
+
+        with patch.dict(perks070.RC1, {plugin: rp.sha(b"same plugin")}), \
+                patch.object(rp, "candidate_pc", return_value={archive: b"rc1"}), \
+                patch.object(perks070, "check_delta") as check, patch.object(perks070, "verify_fields"), \
+                patch.object(rp, "launch", side_effect=launch):
+            rp.session(self.build, self.state, "full", rp.PERKS)
+            check.assert_called_once_with(b"rc1", b"new tables")
+            self.clean()
+            (dest / archive).write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError, "unverified"):
+                rp.session(self.build, self.state, "full", rp.PERKS)
+            self.clean()
+            config.write_text(json.dumps({"run": "../test", "pc_sha256": rp.sha(b"tampered")}))
+            with self.assertRaisesRegex(ValueError, "bad perk"):
+                rp.session(self.build, self.state, "full", rp.PERKS)
+            self.clean()
+
     def test_integrated_payload_and_rollback(self):
         self.folder.parent.rename(self.build / "profiles" / rp.CANDIDATE)
         files = {rp.phase54.PLUGIN: b"new plugin", rp.phase54.ARCHIVE: b"new archive"}
@@ -421,7 +457,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):

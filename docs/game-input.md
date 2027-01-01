@@ -46,3 +46,14 @@ python -B tools/game_input.py --dry-run aim-click 1500
 For one action replace --dry-run with --pid and the runner's verified game PID. Check bindings, focus and cursor over the unobstructed game client. Left input and aim-click can fire a shot. For S8 use aim-tap with the verified interaction key. There is no automatic targeting. Never run the examples as a batch.
 
 Holds accept 1–5000 ms. Aim gestures request 250–5000 ms total, keeping the right button down through the tap and for another 68 ms. Relative deltas are bounded to ±500 per axis with at least one nonzero value. Start small. Motion depends on Windows and game settings. Focus loss stops new actions and triggers attempted release of owned buttons in reverse order. Confirm the outcome visually.
+
+## 4.3.2.9 · Perk chart / Таблиця здібностей
+
+~~~powershell
+python -B tools/game_input.py --dry-run rank-tap ALT
+python -B tools/game_input.py --dry-run rank-tap CTRL
+~~~
+
+For one action replace --dry-run with --pid and the foreground game PID from the runner. Check the current rank controls on screen first. One left Alt or Ctrl tap requests 68 ms. Release all keys and mouse buttons first. Use no chords or concurrent input. Check release and actual rank change after each command. This does not test controller L1/R1.
+
+Для однієї дії заміни --dry-run на --pid з PID активної гри від runner. Спочатку звір клавіші перегортання на екрані. Одне коротке натискання лівого Alt або Ctrl триває приблизно 68 мс. Перед дією відпусти клавіші й кнопки миші. Не використовуй комбінацій чи одночасного введення. Перевір відпускання й фактичну зміну рангу. L1/R1 перевіряються окремо.

@@ -35,10 +35,12 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
+PERKS = "perks-070"
 CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
 PROFILES[UNIFIED] = {**BASE, phase54.ARCHIVE: "generated-from-pinned-archives"}
 PROFILES[CANDIDATE] = {key: "generated-from-unified" for key in PROFILES[UNIFIED]}
+PROFILES[PERKS] = {key: "verified-perks-package" for key in PROFILES[UNIFIED]}
 CONTENT = "UserDownloadedContent.txt"
 CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
@@ -274,9 +276,36 @@ def candidate_pc(build):
     return integrated070.pc_payload(child(base, phase54.PLUGIN).read_bytes(), unified_pc(build))
 
 
+def perks_pin(build):
+    from tools.perks070 import RC1
+    folder = directory(directory(build, "profiles"), PERKS)
+    config = json.loads(regular(child(folder, "package.json")).read_text(encoding="utf-8-sig"))
+    run, digest = config["run"], config["pc_sha256"]
+    require(re.fullmatch(r"[A-Za-z0-9_-]{1,48}", run) and re.fullmatch(r"[a-f0-9]{64}", digest),
+            "bad perk package pin")
+    return run, {phase54.PLUGIN: RC1[phase54.PLUGIN], phase54.ARCHIVE: digest}, config["manifest_sha256"]
+
+
+def perks_pc(build):
+    from tools import perks070
+    run, hashes, manifest_digest = perks_pin(build)
+    package = directory(directory(build, "phase4"), "perks070-" + run)
+    data = directory(directory(package, "ck"), "Data")
+    result = {}
+    for name, digest in hashes.items():
+        blob = regular(child(data, name)).read_bytes()
+        require(sha(blob) == digest, f"unverified perk package: {name}")
+        result[name] = blob
+    manifest = regular(child(package, "manifest.json")).read_bytes()
+    require(sha(manifest) == manifest_digest, "perk manifest drift")
+    perks070.check_delta(candidate_pc(build)[phase54.ARCHIVE], result[phase54.ARCHIVE])
+    perks070.verify_fields(result[phase54.ARCHIVE], json.loads(manifest)["fields"])
+    return result
+
+
 def validate(build, paths, runtime, profile):
     require(profile in PROFILES, "unknown profile")
-    require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED, CANDIDATE), "DLC needs full")
+    require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED, CANDIDATE, PERKS), "DLC needs full")
     profiles = directory(build, "profiles")
     baseline = json.loads(regular(child(profiles, runtime + ".json")).read_text(encoding="utf-8-sig"))
     require(stock(paths["game"], runtime) == baseline, "master, executable or geometry drift")
@@ -299,8 +328,10 @@ def validate(build, paths, runtime, profile):
     sources["loadorder.txt"] = "".join(f"{name}\r\n" for name in masters + plugins).encode("ascii")
     if profile == CANDIDATE:
         sources.update(candidate_pc(build))
+    if profile == PERKS:
+        sources.update(perks_pc(build))
     for name, expected in PROFILES[profile].items():
-        if profile == CANDIDATE:
+        if profile in (CANDIDATE, PERKS):
             print("Integrated PC SHA-256", name, sha(sources[name]))
             continue
         if profile == UNIFIED and name == phase54.ARCHIVE:
@@ -426,6 +457,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     require(entry["roots"] == {k: str(paths[k]) for k in ("data", "documents", "local")},
             "transaction roots changed")
     profile = entry["profile"]
+    if profile == PERKS and candidate_sources is None:
+        _, perk_hashes, _ = perks_pin(build)
     if profile == CANDIDATE and candidate_sources is None:
         candidate_sources = candidate_pc(build)
     require(profile in PROFILES, "bad journal")
@@ -447,6 +480,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
             expected = PROFILES[profile][name]
             if profile == CANDIDATE:
                 expected = sha(candidate_sources[name])
+            if profile == PERKS:
+                expected = sha(candidate_sources[name]) if candidate_sources is not None else perk_hashes[name]
             if profile == UNIFIED and name == phase54.ARCHIVE:
                 expected = sha(unified_blob if unified_blob is not None else unified_pc(build))
             require(previous[name] is None and (name == PROBE or staged[name] == expected)
@@ -669,7 +704,7 @@ def session(build, state, runtime, profile, dry=False, managed=False, resume=Non
     finally:
         try:
             restore(build, state, runtime, managed, completed=completed, trace=trace,
-                    candidate_sources=sources if profile == CANDIDATE else None,
+                    candidate_sources=sources if profile in (CANDIDATE, PERKS) else None,
                     unified_blob=sources[phase54.ARCHIVE] if profile == UNIFIED else None)
         except BaseException as exc:
             trace["rollback_error"] = type(exc).__name__
