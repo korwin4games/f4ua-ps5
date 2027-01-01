@@ -56,7 +56,7 @@ class ProfileTests(unittest.TestCase):
         from tools import workshop071 as ww
         folder = self.build / "profiles" / rp.WORKSHOP_PATCH
         self.folder.parent.rename(folder)
-        root = self.build / "phase4" / ww.LABEL
+        root = self.build / "artifacts" / ww.LABEL
         data = root / "ck/Data"
         data.mkdir(parents=True)
         plugin, archive = rp.phase54.PLUGIN, rp.phase54.ARCHIVE

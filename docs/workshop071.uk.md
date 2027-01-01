@@ -6,8 +6,8 @@
 
 Виконай приватну перевірку в основному каталозі Windows. Прочитай AGENTS.md, docs/profiles.md, docs/verification.md і docs/game-input.md. Звір заданий SHA та чистий Git. Не змінюй код, VERSION, main, старі пакети, дані Steam, ACL або драйвери. Не виконуй install.cmd, Upload, Publish, merge, push або реліз. Працюй лише з канонічною копією full. Не створюй нових копій гри або CK. Виводь прогрес і залишок за поточним планом.
 
-1. До та після роботи виконай doctor.cmd з раніше підтвердженим SID і `.\cleanup.cmd --audit "$PWD"`. Звір вільне місце, дві копії, відсутність pending, закриті гру й редактори. Створи приватний каталог build/evidence/workshop071/<новий-сеанс>. Перевір SHA попередніх доказів, які використаєш. Не запускай повну регресію. Використовуй Python 3.10+ у UTF-8. Зупини відповідний етап при ненульовому коді.
-2. Вхідні дані — незмінні чотири файли build/phase4/release070-h3/ck/Data, офіційний DLCworkshop01.esm і його архіви, оригінальний F4UA.7z та штатний Archive2.exe. Використай наявні F4UA_DATA, F4UA_ARCHIVE та F4UA_TAR або вкажи --data, --archive, --tar, --archive2 пакувальнику. Не перебудовуй 0.7.0.
+1. До та після роботи виконай doctor.cmd з раніше підтвердженим SID і `.\cleanup.cmd --audit "$PWD"`. Звір вільне місце, дві копії, відсутність pending, закриті гру й редактори. Створи приватний каталог build/evidence/qa/<новий-сеанс>. Перевір SHA попередніх доказів, які використаєш. Не запускай повну регресію. Використовуй Python 3.10+ у UTF-8. Зупини відповідний етап при ненульовому коді.
+2. Вхідні дані — незмінні чотири файли build/artifacts/baseline/ck/Data, офіційний DLCworkshop01.esm і його архіви, оригінальний F4UA.7z та штатний Archive2.exe. Використай наявні F4UA_DATA, F4UA_ARCHIVE та F4UA_TAR або вкажи --data, --archive, --tar, --archive2 пакувальнику. Не перебудовуй 0.7.0.
 
 ```powershell
 python -B -m unittest discover -s tests -p test_workshop071.py
@@ -25,13 +25,13 @@ python -B -m tools.workshop071 build
 python -B -m tools.workshop071 verify
 ```
 
-3. Звір build/phase4/workshop-071 із build/current та маніфестом. Перевір 619/619 ID, 7 змін, 612 незмінених значень, незмінні ESP, DLSTRINGS, Base, UI, решту DLC та склад ZIP. Звір декодовані PC і Xbox та три таблиці на всіх платформах. Не зараховуй перевірку на консолях. За розбіжностей не запускай гру й не використовуй старий current.
-4. Підготуй build/profiles/workshop-071/full з трьома перевіреними INI й ini.json із сумісного профілю full. Збережи в build/profiles/workshop-071/package.json поля pc_sha256 та manifest_sha256 з фактичних перевірених файлів PC BA2 і manifest.json кандидата. Не редагуй чужі профілі й метадані чекпойнтів. Використай сумісну одноразову копію тестового сейва з перевіреними seed і seed.json за правилами runner. Жодних залежностей від Pilot, Compat чи інших тестових ESP. Не використовуй особисті сейви.
+3. Звір build/artifacts/candidate із build/current та маніфестом. Перевір 619/619 ID, 7 змін, 612 незмінених значень, незмінні ESP, DLSTRINGS, Base, UI, решту DLC та склад ZIP. Звір декодовані PC і Xbox та три таблиці на всіх платформах. Не зараховуй перевірку на консолях. За розбіжностей не запускай гру й не використовуй старий current.
+4. Підготуй build/profiles/candidate/full з трьома перевіреними INI й ini.json із сумісного профілю full. Збережи в build/profiles/candidate/package.json поля pc_sha256 та manifest_sha256 з фактичних перевірених файлів PC BA2 і manifest.json кандидата. Не редагуй чужі профілі й метадані чекпойнтів. Використай сумісну одноразову копію тестового сейва з перевіреними seed і seed.json за правилами runner. Жодних залежностей від Pilot, Compat чи інших тестових ESP. Не використовуй особисті сейви.
 5. Підготуй реальний контекст Steam full зі списком dlcs за docs/verification.md. Укажи фактичний шлях у $context. Виконай план та попередню перевірку.
 
 ```powershell
-python -B -m tools.verification plan --package workshop-071 --context "$context" --mode focused
-python -B tools/run_profile.py --root "$PWD" run --runtime full --profile workshop-071 --dry-run
+python -B -m tools.verification plan --package candidate --context "$context" --mode focused
+python -B tools/run_profile.py --root "$PWD" run --runtime full --profile candidate --dry-run
 ```
 
 6. Звір обидва надруковані SHA з кандидатом. Виконуй лише RUN. Не повторюй успішні сценарії. За окремим дозволом власника в поточній сесії використовуй --managed для dry-run та реального запуску. До запуску перевір незалежну копію профілю з SHA-256 і призупинення обох синхронізацій. Лише після підтвердження додай --sync-paused до реального managed run. Для запуску прибери --dry-run. Не обходь захист runner. Керуй автоматично через Computer Use та game_input.py за підтвердженим PID. Не вимагай ручної гри.

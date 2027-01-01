@@ -48,6 +48,12 @@ Use [the private verification registry](docs/verification.md) after package veri
 - Save the JSON plan per context. Explain RUN and INHERIT. Keep PENDING open. Run only targeted automated checks for changed code. Preserve package integrity and all session safety gates including rollback when launching. A plan never authorizes launch, publication or cleanup.
 - After evidence is final, use `python -B -m tools.verification record` for actual observations only. Report new PASS, inherited PASS with source, FAIL, partial and unverified checks separately. Never re-record inherited results as fresh passes. Registry coverage alone cannot authorize a release.
 
+## Stable build paths / Сталі шляхи build
+
+Follow docs/build-layout.md for the one-time 0.7.0 migration before 0.7.1. Use build/artifacts/baseline for the verified published package, build/artifacts/candidate for the next package and build/artifacts/inputs for shared inputs. Keep version and hash in metadata. Never reuse a profile or result based only on the candidate directory name. Do not overwrite either slot or promote unverified output. Use build/evidence/qa/<session> and build/artifacts/tmp/<session> for new runs. Keep build/current/Data as the sole installer source. Legacy phase paths and cleanup markers below apply only to older tools. Never auto-retire protected data or migration journals.
+
+Нові збірки й профілі не прив’язуй до номера фази чи релізу. Дотримуйся docs/build-layout.md. Звіряй пакети за маніфестом і SHA-256. Перенесення та очищення старих каталогів виконуй лише за перевіреним планом. Не видаляй журнали відповідності шляхів.
+
 ## Automatic cleanup after successful testing
 
 After all required tests for a run pass, close writers, verify rollback and the retained packages, and finish the evidence manifests. Automatically run `cleanup.cmd --safe --passed RUN` once for each disposable duplicate Phase 4 output created by that run (on other hosts use `python -B tools/cleanup.py --safe --passed RUN`). RUN is the exact direct child name under `build/phase4`. Keep the canonical output unmarked. Check the exit status and report removals, protected copies and the measured free space change. A cleanup error must be reported separately from test results.

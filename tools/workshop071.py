@@ -6,13 +6,13 @@ from pathlib import Path
 import subprocess
 import zipfile
 
-from tools import base_assets, base_records, current_package, package070, perks070, phase42 as pilot
+from tools import base_assets, base_records, current_package, perks070, phase42 as pilot
 from tools import phase4_audit as audit, phase54 as pkg, ps4_diagnostics, table_syntax
 from tools import unified_archive as ua
 from tools.phase12_inputs import file_sha, parse_tables, sha
 from tools.run_profile import child, directory, regular, require
 
-LABEL = "workshop-071"
+LABEL = "candidate"
 DATA = "ck/Data/"
 ZIP = "pc/F4UA-0.7.1.zip"
 SOURCE = {
@@ -33,7 +33,7 @@ PATHS = audit.table_names(ua.OWNER)
 
 
 def source(parent):
-    root = directory(parent, package070.LABEL)
+    root = directory(parent, "baseline")
     data = directory(directory(root, "ck"), "Data")
     result = {}
     for name, digest in SOURCE.items():
@@ -158,7 +158,7 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
 
 def run(args):
     build = directory(pkg.ROOT, "build")
-    parent = directory(build, "phase4")
+    parent = directory(build, "artifacts")
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
     if args.action == "review":
         print(products(parent, args.data, args.archive, args.tar, exe, review_only=True).decode("ascii"), end="")

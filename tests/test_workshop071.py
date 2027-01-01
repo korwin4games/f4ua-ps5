@@ -32,9 +32,9 @@ class Patch(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         root = Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
-        self.parent = root / "build/phase4"
+        self.parent = root / "build/artifacts"
         self.dest = self.parent / ww.LABEL
-        data = self.parent / ww.package070.LABEL / ww.DATA
+        data = self.parent / "baseline" / ww.DATA
         data.mkdir(parents=True)
         self.master = plugin([ww.audit.BASE],
             group(b"MISC", *(simple(b"MISC", 0x01000000 + form, sid)
@@ -120,7 +120,7 @@ class Patch(unittest.TestCase):
             ww.patch(self.pc, self.old, edits)
 
     def test_reject_drift_before_switch(self):
-        (self.parent / ww.package070.LABEL / ww.DATA / ww.pkg.PLUGIN).write_bytes(b"other")
+        (self.parent / "baseline" / ww.DATA / ww.pkg.PLUGIN).write_bytes(b"other")
         with self.assertRaisesRegex(ValueError, "source mismatch"):
             ww.run(self.args)
         self.assertFalse((self.parent.parent / "current").exists())

@@ -182,7 +182,7 @@ def defaults():
     linked = worktrees / "phase511-worktree/build/phase511"
     # Older builds lack the localization-only variant. Select one whole set,
     # then let inputs() authenticate it without retrying other directories.
-    for directory in (baseline, BUILD / "phase511-reviewed", linked):
+    for directory in (BUILD / "artifacts/inputs/base-template", baseline, BUILD / "phase511-reviewed", linked):
         if (directory / MODE_A / PLUGIN).is_file():
             baseline = directory
             break

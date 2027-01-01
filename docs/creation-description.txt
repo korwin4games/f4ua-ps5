@@ -1,0 +1,71 @@
+УКРАЇНСЬКА
+
+Українська локалізація Fallout 4 для PlayStation, ПК та Xbox
+
+Версія 0.7.0 охоплює базову гру та Wasteland Workshop. Завдання, субтитри діалогів, назви предметів і меню майстерні доступні українською. Озвучення залишається англійським.
+
+Як встановити
+
+1. Виберіть англійську мову гри в налаштуваннях платформи.
+2. Завантажте цю локалізацію в меню Creations або оновіть її, якщо вона вже встановлена.
+3. Переконайтеся, що локалізацію ввімкнено в Load Order, і повністю перезапустіть гру.
+
+Переклад базової гри працює без доповнень. Якщо у вас встановлено Wasteland Workshop, його переклад підключиться автоматично. Усі наступні переклади DLC виходитимуть як оновлення цієї ж Creation.
+
+Локалізація змінює лише текст, шрифти та відображення тексту. Ігрові механіки, баланс, логіка завдань, скрипти, розвиток персонажа й умови отримання досягнень залишаються без змін. Читів та ігрових переваг немає.
+
+Дорожня карта
+
+0.7.1 — виправлення перекладу Wasteland Workshop
+0.8.0 — Contraptions Workshop
+0.9.0 — Vault-Tec Workshop
+0.10.0 — Automatron
+0.11.0 — Far Harbor
+1.0.0 — Nuka-World і завершення перекладу всіх шести DLC
+
+Помітили помилку? Надішліть у Discord скриншот, назву платформи та місце в грі, де вона трапилася.
+
+Особлива подяка skolopendra та всім іншим перекладачам за український переклад Fallout 4!
+
+ENGLISH
+
+Ukrainian localization for Fallout 4 on PlayStation, PC and Xbox
+
+Version 0.7.0 covers the base game and Wasteland Workshop. Quests, dialogue subtitles, item names and workshop menus are available in Ukrainian. Voice acting stays in English.
+
+How to install
+
+1. Set the game language to English in your platform settings.
+2. Download this localization from Creations or update it if you already have it installed.
+3. Make sure the localization is enabled in Load Order, then fully restart the game.
+
+You can use the base game translation without any DLC. If you have Wasteland Workshop installed, its translation loads automatically. Future DLC translations will arrive as updates to this same Creation.
+
+This localization changes only text, fonts and text rendering. Gameplay, balance, quest logic, scripts, progression and achievement requirements remain unchanged. It adds no cheats or gameplay advantages.
+
+Roadmap
+
+0.7.1 — Wasteland Workshop translation fixes
+0.8.0 — Contraptions Workshop
+0.9.0 — Vault-Tec Workshop
+0.10.0 — Automatron
+0.11.0 — Far Harbor
+1.0.0 — Nuka-World, completing Ukrainian text support for all six DLCs
+
+Found a translation issue? Please share a screenshot on Discord and tell us your platform and where you encountered it in the game.
+
+Special thanks to skolopendra and all the other translators for bringing Fallout 4 to Ukrainian players!
+
+ПОСИЛАННЯ / LINKS
+
+GitHub
+https://github.com/korwin4games/f4ua-ps5
+
+Discord
+https://discord.gg/tPRMTQJAF
+
+Джерело перекладу / Translation source
+https://www.nexusmods.com/fallout4/mods/62784
+
+Discord skolopendra / skolopendra’s Discord
+https://discord.com/invite/7xgAdGw4PW

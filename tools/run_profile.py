@@ -35,7 +35,7 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
-WORKSHOP_PATCH = "workshop-071"
+WORKSHOP_PATCH = "candidate"
 PERKS = "perks-070"
 CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
@@ -291,7 +291,11 @@ def perks_pin(build):
 def perks_pc(build):
     from tools import perks070
     run, hashes, manifest_digest = perks_pin(build)
-    package = directory(directory(build, "phase4"), "perks070-" + run)
+    archive_root = directory(build, "artifacts")
+    if child(archive_root, "inputs").exists() and child(directory(archive_root, "inputs"), "perk-control").exists():
+        package = directory(directory(archive_root, "inputs"), "perk-control")
+    else:
+        package = directory(directory(build, "phase4"), "perks070-" + run)
     data = directory(directory(package, "ck"), "Data")
     result = {}
     for name, digest in hashes.items():
@@ -317,7 +321,7 @@ def workshop_pin(build):
 def workshop_pc(build):
     from tools.workshop071 import SOURCE
     hashes, digest = workshop_pin(build)
-    root = directory(directory(build, "phase4"), WORKSHOP_PATCH)
+    root = directory(directory(build, "artifacts"), WORKSHOP_PATCH)
     manifest = regular(root / "manifest.json").read_bytes()
     require(sha(manifest) == digest, "Workshop manifest drift")
     report = json.loads(manifest)
