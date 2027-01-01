@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2027-01-01. Released / Опубліковано — native PS5. In development / У розробці — Windows PC, Xbox Series X/S.
+Updated / Оновлено 2027-01-01. [0.7.0 · Wasteland Workshop](releases/0.7.0.md) — released / опубліковано.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -43,9 +43,9 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 
 ### 0.7.0 scope / Обсяг 0.7.0
 
-[H3](docs/release070-h3.md) is integrated. The owner reports shorter loads without a timing benchmark. Retain the verified package and keep VERSION at 0.6.6 until publication is confirmed. The 124 other pairs remain deferred.
+[H3](docs/release070-h3.md) is integrated. The owner reports shorter loads without a timing benchmark. The author confirmed [publication of 0.7.0](https://creations.bethesda.net/en/fallout4/details/610b0330-cd94-4188-a6db-bfad24168fe9/Fallout_4___Ukrainian_Localization/history). The 124 other pairs remain deferred.
 
-[H3](docs/release070-h3.md) інтегровано. Власник відзначив швидше завантаження без вимірювання часу. Зберігаємо перевірений пакет і VERSION 0.6.6 до підтвердження публікації. Решту 124 перетини відкладено.
+[H3](docs/release070-h3.md) інтегровано. Власник відзначив швидше завантаження без вимірювання часу. Автор підтвердив публікацію 0.7.0 у Creations. Решту 124 перетини відкладено.
 
 | Target / Ціль | Result and follow-up / Результат і подальші дії |
 | --- | --- |
