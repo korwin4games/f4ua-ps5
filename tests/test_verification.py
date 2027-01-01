@@ -125,7 +125,7 @@ class Registry(unittest.TestCase):
         results.write_text(json.dumps({"subtitles_flash": {"status": "PASS", "evidence": ["pass.txt"]}}))
         with patch.object(qa.pkg, "ROOT", self.root):
             for args in (["record", "--package", "rc1", "--results", str(results), "--commit", "1"*40],
-                         ["plan", "--package", "rc2", "--baseline", "rc1"]):
+                         ["plan", "--package", "rc2", "--baseline", "rc1", "--mode", "delta"]):
                 with patch("sys.argv", ["verification", *args, "--context", str(env)]), redirect_stdout(io.StringIO()) as out:
                     qa.main()
             plan = {x["scenario"]: x["action"] for x in json.loads(out.getvalue())}
@@ -135,6 +135,41 @@ class Registry(unittest.TestCase):
             (data / qa.pkg.ARCHIVE).write_bytes(original)
             with self.assertRaisesRegex(ValueError, "manifest"):
                 qa.snapshot(self.build, "rc2", self.env)
+
+    def test_focused_platforms_and_dlc(self):
+        for platform in ("ps4", "ps4-on-ps5", "ps5", "steam", "xbox-x", "xbox-s"):
+            ps4 = platform in ("ps4", "ps4-on-ps5")
+            vanilla = {**self.env, "platform": platform, "runtime": "vanilla"}
+            self.assertEqual(set(self.plan("focused", env=vanilla)) - set(qa.ALWAYS),
+                             {"vault111_new_game"} if ps4 else set())
+            env = {**self.env, "platform": platform, "dlcs": "DLCCoast.esm"}
+            perks = {"rank_navigation", "scrapper_purchase", "action_boy_purchase",
+                     "action_girl_purchase"} if ps4 else set()
+            self.assertEqual(set(self.plan("focused", env=env)) - set(qa.ALWAYS), perks)
+            env["dlcs"] += ", DLCworkshop01.esm"
+            self.assertEqual(set(self.plan("focused", env=env)) - set(qa.ALWAYS),
+                             perks | {"workshop_37", "emitter_requirements"})
+
+    def test_focused_does_not_guess_or_replay(self):
+        with self.assertRaisesRegex(ValueError, "dlcs"):
+            self.plan("focused")
+        self.env["dlcs"] = "DLCworkshop01.esm"
+        self.assertEqual(self.plan("focused", baseline=self.before)["workshop_37"], "RUN")
+        self.save()
+        self.assertEqual(self.plan("focused", current=self.before),
+                         {"workshop_37": "INHERIT", "emitter_requirements": "INHERIT"})
+        plan = self.plan("focused")
+        self.assertEqual(plan["workshop_37"], "INHERIT")
+        self.assertEqual(plan["emitter_requirements"], "RUN")
+        self.assertNotIn("automated_tests", plan)
+        self.assertIn("rollback_each_launch", plan)
+
+    def test_legacy_setup_digest_preserves_completed_workshop(self):
+        self.save()
+        env = {**self.env, "dlcs": "DLCworkshop01.esm"}
+        self.assertEqual(self.plan("focused", env=env, current=self.before)["workshop_37"], "INHERIT")
+        env["setup_sha256"] = "b"*64
+        self.assertEqual(self.plan("focused", env=env, current=self.before)["workshop_37"], "RUN")
 
     def test_launcher(self):
         with patch.object(project_build.subprocess, "run") as call:

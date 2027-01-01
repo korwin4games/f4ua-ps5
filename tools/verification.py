@@ -160,8 +160,33 @@ def record(path, runs, run, env, current, groups, commit, results):
     return {"recorded": sorted(entries), "path": str(path)}
 
 
+def focused070(env):
+    """Select only the reported PS4 defects and Wasteland Workshop localization."""
+    ps4 = env["platform"] in ("ps4", "ps4-on-ps5")
+    if env["runtime"] == "vanilla":
+        require("dlcs" not in env, "vanilla must have no DLC")
+        return {"vault111_new_game"} if ps4 else set()
+    dlcs = {name.strip().lower() for name in env.get("dlcs", "").split(",")}
+    require(all(re.fullmatch(r"[a-z0-9_-]+\.esm", name) for name in dlcs),
+            "full requires dlcs listing the installed DLC masters")
+    selected = set()
+    if ps4 and "dlccoast.esm" in dlcs:
+        selected.update(("rank_navigation", "scrapper_purchase", "action_boy_purchase",
+                         "action_girl_purchase"))
+    if "dlcworkshop01.esm" in dlcs:
+        selected.update(("workshop_37", "emitter_requirements"))
+    return selected
+
+
 def decide(root, runs, env, current, groups, mode, baseline=None):
-    scoped = [r for r in reversed(runs) if r["context"] == env]
+    contexts = [env]
+    if mode == "focused" and "dlcs" in env:
+        # Legacy contexts already pin the ordered DLC list via setup_sha256.
+        contexts.append({k: v for k, v in env.items() if k != "dlcs"})
+    scoped = [r for r in reversed(runs) if r["context"] in contexts]
+    if mode == "focused":
+        selected = focused070(env)
+        groups = {k: v for k, v in groups.items() if k in selected}
     actions = [{"scenario": k, "action": "RUN", "reason": "mandatory"} for k in ALWAYS]
     for key in groups:
         deps = dependencies(current, key, groups)
@@ -173,7 +198,7 @@ def decide(root, runs, env, current, groups, mode, baseline=None):
         elif prior is None:
             if any(key in r["results"] for r in runs):
                 row["reason"] = "different environment"
-            elif baseline is not None and deps == dependencies(baseline, key, groups):
+            elif mode != "focused" and baseline is not None and deps == dependencies(baseline, key, groups):
                 row.update(action="PENDING", reason="unchanged, no result in this context")
             else:
                 row["reason"] = "no matching result"
@@ -195,6 +220,11 @@ def decide(root, runs, env, current, groups, mode, baseline=None):
                     row.update(action="INHERIT", reason="matching PASS and verified evidence")
                 else:
                     row["reason"] = "evidence missing or changed"
+    if mode == "focused":
+        # Safety checks belong to actual launches, never schedule a launch for them.
+        if not any(row["action"] == "RUN" for row in actions[len(ALWAYS):]):
+            return actions[len(ALWAYS):]
+        actions = [row for row in actions if row["scenario"] != "automated_tests"]
     return actions
 
 
@@ -203,7 +233,7 @@ def main():
     parser.add_argument("action", choices=("plan", "record"))
     parser.add_argument("--package", required=True)
     parser.add_argument("--context", required=True, type=Path)
-    parser.add_argument("--mode", default="delta", choices=("delta", "regression", "release"))
+    parser.add_argument("--mode", default="focused", choices=("focused", "delta", "regression", "release"))
     parser.add_argument("--baseline", help="prior package for unchanged, untested scenarios")
     parser.add_argument("--commit")
     parser.add_argument("--results", type=Path)
