@@ -1,3 +1,11 @@
+# PS4 · Vault 111 · H3
+
+[H3 · Збірка й встановлення / Build and install](ps4-h3.md)
+
+Власник підтвердив успішний спуск з H2. H3 залишає її мінімальний ESP і повертає переклад обох меню. Нижче збережено попередні діагностичні процедури.
+
+The owner reported a successful H2 descent. H3 retains that loader and restores the two localized menus. Earlier diagnostic procedures follow.
+
 # PS4 · Vault 111 · H2
 
 The tester reports another freeze after H1. Treat this as a reported result pending confirmation of the installed revision. H2 changes only the ESP, keeping the existing BobbyPin record (MISC 0000000A) to load both unchanged H1 archives. No release or gameplay saves.
