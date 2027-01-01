@@ -154,7 +154,45 @@ def patch(blob, prior, edits, hud_report=None, extra=None):
     return packed
 
 
-def products(parent, data, archive, tar, archive2, *, review_only=False, correction_file=None):
+RC2_PC = "a704ef80e9a3a530f3d4a5c61e5e74b81f34f86eec6e3db5ac2d04e1511da98e"
+
+
+def pinned(parent, *, capture=False):
+    """Keep one immutable private input independent of candidate and QA rotation."""
+    inputs = directory(parent, "inputs", create=capture)
+    root = directory(inputs, "workshop", create=capture)
+    target = child(root, RC2_PC + ".ba2")
+    if capture and not target.exists():
+        candidate = directory(directory(directory(parent, LABEL), "ck"), "Data")
+        raw = regular(child(candidate, pkg.ARCHIVE)).read_bytes()
+        require(sha(raw) == RC2_PC, "expected the verified RC2 PC archive")
+        with target.open("xb") as stream:
+            stream.write(raw)
+    raw = regular(target).read_bytes()
+    require(sha(raw) == RC2_PC, "private RC2 input mismatch")
+    return ua.decode(raw)[1]
+
+
+def recover_edits(members, rows):
+    """Recover only the reviewed delta. Recheck ownership and syntax against the master."""
+    actual = {(kind, sid): text for kind, table in tables(members).items()
+              for sid, text in table.items()}
+    items = []
+    for row in rows:
+        key = row["kind"], int(row["id"], 16)
+        require(key in actual, "RC2 ID mismatch")
+        text = actual.pop(key).decode()
+        if row["changed"]:
+            require(text == row["after"], "RC1 translation drift")
+        elif text != row["before"]:
+            item = dict(row, after=text)
+            del item["changed"]
+            items.append(item)
+    require(not actual and len(items) == 23, "expected exactly 23 RC2 edits")
+    return corrections(pilot.json_bytes(items), rows)
+
+
+def products(parent, data, archive, tar, archive2, *, review_only=False):
     original = source(parent)
     prior = tables(ua.decode(original[pkg.ARCHIVE])[1])
     files = audit.index_data(data)
@@ -165,16 +203,19 @@ def products(parent, data, archive, tar, archive2, *, review_only=False, correct
     require(pilot.hashes(raw_ua) == pilot.UA_SHA, "unexpected F4UA tables")
     english = parse_tables(raw_en)
     edits = plan(master, english, parse_tables(raw_ua), prior)
-    extra = {}
-    if correction_file is not None:
-        raw = regular(correction_file).read_bytes()
-        extra = corrections(raw, json.loads(review(master, english, prior, edits)))
+    control = pinned(parent)
+    extra = recover_edits(control, json.loads(review(master, english, prior, edits)))
+    require(len(edits) == 7, "expected seven RC1 edits")
     if review_only:
         return review(master, english, prior, {**edits, **extra})
     hud_reports = {}
     payload = {pkg.PLUGIN: original[pkg.PLUGIN]}
     for name in (pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE):
         payload[name] = patch(original[name], prior, edits, hud_reports.setdefault(name, {}), extra)
+    pc = ua.decode(payload[pkg.ARCHIVE])[1]
+    hud = subtitles.sub.HUD
+    require(hud in control and pc[hud] != control[hud] and
+            pc == {**control, hud: pc[hud]}, "unexpected PC delta from RC2")
     require(archive2.is_absolute() and archive2.name.lower() == "archive2.exe", "expected CK Archive2.exe")
     xbox = pkg.build_xbox_archive(payload[pkg.ARCHIVE], regular(archive2))
     require(ua.decode(xbox)[1] == ua.decode(payload[pkg.ARCHIVE])[1], "Xbox mismatch")
@@ -194,8 +235,7 @@ def products(parent, data, archive, tar, archive2, *, review_only=False, correct
                                   changed=old != new, same_as_english=new == english[kind][sid]))
     report = dict(case=LABEL, private=True, version="0.7.1", source_sha256=SOURCE, subtitles=hud_reports,
                   sha256={k: sha(v) for k, v in output.items()}, inventory=inventory)
-    if extra:
-        report.update(revision="RC2", corrections_sha256=sha(raw), additional_changes=len(extra))
+    report.update(revision="RC3", rc2_pc_sha256=RC2_PC, additional_changes=len(extra))
     output["manifest.json"] = pilot.json_bytes(report)
     output["SHA256SUMS"] = "".join(f"{sha(v)}  {k}\n" for k, v in sorted(output.items())).encode()
     return output
@@ -205,11 +245,14 @@ def run(args):
     build = directory(pkg.ROOT, "build")
     parent = directory(build, "artifacts")
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
-    correction_file = getattr(args, "corrections", None)
-    if args.action == "review":
-        print(products(parent, args.data, args.archive, args.tar, exe, review_only=True, correction_file=correction_file).decode("ascii"), end="")
+    if args.action == "pin":
+        pinned(parent, capture=True)
+        print("Verified private Workshop input", RC2_PC)
         return
-    files = products(parent, args.data, args.archive, args.tar, exe, correction_file=correction_file)
+    if args.action == "review":
+        print(products(parent, args.data, args.archive, args.tar, exe, review_only=True).decode("ascii"), end="")
+        return
+    files = products(parent, args.data, args.archive, args.tar, exe)
     ps4_diagnostics.finish_control(parent, child(parent, LABEL), files, args.action)
     meta, current = current_package.read_current(directory(build, "current"))
     require(meta["package"] == LABEL and meta["previous"] == SOURCE and
@@ -218,11 +261,10 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("review", "build", "verify"))
+    parser.add_argument("action", choices=("pin", "review", "build", "verify"))
     parser.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", pkg.DEFAULT_DATA)))
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pkg.ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
-    parser.add_argument("--corrections", type=Path, help="private reviewed RC2 JSON")
     parser.add_argument("--archive2", type=Path)
     try:
         run(parser.parse_args())

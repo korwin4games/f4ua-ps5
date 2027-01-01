@@ -15,4 +15,4 @@ Check 619 rows and reconcile prior coverage by binding. Inspect all uses of each
 
 For each defect record owner, record, table, ID, before/after, reason and proof. When authorized to correct, use narrowly scoped mappings and positive and negative tests. Never weaken shared format checks. In QA report suggestions without tracked edits. Pass the review verdict to packaging.
 
-For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.
+For 0.7.1 RC3 read docs/rc3.uk.md first. It supersedes older 0.7.1 counts and procedures. Pin the verified private RC2 PC archive before rotating the candidate. Require 30 edits and 589 unchanged IDs. Use --dialogue-only for the focused plan. Only dialogue_readability is in gameplay scope. Reuse RC2 evidence. Keep Workshop runtime gaps open.

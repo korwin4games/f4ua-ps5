@@ -5,8 +5,11 @@ from tools import integrated070 as h3, phase542_subtitles as sub, ui_swf
 from tools.phase12_inputs import sha
 from tools.run_profile import require
 
-# Symmetric opaque black outer glow. Original object composited, one pass.
-EDGE = struct.pack("<BB4BIIHB", 1, 2, 0, 0, 0, 255, 6 << 16, 6 << 16, 16 << 8, 0x21)
+# RC3: one outer DropShadowFilter with zero angle and distance. Two
+# equal-radius passes, composite source, no knockout or inner shadow.
+# Use a single filter so the second pass cannot displace the glyph fill.
+EDGE = struct.pack("<BB4BIIiiHB", 1, 0, 0, 0, 0, 255, 4 << 16, 4 << 16,
+                   0, 0, 16 << 8, 0x22)
 
 
 def resize(movie, restore=None):

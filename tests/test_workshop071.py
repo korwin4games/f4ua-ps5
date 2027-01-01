@@ -17,7 +17,7 @@ def encode(tables):
     return {kind: ww.base_assets.encode_table(kind, values) for kind, values in tables.items()}
 
 
-def hud(label, size=500, flags=1, duplicate=False):
+def hud(label, size=500, flags=1, duplicate=False, edge=ww.subtitles.h3.STRONG):
     def tag(kind, body):
         return struct.pack("<HI", kind*64+63, len(body)) + body
     def field(fid, height):
@@ -26,7 +26,7 @@ def hud(label, size=500, flags=1, duplicate=False):
     sprite = struct.pack("<HH", 577, 1)
     for fid, (depth, name) in ww.subtitles.sub.FIELDS.items():
         sprite += tag(70, b"\x26\x01" + struct.pack("<HH", depth, fid) + b"\0" +
-                      name + b"\0" + ww.subtitles.h3.STRONG)
+                      name + b"\0" + edge)
     raw = (b"\x08\x00" + bytes(4) + field(575, size)*(1+duplicate) + field(576, 460)
            + tag(39, sprite + bytes(2)) + bytes(2))
     return b"FWS\x0b" + struct.pack("<I", len(raw)+8) + raw
@@ -54,7 +54,8 @@ class Patch(unittest.TestCase):
         self.master = plugin([ww.audit.BASE],
             group(b"MISC", *(simple(b"MISC", 0x01000000 + form, sid)
                              for sid, (form, _) in ww.NAMES.items())),
-            group(b"COBJ", record(b"COBJ", 0, 0x01000CCC, field(b"DESC", struct.pack("<I", 1)))),
+            group(b"COBJ", *(record(b"COBJ", 0, 0x01000CCB+i, field(b"DESC", struct.pack("<I", i)))
+                              for i in range(1, 24))),
             group(b"INFO", *(record(b"INFO", 0, form, field(b"NAM1", struct.pack("<I", sid)))
                              for (_, sid), form in ww.pilot.CUES.items())))
         path = root / ww.ua.OWNER
@@ -86,6 +87,58 @@ class Patch(unittest.TestCase):
         stack.enter_context(patch.object(pkg, "ROOT", root))
         stack.enter_context(patch.object(pkg, "build_xbox_archive", side_effect=lambda raw, exe: raw))
 
+        self.extra = {(".dlstrings", i): f"Опис {i}".encode() for i in range(1, 24)}
+        edits = ww.plan(self.master, self.english, self.ua, self.old)
+        rc2_filter = struct.pack("<BB4BIIHB", 1, 2, 0, 0, 0, 255, 6 << 16, 6 << 16, 16 << 8, 0x21)
+        with patch.object(ww.subtitles, "EDGE", rc2_filter):
+            self.rc2 = ww.patch(self.pc, self.old, edits, extra=self.extra)
+        stack.enter_context(patch.object(ww, "RC2_PC", ww.sha(self.rc2)))
+        self.pin = self.parent / "inputs/workshop" / (ww.RC2_PC + ".ba2")
+        self.pin.parent.mkdir(parents=True)
+        self.pin.write_bytes(self.rc2)
+
+    def test_pin_private_input_once(self):
+        self.pin.unlink()
+        self.args.action = "pin"
+        path = self.dest / ww.DATA / ww.pkg.ARCHIVE
+        path.parent.mkdir(parents=True)
+        path.write_bytes(self.pc)
+        with self.assertRaisesRegex(ValueError, "verified RC2"):
+            ww.run(self.args)
+        self.assertFalse(self.pin.exists())
+        path.write_bytes(self.rc2)
+        ww.run(self.args)
+        path.unlink()
+        ww.run(self.args)
+        self.assertEqual(self.pin.read_bytes(), self.rc2)
+        self.assertFalse((self.parent.parent / "current").exists())
+
+    def test_no_silent_fallback(self):
+        self.pin.write_bytes(self.pc)
+        for action in ("pin", "build", "verify", "review"):
+            self.args.action = action
+            with self.assertRaisesRegex(ValueError, "input mismatch"):
+                ww.run(self.args)
+        self.assertEqual(self.pin.read_bytes(), self.pc)
+        self.pin.unlink()
+        with self.assertRaises((OSError, ValueError)):
+            ww.run(self.args)
+        self.assertFalse(self.dest.exists())
+
+    def test_frozen_delta_contract(self):
+        edits = ww.plan(self.master, self.english, self.ua, self.old)
+        rows = json.loads(ww.review(self.master, self.english, self.old, edits))
+        control = ww.ua.decode(self.rc2)[1]
+        self.assertEqual(ww.recover_edits(control, rows), self.extra)
+        with self.assertRaisesRegex(ValueError, "23 RC2"):
+            ww.recover_edits(control, [dict(r, before=r["after"] if r["changed"] else "інше") for r in rows])
+        with self.assertRaisesRegex(ValueError, "RC1 translation drift"):
+            ww.recover_edits(control, [dict(r, after="інше") for r in rows])
+
+    def test_centered_black_filter(self):
+        self.assertEqual(struct.unpack("<BB4BIIiiHB", ww.subtitles.EDGE),
+                         (1, 0, 0, 0, 0, 255, 262144, 262144, 0, 0, 4096, 34))
+
     def test_build_verify_and_readback(self):
         ww.run(self.args)
         self.args.action = "verify"
@@ -95,12 +148,14 @@ class Patch(unittest.TestCase):
         self.assertEqual(payload[ww.pkg.PLUGIN], b"minimal")
         report = json.loads((self.dest / "manifest.json").read_bytes())
         self.assertEqual(len(report["inventory"]), 619)
-        self.assertEqual(sum(r["changed"] for r in report["inventory"]), 7)
+        self.assertEqual(sum(r["changed"] for r in report["inventory"]), 30)
+        self.assertEqual((report["revision"], report["additional_changes"], report["rc2_pc_sha256"]),
+                         ("RC3", 23, ww.RC2_PC))
         for name in ww.current_package.ALL - {ww.pkg.PLUGIN}:
             members = ww.ua.decode(payload[name])[1]
             label = b"ps" if name == ww.pkg.PLAYSTATION_ARCHIVE else b"pc"
             raw = ww.subtitles.ui_swf.movie_data(members[ww.subtitles.sub.HUD])
-            self.assertEqual(raw, hud(label, 550)[8:].replace(ww.subtitles.h3.STRONG, ww.subtitles.EDGE))
+            self.assertEqual(raw, hud(label, 550, edge=ww.subtitles.EDGE)[8:])
             self.assertEqual(report["subtitles"][name]["after_twips"], 550)
             after = ww.tables(members)
             for kind, values in self.old.items():
@@ -108,30 +163,19 @@ class Patch(unittest.TestCase):
                     expected = self.ua[kind][sid] if (kind, sid) in ww.pilot.CUES else value
                     if kind == ".strings" and sid in ww.NAMES:
                         expected = ww.NAMES[sid][1].encode()
-                    self.assertEqual(after[kind][sid], expected)
+                    self.assertEqual(after[kind][sid], self.extra.get((kind, sid), expected))
 
     def test_private_rc2_overlay(self):
         row = dict(kind=".dlstrings", id="00000001", bindings=[ww.ua.OWNER + ":000CCC COBJ.DESC"],
                    original="description", before="description", after="Пастка з шипами")
-        path = self.args.data / "corrections.json"
-        self.args.corrections = path
+        edits = ww.plan(self.master, self.english, self.ua, self.old)
+        rows = json.loads(ww.review(self.master, self.english, self.old, edits))
         for items in ([], [row, row], [dict(row, before="stale")], [dict(row, bindings=[])],
                       [dict(row, after="Шипи %s")], [dict(row, id="00000002")]):
-            path.write_text(json.dumps(items))
             with self.assertRaises(ValueError):
-                ww.run(self.args)
-            self.assertFalse(self.dest.exists())
-        path.write_text(json.dumps([row]))
-        ww.run(self.args)
-        self.args.action = "verify"
-        ww.run(self.args)
-        report = json.loads((self.dest / "manifest.json").read_bytes())
-        self.assertEqual(report["revision"], "RC2")
-        self.assertEqual(report["corrections_sha256"], ww.sha(path.read_bytes()))
-        self.assertEqual(sum(x["changed"] for x in report["inventory"]), 8)
-        for name in ww.current_package.ALL - {ww.pkg.PLUGIN}:
-            data = (self.dest / ww.DATA / name).read_bytes()
-            self.assertEqual(ww.tables(ww.ua.decode(data)[1])[".dlstrings"][1], row["after"].encode())
+                ww.corrections(json.dumps(items).encode(), rows)
+        self.assertEqual(ww.corrections(json.dumps([row]).encode(), rows),
+                         {(".dlstrings", 1): row["after"].encode()})
 
     def test_hud_guards_and_rounding(self):
         changed, info = ww.subtitles.patch(hud(b"pc", 505))
@@ -139,7 +183,7 @@ class Patch(unittest.TestCase):
         aliased, heights = ww.subtitles.patch(hud(b"alias", flags=128))
         self.assertEqual(heights["after_twips"], 550)
         self.assertEqual(ww.subtitles.ui_swf.movie_data(aliased),
-                         hud(b"alias", 550, flags=128)[8:].replace(ww.subtitles.h3.STRONG, ww.subtitles.EDGE))
+                         hud(b"alias", 550, flags=128, edge=ww.subtitles.EDGE)[8:])
         for movie in (changed, hud(b"pc", flags=0), hud(b"pc", duplicate=True)):
             with self.assertRaises(ValueError):
                 ww.subtitles.patch(movie)
@@ -186,3 +230,12 @@ class Patch(unittest.TestCase):
         env["dlcs"] = "DLCCoast.esm"
         with self.assertRaisesRegex(ValueError, "requires Wasteland"):
             select()
+
+    def test_rc3_dialogue_only(self):
+        args = (self.parent, [], dict(platform="pc", runtime="full", dlcs="DLCworkshop01.esm"), {}, {**qa.BASE, **qa.FULL})
+        plan = qa.decide(*args, "focused", package=ww.LABEL, dialogue_only=True)
+        self.assertEqual([r["scenario"] for r in plan if r["scenario"] not in qa.ALWAYS],
+                         ["dialogue_readability"])
+        for mode, package in (("release", ww.LABEL), ("focused", "baseline")):
+            with self.assertRaisesRegex(ValueError, "dialogue-only"):
+                qa.decide(*args, mode, package=package, dialogue_only=True)

@@ -183,7 +183,10 @@ def focused070(env):
     return selected
 
 
-def decide(root, runs, env, current, groups, mode, baseline=None, *, package=None):
+def decide(root, runs, env, current, groups, mode, baseline=None, *, package=None, dialogue_only=False):
+    require(not dialogue_only or (mode == "focused" and package == rp.WORKSHOP_PATCH
+                                  and "dialogue_readability" in groups),
+            "dialogue-only requires focused candidate verification")
     contexts = [env]
     if mode == "focused" and "dlcs" in env:
         # Legacy contexts already pin the ordered DLC list via setup_sha256.
@@ -195,6 +198,8 @@ def decide(root, runs, env, current, groups, mode, baseline=None, *, package=Non
             selected = {"workshop071_descriptions", "dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
         else:
             selected = focused070(env)
+        if dialogue_only:
+            selected = {"dialogue_readability"}
         groups = {k: v for k, v in groups.items() if k in selected}
     actions = [{"scenario": k, "action": "RUN", "reason": "mandatory"} for k in ALWAYS]
     for key in groups:
@@ -243,6 +248,7 @@ def main():
     parser.add_argument("--package", required=True)
     parser.add_argument("--context", required=True, type=Path)
     parser.add_argument("--mode", default="focused", choices=("focused", "delta", "regression", "release"))
+    parser.add_argument("--dialogue-only", action="store_true", help="focused candidate plan only")
     parser.add_argument("--baseline", help="prior package for unchanged, untested scenarios")
     parser.add_argument("--commit")
     parser.add_argument("--results", type=Path)
@@ -257,12 +263,13 @@ def main():
         with rp.lock(directory(build, "profile-state", create=True)):
             runs = history(registry)
             if args.action == "record":
-                require(args.results and not args.baseline, "record requires --results and no baseline")
+                require(args.results and not args.baseline and not args.dialogue_only, "record requires --results and no baseline")
                 output = record(registry, runs, args.package, env, current, groups, args.commit, read(args.results))
             else:
                 require(not args.results and not args.commit, "results and commit are for record only")
                 baseline = snapshot(build, args.baseline, env) if args.baseline else None
-                output = decide(evidence, runs, env, current, groups, args.mode, baseline, package=args.package)
+                output = decide(evidence, runs, env, current, groups, args.mode, baseline, package=args.package,
+                                dialogue_only=args.dialogue_only)
         print(json.dumps(output, indent=2, ensure_ascii=True))
     except (ValueError, OSError, KeyError, TypeError, struct.error, zlib.error) as exc:
         parser.exit(1, f"Verification stopped: {exc}\n")
