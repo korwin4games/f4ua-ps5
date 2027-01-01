@@ -52,7 +52,7 @@ def variant_esp(blob, omit=None):
     """Keep complete raw records, changing only TES4 count and affected GRUP size."""
     _, meta, pos = poc.record(blob, 0, b"TES4")
     count = struct.unpack_from("<I", meta, 10)[0]
-    require(blob[:pos] == header(count), "unexpected 0.6.6 plugin header")
+    require(blob[:pos] == header(count), "unexpected source plugin header")
     target = b"PERK" if omit else b"MISC"
     found, chunks, changed = set(), [], False
     while pos < len(blob):
@@ -229,10 +229,35 @@ def hud_control(parent):
 def run_hud(parent, args):
     require(not (args.cases or args.source or args.ps), "rc3 HUD cannot mix with 0.6.6 inputs")
     dest = child(parent, "ps4-rc3-hud-" + args.run)
-    if args.action == "verify":
-        require(dest.is_dir(), "missing H1 package")
+    finish_control(parent, dest, hud_control(parent), args.action)
+
+
+def minimal_control(parent):
+    """H2 replaces only H1's ESP. Authenticate H1 against the pinned rc3 inputs."""
+    src = directory(parent, "ps4-rc3-hud-h1")
     files = hud_control(parent)
-    if args.action == "build" and not dest.exists():
+    phase4326.verify(src, files)
+    pins = json.loads(files["manifest.json"])["sha256"]
+    key = "ck/Data/" + phase54.PLUGIN
+    files[key] = variant_esp(files[key])
+    require(sha(files[key]) != pins[key], "H2 plugin must differ from H1")
+    payload = {name: blob for name, blob in files.items() if name.startswith("ck/Data/")}
+    hashes = {name: sha(blob) for name, blob in payload.items()}
+    require({name for name in hashes if hashes[name] != pins[name]} == {key},
+            "only the H1 plugin may change")
+    report = {"case": "H2", "source": src.name, "private": True, "runtime": "NOT VERIFIED",
+              "source_sha256": {Path(name).name: digest for name, digest in pins.items()},
+              "retained": ["MISC:0000000A"], "sha256": hashes}
+    payload["manifest.json"] = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
+    payload["SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n, b in sorted(payload.items())).encode()
+    return payload
+
+
+def finish_control(parent, dest, files, action):
+    case = json.loads(files["manifest.json"])["case"]
+    if action == "verify":
+        require(dest.is_dir(), f"missing {case} package")
+    if action == "build" and not dest.exists():
         with tempfile.TemporaryDirectory(dir=parent) as temp:
             stage = Path(temp) / "candidate"
             for name, blob in files.items():
@@ -242,11 +267,12 @@ def run_hud(parent, args):
             phase4326.verify(stage, files)
             stage.rename(dest)
     phase4326.verify(dest, files)
-    print("Private H1. Console NOT VERIFIED.", dest / "ck/Data")
+    print(f"Private {case}. Console NOT VERIFIED.", dest / "ck/Data")
     print(files["SHA256SUMS"].decode(), end="")
-    if args.action == "build":
+    if action == "build":
         from tools.current_package import publish
         payload = {Path(k).name: v for k, v in files.items() if k.startswith("ck/Data/")}
+        print("ESP + PS BA2 bytes:", len(payload[phase54.PLUGIN]) + len(payload[phase54.PLAYSTATION_ARCHIVE]))
         publish(parent.parent, dest.name, payload, json.loads(files["manifest.json"])["source_sha256"])
 
 
@@ -256,6 +282,10 @@ def run(args):
     require(len(set(cases)) == len(cases), "duplicate case")
     build = directory(phase54.ROOT, "build")
     parent = directory(build, "phase4", create=args.action == "build")
+    if getattr(args, "minimal_h1", False):
+        require(not (args.rc3_hud or args.cases or args.source or args.ps), "H2 requires H1 only")
+        dest = child(parent, "ps4-minimal-" + args.run)
+        return finish_control(parent, dest, minimal_control(parent), args.action)
     if getattr(args, "rc3_hud", False):
         return run_hud(parent, args)
     dest = child(parent, "ps4-066-" + args.run)
@@ -288,6 +318,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("build", "verify"))
     parser.add_argument("--run", required=True)
+    parser.add_argument("--minimal-h1", action="store_true", help="H2: keep H1 archives and only BobbyPin")
     parser.add_argument("--rc3-hud", action="store_true", help="H1 from perks070-rc3 without HUDMenu")
     parser.add_argument("--source", type=Path, help="0.6.6 directory with ESP and PC BA2")
     parser.add_argument("--ps", type=Path, help="original 0.6.6 Main_ps.ba2")

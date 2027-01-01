@@ -202,6 +202,22 @@ class Controls(unittest.TestCase):
                     self.assertEqual((target / name).read_bytes(), (out / name).read_bytes())
                 self.assertEqual((target / "Fallout4.esm").read_bytes(), b"master")
                 self.assertTrue(list((parent.parent / "ck-backups").glob("before-*/install.json")))
+                h2 = argparse.Namespace(run="h2", action="build", minimal_h1=True, rc3_hud=False,
+                                        cases=None, source=None, ps=None)
+                d.run(h2)
+                h2.action = "verify"
+                d.run(h2)
+                reduced = parent / "ps4-minimal-h2/ck/Data"
+                minimal = (reduced / phase54.PLUGIN).read_bytes()
+                self.assertEqual(records(minimal), {10: records(self.esp)[10]})
+                self.assertEqual((out / phase54.PLUGIN).read_bytes(), self.esp)
+                for name in (phase54.ARCHIVE, phase54.PLAYSTATION_ARCHIVE):
+                    self.assertEqual((out / name).read_bytes(), (reduced / name).read_bytes())
+                install()
+                self.assertEqual((target / phase54.PLUGIN).read_bytes(), minimal)
+                self.assertEqual(ps.read_bytes(), (out / phase54.PLAYSTATION_ARCHIVE).read_bytes())
+                (reduced / phase54.ARCHIVE).write_bytes(b"drift")
+                self.assertRaises(ValueError, d.run, h2)
                 current_package.publish(parent.parent, "control", files)
                 install()
                 for name, raw in files.items():
@@ -209,6 +225,10 @@ class Controls(unittest.TestCase):
                 self.assertEqual(args.action, "verify")
             (out / phase54.PLUGIN).write_bytes(b"drift")
             self.assertRaises(ValueError, d.run, args)
+            h2.action, h2.run = "build", "invalid"
+            self.assertRaises(ValueError, d.run, h2)
+            self.assertFalse((parent / "ps4-minimal-invalid").exists())
+            self.assertEqual(current_package.read_current(parent.parent / "current")[0]["package"], "control")
             args.action, args.run = "build", "bad"
             (data / phase54.PLAYSTATION_ARCHIVE).write_bytes(b"bad")
             self.assertRaisesRegex(ValueError, "checksum", d.run, args)

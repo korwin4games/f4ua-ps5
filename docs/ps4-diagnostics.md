@@ -1,10 +1,41 @@
-# PS4 · Vault 111 · H1 from rc3 / H1 на основі rc3
+# PS4 · Vault 111 · H2
+
+The tester reports another freeze after H1. Treat this as a reported result pending confirmation of the installed revision. H2 changes only the ESP, keeping the existing BobbyPin record (MISC 0000000A) to load both unchanged H1 archives. No release or gameplay saves.
+
+Після H1 повідомлено про повторне зависання. Точну ревізію на консолі слід підтвердити. H2 залишає в ESP лише один запис BobbyPin (MISC 0000000A). Обидва BA2 точно збігаються з H1. Це приватний тест. Частина тексту може повернутися до мови оригіналу. Не використовуй основні сейви.
+
+## Codex · Medium Effort · H2 only
+
+Use the original checkout and installed CK. Read AGENTS.md. Verify the previous H1 and rc3 artifacts against their reports. Run only the commands below for H2. Stop on any failure. Preserve existing builds and evidence. Do not launch Fallout 4 or CK, upload or publish.
+
+Працюй у корені D:\projects\fallout4\f4ua-ps5. Прочитай AGENTS.md. Звір локальні H1 і rc3 зі звітами. Виконай лише H2. Збережи попередні пакети й докази. Без запусків Fallout 4, CK, Upload і Publish. Не змінюй гілку main або VERSION. У разі помилки зупини встановлення.
+
+~~~powershell
+python -B -m tools.ps4_diagnostics build --minimal-h1 --run h2
+if ($LASTEXITCODE) { throw 'H2 build' }
+python -B -m tools.ps4_diagnostics verify --minimal-h1 --run h2
+if ($LASTEXITCODE) { throw 'H2 verify' }
+$package = Get-Content build/current/manifest.json -Raw | ConvertFrom-Json
+if ($package.package -ne 'ps4-minimal-h2') { throw 'wrong current package' }
+.\install.cmd
+if ($LASTEXITCODE) { throw 'H2 install' }
+~~~
+
+Verify build/phase4/ps4-minimal-h2/ck/Data, build/current/Data and the installed files by SHA-256. Keep H2 installed and report backup, actual CK path, ESP size, PC/PS BA2 hashes and combined ESP + PS BA2 size. / Звір SHA-256 у трьох каталогах, залиш H2 встановленою. Повідом шлях до резерву й CreationKit.exe, розмір ESP, SHA-256 архівів та сумарний розмір ESP і PS BA2.
+
+## Console / Консоль
+
+For private delivery select only F4UABase.esp and F4UABase - Main_ps.ba2. Verify the revision and compare size to H1. The store may report a different size due to packaging. If delivery is uncertain, leave the result unverified. Keep the same console, language and settings, no DLC or other Creations. Cold start a new game and check only the first descent. Record time, spinner, audio, interior and control. A pass implicates the full plugin or its interaction with the archive. A freeze warrants separating archive resources next. Neither proves the exact cause.
+
+Для приватного тесту вибери лише F4UABase.esp і F4UABase - Main_ps.ba2. Звір ревізію й порівняй розмір із H1. Через пакування показаний розмір може відрізнятися. Якщо доставку не підтверджено, результат невизначений. Та сама консоль, мова та налаштування, без DLC й інших Creations. Повністю перезапусти гру, обери «Нова гра» й перевір лише перший спуск. Запиши час, поведінку індикатора, звук, появу інтер’єру та повернення керування. Успіх звузить пошук до повного ESP або його взаємодії з BA2. Якщо зависне, наступний крок — розділити ресурси BA2.
+
+## H1 · Historical control / Попередня перевірка H1
 
 Reported on the PS4 edition after the candidate update, both from a save and from New Game. Record the installed revision, hardware, language and DLC set. The retail result is still open. The older P2 restores the 0.6.6 loading menu and changes the baseline. Use H1 for this comparison.
 
 Зависання після оновлення відтворено на версії PS4 із сейва й із нової гри. Уточніть установлену ревізію, консоль, мову та DLC. Для порівняння з rc3 використовуємо H1. Старий P2 повертає екран завантаження 0.6.6 і змінює базу порівняння.
 
-## Codex · Medium Effort
+### H1 only / Лише для H1
 
 Work offline in the original checkout. Use the verified private build/phase4/perks070-rc3 package. Compare its hashes to the local rc3 report. Build selects H1 in build/current and reuses a matching existing H1. Verify and report the exact CK path, hashes and decoded differences. Preserve the installer default, profiles and all control packages. Install into the existing game's Data for the installed CreationKit.exe. Do not clone CK. Keep H1 installed after successful verification. No upload or publication.
 
