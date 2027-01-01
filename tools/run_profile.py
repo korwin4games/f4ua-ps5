@@ -35,8 +35,10 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
+CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
 PROFILES[UNIFIED] = {**BASE, phase54.ARCHIVE: "generated-from-pinned-archives"}
+PROFILES[CANDIDATE] = {key: "generated-from-unified" for key in PROFILES[UNIFIED]}
 CONTENT = "UserDownloadedContent.txt"
 CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
@@ -266,9 +268,15 @@ def unified_pc(build):
     return unified_archive.wasteland(base.read_bytes(), dlc.read_bytes())
 
 
+def candidate_pc(build):
+    from tools import integrated070
+    base = directory(directory(build, "artifacts"), "base-070")
+    return integrated070.pc_payload(child(base, phase54.PLUGIN).read_bytes(), unified_pc(build))
+
+
 def validate(build, paths, runtime, profile):
     require(profile in PROFILES, "unknown profile")
-    require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED), "DLC needs full")
+    require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED, CANDIDATE), "DLC needs full")
     profiles = directory(build, "profiles")
     baseline = json.loads(regular(child(profiles, runtime + ".json")).read_text(encoding="utf-8-sig"))
     require(stock(paths["game"], runtime) == baseline, "master, executable or geometry drift")
@@ -289,7 +297,12 @@ def validate(build, paths, runtime, profile):
     plugins = [k for k in PROFILES[profile] if k.endswith(".esp")]
     sources["plugins.txt"] = "".join(f"*{name}\r\n" for name in plugins).encode("ascii")
     sources["loadorder.txt"] = "".join(f"{name}\r\n" for name in masters + plugins).encode("ascii")
+    if profile == CANDIDATE:
+        sources.update(candidate_pc(build))
     for name, expected in PROFILES[profile].items():
+        if profile == CANDIDATE:
+            print("Integrated PC SHA-256", name, sha(sources[name]))
+            continue
         if profile == UNIFIED and name == phase54.ARCHIVE:
             sources[name] = unified_pc(build)
             print("Unified PC SHA-256", sha(sources[name]))
@@ -390,7 +403,8 @@ def snapshot(state, paths, runtime, profile, sources):
     return entry
 
 
-def restore(build, state, runtime=None, managed=False, accept=None, completed=False, trace=None, unified_blob=None):
+def restore(build, state, runtime=None, managed=False, accept=None, completed=False, trace=None, unified_blob=None,
+            candidate_sources=None):
     pending = child(state, "pending.json")
     if not pending.exists():
         return
@@ -412,6 +426,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     require(entry["roots"] == {k: str(paths[k]) for k in ("data", "documents", "local")},
             "transaction roots changed")
     profile = entry["profile"]
+    if profile == CANDIDATE and candidate_sources is None:
+        candidate_sources = candidate_pc(build)
     require(profile in PROFILES, "bad journal")
     files = targets(paths, profile)
     previous, staged = entry["previous"], entry["staged"]
@@ -429,6 +445,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
         value = observed[name]
         if name not in CONFIG:
             expected = PROFILES[profile][name]
+            if profile == CANDIDATE:
+                expected = sha(candidate_sources[name])
             if profile == UNIFIED and name == phase54.ARCHIVE:
                 expected = sha(unified_blob if unified_blob is not None else unified_pc(build))
             require(previous[name] is None and (name == PROBE or staged[name] == expected)
@@ -651,6 +669,7 @@ def session(build, state, runtime, profile, dry=False, managed=False, resume=Non
     finally:
         try:
             restore(build, state, runtime, managed, completed=completed, trace=trace,
+                    candidate_sources=sources if profile == CANDIDATE else None,
                     unified_blob=sources[phase54.ARCHIVE] if profile == UNIFIED else None)
         except BaseException as exc:
             trace["rollback_error"] = type(exc).__name__

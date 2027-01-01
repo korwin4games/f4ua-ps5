@@ -52,6 +52,18 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_integrated_payload_and_rollback(self):
+        self.folder.parent.rename(self.build / "profiles" / rp.CANDIDATE)
+        files = {rp.phase54.PLUGIN: b"new plugin", rp.phase54.ARCHIVE: b"new archive"}
+
+        def game(_, trace):
+            self.assertEqual(self.plugins.read_bytes(), b"*F4UABase.esp\r\n")
+            self.assertEqual({p.name: p.read_bytes() for p in self.data.iterdir()}, files)
+
+        with patch.object(rp, "candidate_pc", return_value=files), patch.object(rp, "launch", side_effect=game):
+            rp.session(self.build, self.state, "full", rp.CANDIDATE)
+            self.clean()
+
     def test_unified_single_plugin_and_rollback(self):
         self.folder.parent.rename(self.build / "profiles" / rp.UNIFIED)
         root = self.build / "profiles" / rp.UNIFIED
@@ -409,7 +421,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):

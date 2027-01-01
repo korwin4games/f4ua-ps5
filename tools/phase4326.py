@@ -98,12 +98,17 @@ def run(args):
     build = directory(phase54.ROOT, "build")
     parent = directory(build, "phase4", create=args.action == "build")
     unified = getattr(args, "unified", False)
-    dest = child(parent, ("unified070-" if unified else "release070-") + args.run)
+    integrated = getattr(args, "integrated", False)
+    prefix = "candidate070-" if integrated else "unified070-" if unified else "release070-"
+    dest = child(parent, prefix + args.run)
     if args.action == "build":
         require(not dest.exists(), f"already exists: {dest}")
     else:
         require(dest.is_dir(), f"missing candidate: {dest}")
     builder = unified_archive.products if unified else products
+    if integrated:
+        from tools import integrated070
+        builder = integrated070.products
     files = builder(args.base, args.dlc, args.platform, args.archive2)
     if args.action == "build":
         with tempfile.TemporaryDirectory(dir=parent) as temp:
@@ -120,15 +125,20 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--unified", action="store_true", help="experimental single-ESP package")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--integrated", action="store_true", help="private integrated trial from Unified ck/Data")
+    mode.add_argument("--unified", action="store_true", help="experimental single-ESP package")
     parser.add_argument("action", choices=("build", "verify"))
     parser.add_argument("--platform", required=True, choices=("pc", "all"))
     parser.add_argument("--run", required=True)
-    parser.add_argument("--base", type=Path, default=phase54.OUT)
+    parser.add_argument("--base", type=Path)
     parser.add_argument("--dlc", type=Path, default=phase54.BUILD / "artifacts/dlc")
     parser.add_argument("--archive2", type=Path, default=os.getenv("F4UA_ARCHIVE2"))
     try:
-        run(parser.parse_args())
+        args = parser.parse_args()
+        if args.base is None:
+            args.base = phase54.BUILD / "phase4/unified070-u27a-all1/ck/Data" if args.integrated else phase54.OUT
+        run(args)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Package 0.7.0 stopped: {exc}\n")
 
