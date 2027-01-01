@@ -48,7 +48,7 @@ class ProjectSkills(unittest.TestCase):
         self.assertIn("--package candidate", skill("f4ua-test"))
         self.assertIn("--mode focused", skill("f4ua-test"))
         self.assertIn("--profile candidate --managed --dry-run", skill("f4ua-runtime"))
-        for case in ("dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"):
+        for case in ("dialogue_readability", "workshop071_descriptions", "workshop071_names", "workshop071_cues", "emitter_requirements"):
             self.assertIn(case, skill("f4ua-test"))
         self.assertIn("read-only", skill("f4ua"))
         self.assertIn("audit only", skill("f4ua-cleanup"))

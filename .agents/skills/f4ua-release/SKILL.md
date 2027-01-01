@@ -14,3 +14,5 @@ For authorized release preparation, draft releases/X.Y.Z.md in Ukrainian and Eng
 Follow the merge and publication sequence in AGENTS.md. Treat installation, merge, Upload, Publish and advancing VERSION as separate actions. Require the applicable user authorization and actual live confirmation before updating VERSION on main. Do not create another release if automation already handled it.
 
 For 0.7.1 require independent dialogue_readability evidence before claiming the stronger outline and 10% scale work in game.
+
+For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.

@@ -20,3 +20,5 @@ For the 0.7.1 Medium QA rehearsal read docs/workshop071.uk.md once. Use all eigh
 Report in Ukrainian. Track each selected skill by name, inputs, action, evidence and outcome. Distinguish discovered by Codex, read manually, executed, skipped and blocked. Report progress against the selected tasks. Separate skill execution, game results and release readiness.
 
 Include dialogue_readability in the 0.7.1 rehearsal. Use the updated HUD build, retain seven Workshop edits and keep all unrelated results.
+
+For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.

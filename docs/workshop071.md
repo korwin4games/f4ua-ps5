@@ -1,5 +1,7 @@
 # 0.7.1 · Wasteland Workshop
 
+For RC2 use [the private procedure](rc2.uk.md) first. Locate the RC1 review under build/evidence and compare it with a fresh review. Create a private corrections.json array of verified rows with kind, id, bindings, original, before and corrected after. Supply --corrections with the same file to review, build and verify. Preserve RC1 before reusing the candidate slot. Check 7+N changes and 612−N unchanged values. Test workshop071_descriptions alongside remaining focused checks. Compare dialogue against the managed baseline profile using the same disposable seed. Exit via the main menu, inspect focus_samples and verify recovery. No installation or publishing.
+
 [Українська · Windows Codex prompt and commands](workshop071.uk.md)
 
 Use the project root, a clean checkout and the existing full runtime. Run doctor with the trusted SID and cleanup audit before and after. Preserve private evidence, both test installations, Steam Data and all previous packages. No installation, publication or source edits during QA.

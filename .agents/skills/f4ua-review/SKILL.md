@@ -14,3 +14,5 @@ For 0.7.1 check tools/workshop071.py against docs/workshop071.uk.md. Confirm tha
 Return findings by severity with file and line or artifact path, observed impact and actionable correction. If none, state the residual coverage gaps. A review request alone does not authorize fixes, installation, merge or publication.
 
 Check tools/subtitles071.py and the HUD readback separately from Workshop tables. Require a visible comparison for dialogue_readability.
+
+For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.

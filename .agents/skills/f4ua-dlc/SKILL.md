@@ -12,3 +12,5 @@ Inventory the official master, its MAST order, localized archives, approved Ukra
 For authorized development extend the active cumulative archive pipeline and regression fixtures, keeping the verified minimal F4UABase.esp with only Fallout4.esm. Package complete relevant tables in each platform archive, maintain previous DLC content, compare decoded members and reject new script/audio/plugin dependencies. Do not import records merely to translate their labels. Use isolated diagnostic controls only if requested.
 
 For the 0.7.1 rehearsal compare the baseline and review bindings for 619 entries, five unmapped IDs and three held CELL names. Share findings with translation and review stages. Report static compatibility separately from actual BA2 mounting or observed UI.
+
+For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.

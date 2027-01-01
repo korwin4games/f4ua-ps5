@@ -1,6 +1,8 @@
 """Private Wasteland Workshop text delta against the installed 0.7.0 H3 release."""
 import argparse
 import io
+import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -95,12 +97,41 @@ def review(master, english, prior, edits):
     return pilot.json_bytes(rows)
 
 
-def patch(blob, prior, edits, hud_report=None):
+def corrections(raw, rows):
+    """Only reviewed Workshop descriptions and terminal text, bound to the RC1 review."""
+    items = json.loads(raw.decode("utf-8-sig"))
+    require(isinstance(items, list) and items, "empty RC2 correction list")
+    lookup = {(r["kind"], r["id"]): r for r in rows}
+    extra = {}
+    for item in items:
+        require(isinstance(item, dict) and set(item) == {"kind", "id", "bindings", "before", "original", "after"},
+                "expected RC2 review fields")
+        kind, sid = item["kind"], item["id"]
+        require(isinstance(sid, str) and re.fullmatch("[0-9A-F]{8}", sid)
+                and kind in (".strings", ".dlstrings"), "invalid correction key")
+        key = kind, int(sid, 16)
+        row = lookup.get((kind, sid))
+        require(row and not row["changed"] and key not in extra and key not in pilot.UNMAPPED
+                and all(item[k] == row[k] for k in ("bindings", "before", "original")), "stale or duplicate correction")
+        require(row["bindings"] and all(ref.startswith(ua.OWNER + ":") and
+                (ref.endswith(".DESC") or " TERM." in ref) for ref in row["bindings"]), "unapproved binding")
+        new = item["after"]
+        require(isinstance(new, str) and new.strip() and new != row["before"] and
+                chr(0) not in new and re.search("[А-Яа-яІіЇїЄєҐґ]", new), "invalid replacement")
+        table_syntax.check_field(row["original"], new)
+        extra[key] = new.encode()
+    return extra
+
+
+def patch(blob, prior, edits, hud_report=None, extra=None):
     rows, members = ua.decode(blob)
     require(tables(members) == prior, "platform table mismatch")
     expected = {k: dict(v) for k, v in prior.items()}
     scope = {(".strings", sid) for sid in NAMES} | pilot.CUES.keys()
     require(edits.keys() == scope, "unexpected edit set")
+    if extra:
+        require(not (extra.keys() & scope), "overlapping RC2 edits")
+        edits = {**edits, **extra}
     for (kind, sid), raw in edits.items():
         require(raw and raw != prior[kind][sid], "empty or unchanged edit")
         expected[kind][sid] = raw
@@ -123,7 +154,7 @@ def patch(blob, prior, edits, hud_report=None):
     return packed
 
 
-def products(parent, data, archive, tar, archive2, *, review_only=False):
+def products(parent, data, archive, tar, archive2, *, review_only=False, correction_file=None):
     original = source(parent)
     prior = tables(ua.decode(original[pkg.ARCHIVE])[1])
     files = audit.index_data(data)
@@ -134,12 +165,16 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
     require(pilot.hashes(raw_ua) == pilot.UA_SHA, "unexpected F4UA tables")
     english = parse_tables(raw_en)
     edits = plan(master, english, parse_tables(raw_ua), prior)
+    extra = {}
+    if correction_file is not None:
+        raw = regular(correction_file).read_bytes()
+        extra = corrections(raw, json.loads(review(master, english, prior, edits)))
     if review_only:
-        return review(master, english, prior, edits)
+        return review(master, english, prior, {**edits, **extra})
     hud_reports = {}
     payload = {pkg.PLUGIN: original[pkg.PLUGIN]}
     for name in (pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE):
-        payload[name] = patch(original[name], prior, edits, hud_reports.setdefault(name, {}))
+        payload[name] = patch(original[name], prior, edits, hud_reports.setdefault(name, {}), extra)
     require(archive2.is_absolute() and archive2.name.lower() == "archive2.exe", "expected CK Archive2.exe")
     xbox = pkg.build_xbox_archive(payload[pkg.ARCHIVE], regular(archive2))
     require(ua.decode(xbox)[1] == ua.decode(payload[pkg.ARCHIVE])[1], "Xbox mismatch")
@@ -151,6 +186,7 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
         require(z.namelist() == list(pkg.NAMES["pc"]) and all(z.read(n) == payload[n] for n in z.namelist()),
                 "PC ZIP mismatch")
     inventory = []
+    edits = {**edits, **extra}
     for kind, values in sorted(prior.items()):
         for sid, old in sorted(values.items()):
             new = edits.get((kind, sid), old)
@@ -158,6 +194,8 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
                                   changed=old != new, same_as_english=new == english[kind][sid]))
     report = dict(case=LABEL, private=True, version="0.7.1", source_sha256=SOURCE, subtitles=hud_reports,
                   sha256={k: sha(v) for k, v in output.items()}, inventory=inventory)
+    if extra:
+        report.update(revision="RC2", corrections_sha256=sha(raw), additional_changes=len(extra))
     output["manifest.json"] = pilot.json_bytes(report)
     output["SHA256SUMS"] = "".join(f"{sha(v)}  {k}\n" for k, v in sorted(output.items())).encode()
     return output
@@ -167,10 +205,11 @@ def run(args):
     build = directory(pkg.ROOT, "build")
     parent = directory(build, "artifacts")
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
+    correction_file = getattr(args, "corrections", None)
     if args.action == "review":
-        print(products(parent, args.data, args.archive, args.tar, exe, review_only=True).decode("ascii"), end="")
+        print(products(parent, args.data, args.archive, args.tar, exe, review_only=True, correction_file=correction_file).decode("ascii"), end="")
         return
-    files = products(parent, args.data, args.archive, args.tar, exe)
+    files = products(parent, args.data, args.archive, args.tar, exe, correction_file=correction_file)
     ps4_diagnostics.finish_control(parent, child(parent, LABEL), files, args.action)
     meta, current = current_package.read_current(directory(build, "current"))
     require(meta["package"] == LABEL and meta["previous"] == SOURCE and
@@ -183,6 +222,7 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", pkg.DEFAULT_DATA)))
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pkg.ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
+    parser.add_argument("--corrections", type=Path, help="private reviewed RC2 JSON")
     parser.add_argument("--archive2", type=Path)
     try:
         run(parser.parse_args())

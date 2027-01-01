@@ -16,3 +16,5 @@ Match both printed hashes. Only when authorized and paused, replace --dry-run wi
 Exit through the main menu. After each launch verify automatic rollback, profile and runtime hashes, pending state and process exit. On crash, loss of control or failed rollback stop launches, preserve diagnosis and follow documented recovery. Report automatic and manual recovery separately. Mark unobserved items NOT VERIFIED. Never claim a console pass from Steam.
 
 For dialogue_readability follow the doorstep comparison in docs/workshop071.uk.md. Capture the same line in bright and dark conditions where possible. Report visibility, wrapping and clipping separately from cue content.
+
+For 0.7.1 RC2 follow docs/rc2.uk.md before any action. Its private corrections workflow supersedes the RC1 counts and commands. Use --corrections with the same reviewed file for RC2 review, build and verify. Include workshop071_descriptions. The managed baseline profile is the published H3 control for dialogue_readability only. Keep the corrections JSON and evidence private.

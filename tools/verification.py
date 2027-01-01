@@ -50,6 +50,7 @@ FULL = {
     "emitter_requirements": WORK | PERKS,
     "workshop_37": WORK,
     "workshop071_names": WORK,
+    "workshop071_descriptions": WORK | {"terminal"},
     "workshop071_cues": WORK | {"hud"},
     "workshop_terminal": WORK | {"workshop03", "terminal"},
     "cages_neon_containers": WORK,
@@ -191,7 +192,7 @@ def decide(root, runs, env, current, groups, mode, baseline=None, *, package=Non
     if mode == "focused":
         if package == rp.WORKSHOP_PATCH:
             require("workshop_37" in focused070(env), "0.7.1 requires Wasteland Workshop")
-            selected = {"dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
+            selected = {"workshop071_descriptions", "dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
         else:
             selected = focused070(env)
         groups = {k: v for k, v in groups.items() if k in selected}

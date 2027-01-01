@@ -52,6 +52,36 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_workshop_patch_managed_baseline(self):
+        from tools import workshop071 as ww
+        self.folder.parent.rename(self.build / "profiles/baseline")
+        data = self.build / "artifacts/baseline/ck/Data"
+        data.mkdir(parents=True)
+        paths = {k: self.build / k / "Fallout4" for k in ("local", "documents")}
+        for folder in paths.values():
+            folder.mkdir(parents=True)
+        (paths["documents"] / "F4UA-Test").mkdir()
+        for name in ww.SOURCE:
+            (data / name).write_bytes(name.encode())
+
+        def crash(_, trace):
+            self.assertEqual((self.data / rp.phase54.ARCHIVE).read_bytes(), rp.phase54.ARCHIVE.encode())
+            trace["exit_hex"] = "0xC0000005"
+            raise ValueError("game exit")
+
+        with patch.dict(ww.SOURCE, {n: rp.sha(n.encode()) for n in ww.SOURCE}), patch.object(
+                rp, "known_folders", return_value=paths), patch.object(rp, "launch", side_effect=crash) as game:
+            with self.assertRaisesRegex(ValueError, "game exit"):
+                rp.session(self.build, self.state, "full", rp.H3, managed=True)
+            self.clean()
+            trace = json.loads(next(self.state.glob("*/session.json")).read_bytes())
+            self.assertEqual(trace["exit_hex"], "0xC0000005")
+            self.assertFalse(trace["verified_exit"])
+            (data / rp.phase54.ARCHIVE).write_bytes(b"wrong")
+            with self.assertRaisesRegex(ValueError, "source mismatch"):
+                rp.session(self.build, self.state, "full", rp.H3, managed=True)
+            game.assert_called_once()
+
     def test_workshop_patch_pin_and_rollback(self):
         from tools import workshop071 as ww
         folder = self.build / "profiles" / rp.WORKSHOP_PATCH
@@ -488,7 +518,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2, 2])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2, 2, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):

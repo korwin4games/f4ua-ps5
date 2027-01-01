@@ -36,6 +36,8 @@ PROFILES = {
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
 WORKSHOP_PATCH = "candidate"
+H3 = "baseline"
+PROFILES[H3] = {key: "verified-h3" for key in BASE}
 PERKS = "perks-070"
 CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
@@ -362,10 +364,14 @@ def validate(build, paths, runtime, profile):
         sources.update(candidate_pc(build))
     if profile == PERKS:
         sources.update(perks_pc(build))
+    if profile == H3:
+        from tools.workshop071 import source
+        baseline = source(directory(build, "artifacts"))
+        sources.update({name: baseline[name] for name in BASE})
     if profile == WORKSHOP_PATCH:
         sources.update(workshop_pc(build))
     for name, expected in PROFILES[profile].items():
-        if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH):
+        if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH, H3):
             print("Integrated PC SHA-256", name, sha(sources[name]))
             continue
         if profile == UNIFIED and name == phase54.ARCHIVE:
@@ -515,6 +521,9 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
         value = observed[name]
         if name not in CONFIG:
             expected = PROFILES[profile][name]
+            if profile == H3:
+                from tools.workshop071 import SOURCE
+                expected = SOURCE[name]
             if profile == CANDIDATE:
                 expected = sha(candidate_sources[name])
             if profile in (PERKS, WORKSHOP_PATCH):
@@ -629,6 +638,26 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
+def observe_focus(trace, pid):
+    """Sample foreground ownership only. No input or window titles."""
+    if os.name != "nt":
+        return
+    import ctypes
+    try:
+        user = ctypes.WinDLL("user32")
+        user.GetForegroundWindow.restype = ctypes.c_void_p
+        hwnd = user.GetForegroundWindow()
+        owner = ctypes.c_ulong()
+        if hwnd:
+            user.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
+        active = owner.value == pid if owner.value else None
+        events = trace.setdefault("focus_samples", [])
+        if not events or events[-1]["active"] != active:
+            events.append(dict(utc=utc(), active=active))
+    except (AttributeError, OSError):
+        trace["focus_unavailable"] = True
+
+
 def launch(game, trace=None):
     if trace is None:
         trace = {}
@@ -647,6 +676,8 @@ def launch(game, trace=None):
                 print("Verified game PID", pid, image, flush=True)
                 seen.add(pid)
                 trace["verified_pids"] = sorted(seen)
+        if process.pid in images:
+            observe_focus(trace, process.pid)
         if images or process.poll() is None:
             quiet = None
         elif quiet is None:

@@ -54,6 +54,7 @@ class Patch(unittest.TestCase):
         self.master = plugin([ww.audit.BASE],
             group(b"MISC", *(simple(b"MISC", 0x01000000 + form, sid)
                              for sid, (form, _) in ww.NAMES.items())),
+            group(b"COBJ", record(b"COBJ", 0, 0x01000CCC, field(b"DESC", struct.pack("<I", 1)))),
             group(b"INFO", *(record(b"INFO", 0, form, field(b"NAM1", struct.pack("<I", sid)))
                              for (_, sid), form in ww.pilot.CUES.items())))
         path = root / ww.ua.OWNER
@@ -109,6 +110,29 @@ class Patch(unittest.TestCase):
                         expected = ww.NAMES[sid][1].encode()
                     self.assertEqual(after[kind][sid], expected)
 
+    def test_private_rc2_overlay(self):
+        row = dict(kind=".dlstrings", id="00000001", bindings=[ww.ua.OWNER + ":000CCC COBJ.DESC"],
+                   original="description", before="description", after="Пастка з шипами")
+        path = self.args.data / "corrections.json"
+        self.args.corrections = path
+        for items in ([], [row, row], [dict(row, before="stale")], [dict(row, bindings=[])],
+                      [dict(row, after="Шипи %s")], [dict(row, id="00000002")]):
+            path.write_text(json.dumps(items))
+            with self.assertRaises(ValueError):
+                ww.run(self.args)
+            self.assertFalse(self.dest.exists())
+        path.write_text(json.dumps([row]))
+        ww.run(self.args)
+        self.args.action = "verify"
+        ww.run(self.args)
+        report = json.loads((self.dest / "manifest.json").read_bytes())
+        self.assertEqual(report["revision"], "RC2")
+        self.assertEqual(report["corrections_sha256"], ww.sha(path.read_bytes()))
+        self.assertEqual(sum(x["changed"] for x in report["inventory"]), 8)
+        for name in ww.current_package.ALL - {ww.pkg.PLUGIN}:
+            data = (self.dest / ww.DATA / name).read_bytes()
+            self.assertEqual(ww.tables(ww.ua.decode(data)[1])[".dlstrings"][1], row["after"].encode())
+
     def test_hud_guards_and_rounding(self):
         changed, info = ww.subtitles.patch(hud(b"pc", 505))
         self.assertEqual(info["after_twips"], 556)
@@ -158,7 +182,7 @@ class Patch(unittest.TestCase):
         env = dict(platform="ps4", runtime="full", dlcs="DLCCoast.esm,DLCworkshop01.esm")
         def select():
             return {r["scenario"] for r in qa.decide(self.parent, [], env, {}, {**qa.BASE, **qa.FULL}, "focused", package=ww.LABEL)}
-        self.assertEqual(select() - set(qa.ALWAYS), {"dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"})
+        self.assertEqual(select() - set(qa.ALWAYS), {"workshop071_descriptions", "dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"})
         env["dlcs"] = "DLCCoast.esm"
         with self.assertRaisesRegex(ValueError, "requires Wasteland"):
             select()
