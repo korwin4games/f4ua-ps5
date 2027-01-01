@@ -13,4 +13,4 @@ For authorized release preparation, draft releases/X.Y.Z.md in Ukrainian and Eng
 
 Follow the merge and publication sequence in AGENTS.md. Treat installation, merge, Upload, Publish and advancing VERSION as separate actions. Require the applicable user authorization and actual live confirmation before updating VERSION on main. Do not create another release if automation already handled it.
 
-For 0.7.1 track the open dialogue readability item in docs/workshop071.md separately from the seven Workshop edits. Do not claim it has shipped based on a text-only build or subtitle cue checks.
+For 0.7.1 require independent dialogue_readability evidence before claiming the stronger outline and 10% scale work in game.

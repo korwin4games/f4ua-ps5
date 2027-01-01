@@ -27,6 +27,7 @@ BASE = {
     "upgrade_066": set(),
     "vault111_checkpoint": {"loading", "hud"},
     "vault111_new_game": {"loading", "hud"},
+    "dialogue_readability": {"hud"},
     "subtitles_flash": {"hud"},
     "subtitles_day_night": {"hud"},
     "pipboy_acquire_reload": {"pipboy", "hud"},
@@ -190,7 +191,7 @@ def decide(root, runs, env, current, groups, mode, baseline=None, *, package=Non
     if mode == "focused":
         if package == rp.WORKSHOP_PATCH:
             require("workshop_37" in focused070(env), "0.7.1 requires Wasteland Workshop")
-            selected = {"workshop071_names", "workshop071_cues", "emitter_requirements"}
+            selected = {"dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
         else:
             selected = focused070(env)
         groups = {k: v for k, v in groups.items() if k in selected}

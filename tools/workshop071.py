@@ -8,7 +8,7 @@ import zipfile
 
 from tools import base_assets, base_records, current_package, perks070, phase42 as pilot
 from tools import phase4_audit as audit, phase54 as pkg, ps4_diagnostics, table_syntax
-from tools import unified_archive as ua
+from tools import unified_archive as ua, subtitles071 as subtitles
 from tools.phase12_inputs import file_sha, parse_tables, sha
 from tools.run_profile import child, directory, regular, require
 
@@ -95,7 +95,7 @@ def review(master, english, prior, edits):
     return pilot.json_bytes(rows)
 
 
-def patch(blob, prior, edits):
+def patch(blob, prior, edits, hud_report=None):
     rows, members = ua.decode(blob)
     require(tables(members) == prior, "platform table mismatch")
     expected = {k: dict(v) for k, v in prior.items()}
@@ -107,6 +107,11 @@ def patch(blob, prior, edits):
     for path, kind in PATHS.items():
         if expected[kind] != prior[kind]:
             members[path] = base_assets.encode_table(kind, expected[kind])
+    hud = subtitles.sub.HUD
+    require(hud in members, "missing H3 HUD")
+    members[hud], details = subtitles.patch(members[hud])
+    if hud_report is not None:
+        hud_report.update(details)
     packed = base_assets.pack(io.BytesIO(blob), list(enumerate(rows)), members)
     new_rows, decoded = ua.decode(packed)
     require(decoded == members and [r[0] for r in rows] == [r[0] for r in new_rows]
@@ -131,12 +136,14 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
     edits = plan(master, english, parse_tables(raw_ua), prior)
     if review_only:
         return review(master, english, prior, edits)
+    hud_reports = {}
     payload = {pkg.PLUGIN: original[pkg.PLUGIN]}
     for name in (pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE):
-        payload[name] = patch(original[name], prior, edits)
+        payload[name] = patch(original[name], prior, edits, hud_reports.setdefault(name, {}))
     require(archive2.is_absolute() and archive2.name.lower() == "archive2.exe", "expected CK Archive2.exe")
     xbox = pkg.build_xbox_archive(payload[pkg.ARCHIVE], regular(archive2))
     require(ua.decode(xbox)[1] == ua.decode(payload[pkg.ARCHIVE])[1], "Xbox mismatch")
+    hud_reports[pkg.XBOX_ARCHIVE] = hud_reports[pkg.ARCHIVE]
     payload[pkg.XBOX_ARCHIVE] = xbox
     output = {DATA + n: b for n, b in payload.items()}
     output[ZIP] = pkg.mod_manager_zip(payload)
@@ -149,7 +156,7 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
             new = edits.get((kind, sid), old)
             inventory.append(dict(kind=kind, id=f"{sid:08X}", before=sha(old), after=sha(new),
                                   changed=old != new, same_as_english=new == english[kind][sid]))
-    report = dict(case=LABEL, private=True, version="0.7.1", source_sha256=SOURCE,
+    report = dict(case=LABEL, private=True, version="0.7.1", source_sha256=SOURCE, subtitles=hud_reports,
                   sha256={k: sha(v) for k, v in output.items()}, inventory=inventory)
     output["manifest.json"] = pilot.json_bytes(report)
     output["SHA256SUMS"] = "".join(f"{sha(v)}  {k}\n" for k, v in sorted(output.items())).encode()

@@ -12,3 +12,5 @@ Inspect for private assets, destructive operations, new dependencies, path trave
 For 0.7.1 check tools/workshop071.py against docs/workshop071.uk.md. Confirm that the pinned baseline, five labels, two dialogue cues, untouched records, other DLC and UI are protected. Check whether the proof actually demonstrates visible text. Include a review of the skill routing and forbidden side effects during the rehearsal. Use existing evidence when sufficient.
 
 Return findings by severity with file and line or artifact path, observed impact and actionable correction. If none, state the residual coverage gaps. A review request alone does not authorize fixes, installation, merge or publication.
+
+Check tools/subtitles071.py and the HUD readback separately from Workshop tables. Require a visible comparison for dialogue_readability.

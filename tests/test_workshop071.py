@@ -17,10 +17,25 @@ def encode(tables):
     return {kind: ww.base_assets.encode_table(kind, values) for kind, values in tables.items()}
 
 
+def hud(label, size=500, flags=1, duplicate=False):
+    def tag(kind, body):
+        return struct.pack("<HI", kind*64+63, len(body)) + body
+    def field(fid, height):
+        return tag(37, struct.pack("<H", fid) + b"\x08\x00" + (b"\0\x80$MAIN_Font\0" if flags == 128 else bytes([flags, 0, 3, 0])) +
+                   struct.pack("<H", height) + label + b"\0")
+    sprite = struct.pack("<HH", 577, 1)
+    for fid, (depth, name) in ww.subtitles.sub.FIELDS.items():
+        sprite += tag(70, b"\x26\x01" + struct.pack("<HH", depth, fid) + b"\0" +
+                      name + b"\0" + ww.subtitles.h3.STRONG)
+    raw = (b"\x08\x00" + bytes(4) + field(575, size)*(1+duplicate) + field(576, 460)
+           + tag(39, sprite + bytes(2)) + bytes(2))
+    return b"FWS\x0b" + struct.pack("<I", len(raw)+8) + raw
+
+
 def archive(tables, ui):
     raw = encode(tables)
     members = {path: raw[kind] for path, kind in ww.PATHS.items()}
-    members[b"interface/hudmenu.swf"] = ui
+    members[b"interface/hudmenu.swf"] = hud(ui)
     for stem in (b"fallout4", b"dlcnukaworld"):
         members[b"strings/" + stem + b"_en.strings"] = ww.base_assets.encode_table(
             ".strings", {0x1E3: b"other", 0x31954: b"perk"})
@@ -82,7 +97,10 @@ class Patch(unittest.TestCase):
         self.assertEqual(sum(r["changed"] for r in report["inventory"]), 7)
         for name in ww.current_package.ALL - {ww.pkg.PLUGIN}:
             members = ww.ua.decode(payload[name])[1]
-            self.assertEqual(members[b"interface/hudmenu.swf"], b"ps" if name == ww.pkg.PLAYSTATION_ARCHIVE else b"pc")
+            label = b"ps" if name == ww.pkg.PLAYSTATION_ARCHIVE else b"pc"
+            raw = ww.subtitles.ui_swf.movie_data(members[ww.subtitles.sub.HUD])
+            self.assertEqual(raw, hud(label, 550)[8:].replace(ww.subtitles.h3.STRONG, ww.subtitles.EDGE))
+            self.assertEqual(report["subtitles"][name]["after_twips"], 550)
             after = ww.tables(members)
             for kind, values in self.old.items():
                 for sid, value in values.items():
@@ -90,6 +108,17 @@ class Patch(unittest.TestCase):
                     if kind == ".strings" and sid in ww.NAMES:
                         expected = ww.NAMES[sid][1].encode()
                     self.assertEqual(after[kind][sid], expected)
+
+    def test_hud_guards_and_rounding(self):
+        changed, info = ww.subtitles.patch(hud(b"pc", 505))
+        self.assertEqual(info["after_twips"], 556)
+        aliased, heights = ww.subtitles.patch(hud(b"alias", flags=128))
+        self.assertEqual(heights["after_twips"], 550)
+        self.assertEqual(ww.subtitles.ui_swf.movie_data(aliased),
+                         hud(b"alias", 550, flags=128)[8:].replace(ww.subtitles.h3.STRONG, ww.subtitles.EDGE))
+        for movie in (changed, hud(b"pc", flags=0), hud(b"pc", duplicate=True)):
+            with self.assertRaises(ValueError):
+                ww.subtitles.patch(movie)
 
     def test_private_review_has_bindings_and_no_output_switch(self):
         edits = ww.plan(self.master, self.english, self.ua, self.old)
@@ -128,8 +157,8 @@ class Patch(unittest.TestCase):
     def test_focus_excludes_other_dlc(self):
         env = dict(platform="ps4", runtime="full", dlcs="DLCCoast.esm,DLCworkshop01.esm")
         def select():
-            return {r["scenario"] for r in qa.decide(self.parent, [], env, {}, qa.FULL, "focused", package=ww.LABEL)}
-        self.assertEqual(select() - set(qa.ALWAYS), {"workshop071_names", "workshop071_cues", "emitter_requirements"})
+            return {r["scenario"] for r in qa.decide(self.parent, [], env, {}, {**qa.BASE, **qa.FULL}, "focused", package=ww.LABEL)}
+        self.assertEqual(select() - set(qa.ALWAYS), {"dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"})
         env["dlcs"] = "DLCCoast.esm"
         with self.assertRaisesRegex(ValueError, "requires Wasteland"):
             select()

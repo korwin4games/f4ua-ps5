@@ -15,6 +15,8 @@ Check each exit code, test count and skips. A zero-test selection is a coverage 
 
     python -B -m tools.verification plan --package candidate --context "$context" --mode focused
 
-Save the plan as UTF-8. For 0.7.1 allow gameplay only for workshop071_names, workshop071_cues and emitter_requirements. Keep mandatory integrity actions separate. Investigate unexpected scenarios before launch. Execute RUN once, cite proof for INHERIT, leave PENDING open. For partial results use only missing examples. If no gameplay RUN remains, skip launching. Never infer a pass from a missing screenshot or identical version label.
+Save the plan as UTF-8. For 0.7.1 allow gameplay only for dialogue_readability, workshop071_names, workshop071_cues and emitter_requirements. Keep mandatory integrity actions separate. Investigate unexpected scenarios before launch. Execute RUN once, cite proof for INHERIT, leave PENDING open. For partial results use only missing examples. If no gameplay RUN remains, skip launching. Never infer a pass from a missing screenshot or identical version label.
 
 After observations, use the record schema in docs/verification.md. Bind $commit to the tested full SHA and $results to the reviewed result JSON, then run `python -B -m tools.verification record --package candidate --context "$context" --commit "$commit" --results "$results"` for 0.7.1. Preserve previous entries. Report newly observed, inherited and outstanding cases separately.
+
+The dialogue_readability case depends on the HUD. Check the changed dialogue separately from subtitle cues.

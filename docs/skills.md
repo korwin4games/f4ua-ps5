@@ -32,3 +32,5 @@ $f4ua Проведи приватну перевірку 0.7.1 за docs/worksho
 Test three routing boundaries by reasoning only. A translation-only audit must not build. A plan with all gameplay inherited must not launch. An assessment of readiness must not install or publish. Report routing failures independently of game failures.
 
 Перевір три граничні запити без виконання побічних дій. Аудит тексту завершується до пакування. План без ігрових RUN пропускає запуск. Оцінка готовності не встановлює й не публікує пакет. Не зараховуй читання інструкції як виконання дії.
+
+For 0.7.1 include dialogue_readability alongside Workshop checks. / Для 0.7.1 окремо перевір dialogue_readability за docs/workshop071.uk.md.

@@ -18,3 +18,5 @@ Read the selected sibling SKILL.md files from .agents/skills/ and follow their i
 For the 0.7.1 Medium QA rehearsal read docs/workshop071.uk.md once. Use all eight stages above. DLC is an audit of the installed Workshop module, release is a read-only assessment, cleanup is audit only. Do not install, edit tracked files, retest completed gameplay, migrate storage, merge or publish. Save one shared session directory under build/evidence/qa. Carry forward the verified commit, environment, label, hashes, RUN list and observations. Never rerun a completed command merely because two stages reference it.
 
 Report in Ukrainian. Track each selected skill by name, inputs, action, evidence and outcome. Distinguish discovered by Codex, read manually, executed, skipped and blocked. Report progress against the selected tasks. Separate skill execution, game results and release readiness.
+
+Include dialogue_readability in the 0.7.1 rehearsal. Use the updated HUD build, retain seven Workshop edits and keep all unrelated results.
