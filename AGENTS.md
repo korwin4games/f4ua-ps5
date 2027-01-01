@@ -20,6 +20,15 @@ Resolve translations against the exact owning master, table kind, string ID, rec
 
 Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
 
+## Verification planning for Unified candidates
+
+Use [the private verification registry](docs/verification.md) after package verification and before runtime work. Codex prepares the context and records reviewed results in the original project root. Keep the registry, stable setup snapshots, plans and evidence private under build/evidence. Never destroy or overwrite prior evidence. Register historical checks oldest first, once, only when the original evidence, tested artifact hashes, scope and environment are established.
+
+- Default to Delta for iterative fixes. Pass the last verified comparable package as --baseline where available. Compare decoded members, ESP and actual environment. A new commit or archive hash alone does not justify replaying all routes. Use Regression for integration milestones (delta plus smoke), Release for explicit final qualification (all applicable checks and the approved platform matrix). Preserve explicitly requested checks and deferred scope.
+- Run install.cmd qa plan per context. Save the JSON, explain selection and execute RUN within existing permissions. Group checks on compatible saves and use verified checkpoints. Resume partial coverage at the missing steps. Do not replay INHERIT. Keep PENDING open without credit. Escalate to RUN if a relevant dependency, scenario definition, platform, profile or symptom is missing from the model. Never treat a planning error as permission to skip checks.
+- Always verify preflight, tests, package integrity, rollback after each launch and final integrity. Keep all safety gates below. A plan never authorizes launching, publishing or cleanup. Keep console models, languages, DLC sets and controls separate. A checkpoint cannot establish a new-game pass.
+- After evidence is final, use install.cmd qa record for actual observations only. Report new PASS, inherited PASS with source, FAIL, partial and unverified checks separately. Never re-record inherited results as fresh passes. Registry coverage alone cannot authorize a release.
+
 ## Automatic cleanup after successful testing
 
 After all required tests for a run pass, close writers, verify rollback and the retained packages, and finish the evidence manifests. Automatically run `cleanup.cmd --safe --passed RUN` once for each disposable duplicate Phase 4 output created by that run (on other hosts use `python -B tools/cleanup.py --safe --passed RUN`). RUN is the exact direct child name under `build/phase4`. Keep the canonical output unmarked. Check the exit status and report removals, protected copies and the measured free space change. A cleanup error must be reported separately from test results.

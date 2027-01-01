@@ -26,6 +26,8 @@ def launch(argv):
     first = argv[0]
     if first == "ps4test":
         return subprocess.run([sys.executable, "-B", "-m", "tools.ps4_diagnostics", *argv[1:]], cwd=ROOT).returncode
+    if first == "qa":
+        return subprocess.run([sys.executable, "-B", "-m", "tools.verification", *argv[1:]], cwd=ROOT).returncode
     if first == "perks070":
         return subprocess.run([sys.executable, "-B", "-m", "tools.phase4326", "--perks", *argv[1:]], cwd=ROOT).returncode
     if first == "candidate070":
