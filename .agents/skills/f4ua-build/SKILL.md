@@ -1,6 +1,6 @@
 ---
 name: f4ua-build
-description: Build or verify a Unified F4UA ESP, PC/Xbox/PlayStation archives and PC ZIP. Handle explicit CK staging and installation requests.
+description: Build or verify a Unified F4UA ESP, PC/Xbox/PlayStation archives and PC ZIP. Install the verified candidate after successful QA or on explicit CK handoff.
 ---
 
 # Build and handoff
@@ -14,7 +14,7 @@ For 0.7.1 follow docs/workshop071.uk.md. Require its semantic review and three t
 
 For verify-only run the second command only. Build also updates build/current. Never delete a conflicting candidate, never use stale current on failure. Verify the manifest, SHA256SUMS, four CK files, PC ZIP members and build/current/Data. Check the minimal ESP byte identity, 619 ID inventory, seven initial edits plus 23 reviewed RC2 corrections, 589 unchanged values, other DLC, unaffected UI and decoded PC/Xbox parity. Record platform hashes and ZIP path. Packaging is not console runtime evidence.
 
-For QA or build-only stop here. For requested CK-ready installation follow AGENTS.md, run .\install.cmd once without arguments and compare readback and receipt against source hashes. Report actual CK path and backup. No CK clone, Upload or Publish.
+During QA wait for all selected checks and final recovery before installation. Follow AGENTS.md “Automatic installation after candidate QA” even for a reused build. Skip build-only, verify-only and explicit opt-outs. On PASS match build/current/Data and its manifest to the exact tested hashes. Run `.\install.cmd` once without arguments from the root. Require exit code 0 and verify the receipt and installed SHA-256 for every file (shared ESP and PC, PS, Xbox BA2 for a full package). Report destination, actual CK path and backup. Stop on mismatch or refusal. Never force a copy, clone or launch CK, Upload or Publish.
 
 For 0.7.1 allow only the targeted HUD exception alongside the 30 table edits. Check manifest subtitles for all archives, 110% rounded dialogue height and unchanged speaker size. Never reuse a text-only candidate.
 

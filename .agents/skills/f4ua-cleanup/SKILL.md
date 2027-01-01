@@ -5,6 +5,8 @@ description: Audit F4UA build storage, run Windows preflight and verify closure.
 
 # Storage and session integrity
 
+Before the automatic installation after candidate QA, report the final doctor and audit results, pending count and remaining game or editor processes. Leave installation to $f4ua-build. Preserve the tested handoff and backups.
+
 Read docs/doctor.md, docs/cleanup.md and docs/build-layout.md. Distinguish audit, ordinary post-test cleanup and explicit migration. In QA use audit only. Work at the original root and check ownership with the previously trusted SID. Do not repair ACLs, recreate .git or provision game copies.
 
 Before and after testing record Git status and HEAD, disk free space, pending transactions, game/editor state, protected hashes and canonical vanilla/full installations. Run doctor.cmd using the trusted SID and these read-only checks:

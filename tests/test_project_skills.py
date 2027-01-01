@@ -52,3 +52,20 @@ class ProjectSkills(unittest.TestCase):
             self.assertIn(case, skill("f4ua-test"))
         self.assertIn("read-only", skill("f4ua"))
         self.assertIn("audit only", skill("f4ua-cleanup"))
+
+    def test_automatic_install_after_candidate_qa(self):
+        rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        gate = rules.split("## Automatic installation after candidate QA", 1)[1].split("\n## ", 1)[0]
+        for term in ("automatically run", "verified inherited PASS", "partial",
+                     "automatic rollback", "no pending transactions", "verify-only",
+                     "destination SHA-256", "receipt"):
+            self.assertIn(term, gate)
+        for name in ("f4ua", "f4ua-build", "f4ua-test", "f4ua-runtime",
+                     "f4ua-cleanup", "f4ua-release"):
+            self.assertIn("automatic installation after candidate qa", skill(name).lower())
+        for path in ("docs/skills.md", "docs/rc3.md", "docs/rc3.uk.md"):
+            self.assertIn("Automatic installation after candidate QA",
+                          (ROOT / path).read_text(encoding="utf-8"))
+        self.assertIn(r".\install.cmd", skill("f4ua-build"))
+        self.assertNotIn("For QA or build-only stop here", skill("f4ua-build"))
+        self.assertNotIn("Do not install,", skill("f4ua"))

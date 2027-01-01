@@ -5,7 +5,7 @@ description: Assess F4UA release readiness or prepare an explicitly requested ve
 
 # Release decision
 
-Read AGENTS.md, ROADMAP.md and VERSION. Establish the published version, candidate SHA, intended platforms and requested authority. For private QA, only assess readiness. Do not modify VERSION, notes, baseline or refs. Do not run install.cmd, upload, publish, tag or merge during the 0.7.1 rehearsal.
+Read AGENTS.md, ROADMAP.md and VERSION. Establish the published version, candidate SHA, intended platforms and requested authority. For private QA, only assess readiness. Do not modify VERSION, notes, baseline or refs. Leave automatic installation after candidate QA to $f4ua-build under AGENTS.md. Readiness assessment alone never triggers installation. Do not upload, publish, tag or merge during QA.
 
 Compare baseline and candidate manifests, verified ZIP and platform hashes, focused plan, actual evidence, code review, launch and recovery results. Identify blocking defects, missing proof and deferred work separately. A successful build alone never closes gameplay checks. Return separate decisions for the requested fixes, Steam, each affected console and publication. Unknown required evidence stays open.
 

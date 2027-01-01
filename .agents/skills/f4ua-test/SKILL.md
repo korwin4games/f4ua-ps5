@@ -5,6 +5,8 @@ description: Select focused F4UA automated and gameplay checks using the verific
 
 # Focused checks
 
+For candidate QA report the agreed scope and verified results to $f4ua-build under AGENTS.md “Automatic installation after candidate QA”. Any required PARTIAL, missing evidence or failure blocks installation. A standalone test selection or unit test run never triggers it.
+
 Read docs/verification.md and the version guide. Inspect the actual code and package delta. Select the smallest tests that exercise it. Do not substitute a full suite for an absent plan. For 0.7.1 use docs/workshop071.uk.md and run these once before building:
 
     python -B -m unittest discover -s tests -p test_workshop071.py

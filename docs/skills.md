@@ -11,19 +11,19 @@ Open the trusted project root after updating the checkout. Check the skill picke
 | $f4ua-dlc | Audit ownership / Власники, прив’язки, відсутність залежностей |
 | $f4ua-translation | Check semantics / Перевірка п’яти назв і двох позначок |
 | $f4ua-test | Select checks / Цільові тести до збірки та план після verify |
-| $f4ua-build | Verify private package / Пакет і current без встановлення |
+| $f4ua-build | Verify and install after QA / Перевірка пакета й автоматичне встановлення після тестів |
 | $f4ua-runtime | Steam full RUN only / Лише відкриті сценарії |
 | $f4ua-review | Review diff and evidence / Аналіз змін та доказів |
 | $f4ua-release | Readiness only / Оцінка готовності без публікації |
 
 ## Private QA / Приватне тестування
 
-Read [the version guide](workshop071.md) and [Ukrainian procedure](workshop071.uk.md). Run the [registry](verification.md) commands directly. Only the authorized build updates candidate and current. Never call install.cmd in this rehearsal. Managed gameplay needs session approval and a verified backup and sync pause.
+Read [the version guide](workshop071.md) and [Ukrainian procedure](workshop071.uk.md). Run the [registry](verification.md) commands directly. Only the authorized build updates candidate and current. After successful candidate QA follow AGENTS.md “Automatic installation after candidate QA”. Run the root installer once through $f4ua-build. Managed gameplay needs session approval and a verified backup and sync pause.
 
 Промпт для перевірки в основному каталозі після підтвердження SHA гілки:
 
 ~~~text
-$f4ua Проведи приватну перевірку 0.7.1 за docs/workshop071.uk.md і docs/skills.md.
+$f4ua Проведи приватну перевірку 0.7.1 RC3 за docs/rc3.uk.md і docs/skills.md.
 Перевір виявлення дев’яти скілів і маршрутизацію до восьми спеціалізованих інструкцій.
 Виконай python -B -m unittest discover -s tests -p test_project_skills.py -v до першої збірки.
 Виконуй тільки погоджені операції. У звіті вкажи спосіб завантаження кожного скіла, дію, результат і доказ.
@@ -33,4 +33,4 @@ Test three routing boundaries by reasoning only. A translation-only audit must n
 
 Перевір три граничні запити без виконання побічних дій. Аудит тексту завершується до пакування. План без ігрових RUN пропускає запуск. Оцінка готовності не встановлює й не публікує пакет. Не зараховуй читання інструкції як виконання дії.
 
-For 0.7.1 include dialogue_readability alongside Workshop checks. / Для 0.7.1 окремо перевір dialogue_readability за docs/workshop071.uk.md.
+For RC3 follow [the focused plan](rc3.md). / Для RC3 використовуй [цільовий план](rc3.uk.md). Після успішної перевірки та автоматичного відкату встанови пакет через install.cmd без параметрів.

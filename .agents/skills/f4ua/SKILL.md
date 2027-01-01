@@ -14,8 +14,9 @@ Read the selected sibling SKILL.md files from .agents/skills/ and follow their i
 3. $f4ua-build for packaging and verification. $f4ua-test for targeted checks and the registry plan. Run prerequisite tests before packing when the version guide requires it.
 4. $f4ua-runtime only for authorized RUN cases. If blocked, continue independent static review and report missing observations.
 5. $f4ua-review for the diff and evidence, $f4ua-release for readiness or explicitly requested release steps, then $f4ua-cleanup for final integrity.
+6. After successful candidate QA, automatically route the tested package to $f4ua-build for installation once under AGENTS.md “Automatic installation after candidate QA”. No separate request is needed. Respect explicit opt-outs. Report installation independently of publication readiness.
 
-For the 0.7.1 Medium QA rehearsal read docs/workshop071.uk.md once. Use all eight stages above. DLC is an audit of the installed Workshop module, release is a read-only assessment, cleanup is audit only. Do not install, edit tracked files, retest completed gameplay, migrate storage, merge or publish. Save one shared session directory under build/evidence/qa. Carry forward the verified commit, environment, label, hashes, RUN list and observations. Never rerun a completed command merely because two stages reference it.
+For the 0.7.1 Medium QA rehearsal read docs/workshop071.uk.md once. Use all eight stages above. DLC is an audit of the installed Workshop module, release is a read-only assessment, cleanup is audit only. Do not edit tracked files, retest completed gameplay, migrate storage, merge or publish. Save one shared session directory under build/evidence/qa. Carry forward the verified commit, environment, label, hashes, RUN list and observations. Never rerun a completed command merely because two stages reference it.
 
 Report in Ukrainian. Track each selected skill by name, inputs, action, evidence and outcome. Distinguish discovered by Codex, read manually, executed, skipped and blocked. Report progress against the selected tasks. Separate skill execution, game results and release readiness.
 
