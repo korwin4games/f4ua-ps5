@@ -160,13 +160,13 @@ def unpacked_digest(path):
     return result.hexdigest()
 
 
-def preserve(src, dest, digest):
+def preserve(src, dest, digest, reader=regular):
     if not os.path.lexists(dest):
-        require(shutil.disk_usage(dest.parent).free > regular(src).stat().st_size * 1.01 + 64 * 1024**2,
+        require(shutil.disk_usage(dest.parent).free > reader(src).stat().st_size * 1.01 + 64 * 1024**2,
                 "insufficient space for verified archive, retire smaller groups first")
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             staged = Path(tmp) / "object"
-            with regular(src).open("rb") as stream, staged.open("xb") as output:
+            with reader(src).open("rb") as stream, staged.open("xb") as output:
                 with gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=1, mtime=0) as zipped:
                     shutil.copyfileobj(stream, zipped, 1024 * 1024)
                 output.flush()

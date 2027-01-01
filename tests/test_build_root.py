@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools import build_root as br, cleanup, doctor
+from tools import build_root as br, cleanup, doctor, retire_worktree as retire
 
 
 class Root(unittest.TestCase):
@@ -33,21 +33,84 @@ class Root(unittest.TestCase):
     def token(self):
         return hashlib.sha256(br.encode(br.plan(self.root))).hexdigest()
 
-    def test_real_worktree_ignored_data_and_repeat(self):
-        tree = self.build / "pm173"
+    def checkout(self, moved=False):
+        tree = self.build / (br.DEST["pm173"] if moved else "pm173")
+        tree.parent.mkdir(exist_ok=True)
         br.git(self.root, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
         (tree / "build").mkdir()
         (tree / "build/save.fos").write_bytes(b"test")
-        head = br.tree_state(tree)
-        cleanup.main(["--compact-root"], root=self.root)
+        return tree
+
+    def pin(self):
+        return hashlib.sha256(br.encode(retire.plan(self.root, "pm173"))).hexdigest()
+
+    def test_real_worktree_ignored_data_and_repeat(self):
+        tree = self.checkout()
+        (tree / "extra.txt").write_bytes(b"test")
+        head = br.git(tree, "rev-parse", "HEAD").strip()
+        with self.assertRaisesRegex(ValueError, "retire"):
+            self.token()
+        cleanup.main(["--retire-worktree", "pm173"], root=self.root)
         self.assertTrue(tree.exists())
-        cleanup.main(["--compact-root", "--apply", self.token()], root=self.root)
-        dst = self.build / br.DEST["pm173"]
-        self.assertEqual(br.tree_state(dst), head)
-        self.assertEqual((dst / "build/save.fos").read_bytes(), b"test")
-        self.assertEqual((self.build / "evidence/history/workshop/report").read_bytes(), b"test")
+        token = self.pin()
+        cleanup.main(["--retire-worktree", "pm173", "--apply", token], root=self.root)
         self.assertFalse(tree.exists())
+        self.assertFalse(br.worktrees(self.root))
+        self.assertEqual(br.git(self.root, "rev-parse", "refs/f4ua/retired/pm173/" + head).strip(), head)
+        import json, gzip
+        mapping = json.loads((self.build / "evidence/migration" / token / "objects.json").read_bytes())
+        self.assertEqual(mapping["extra.txt"], mapping["build/save.fos"])
+        self.assertEqual(gzip.decompress((self.build / mapping["extra.txt"]).read_bytes()), b"test")
+        cleanup.main(["--compact-root", "--apply", self.token()], root=self.root)
+        self.assertEqual((self.build / "evidence/history/workshop/report").read_bytes(), b"test")
         self.assertEqual(br.plan(self.root)["entries"], [])
+
+    def test_retire_ten_and_verify_markers(self):
+        for name in br.TREES:
+            tree = self.build / name
+            br.git(self.root, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
+            (tree / "build").mkdir()
+            (tree / "build/Fallout4.exe").write_bytes(b"asset")
+            token = hashlib.sha256(br.encode(retire.plan(self.root, name))).hexdigest()
+            retire.run(self.root, name, token)
+        folder = self.build / "profiles"
+        folder.mkdir()
+        digest = hashlib.sha256(b"asset").hexdigest()
+        (folder / "resource-only.json").write_bytes(br.encode({"build/pm173/build/Fallout4.exe": digest}))
+        self.assertEqual(doctor.reviewed_assets(self.root, set(), set()), set())
+        cleanup.main(["--verify-retired"], root=self.root)
+        retire.object_path(self.build, digest).write_bytes(b"broken")
+        with self.assertRaises(ValueError):
+            retire.verify_all(self.root)
+
+    def test_moved_worktree(self):
+        tree = self.checkout(True)
+        retire.run(self.root, "pm173", self.pin())
+        self.assertFalse(tree.exists())
+
+    def test_changes_and_lock(self):
+        tree = self.checkout()
+        token = self.pin()
+        (tree / "build/new").touch()
+        with self.assertRaisesRegex(ValueError, "stale"):
+            retire.run(self.root, "pm173", token)
+        br.git(self.root, "worktree", "lock", str(tree))
+        with self.assertRaisesRegex(ValueError, "active"):
+            self.pin()
+        br.git(self.root, "worktree", "unlock", str(tree))
+        (tree / ".gitignore").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "tracked changes"):
+            self.pin()
+
+    def test_corrupt_object_and_unapproved_name(self):
+        tree = self.checkout()
+        with self.assertRaises(ValueError):
+            retire.plan(self.root, "../pm173")
+        digest = hashlib.sha256(b"test").hexdigest()
+        retire.object_path(self.build, digest, True).write_bytes(b"broken")
+        with self.assertRaises(ValueError):
+            retire.run(self.root, "pm173", self.pin())
+        self.assertTrue((tree / "build/save.fos").exists())
 
     def test_blocked_sibling_and_explicit_subset(self):
         (self.build / "phase99").mkdir()

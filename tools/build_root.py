@@ -47,12 +47,6 @@ def worktrees(root):
     return paths[1:]
 
 
-def tree_state(path):
-    require(Path(git(path, "rev-parse", "--show-toplevel").strip()) == path, "wrong worktree")
-    require(not git(path, "status", "--porcelain", "--untracked-files=normal"), f"dirty worktree: {path}")
-    return [git(path, "rev-parse", "HEAD").strip(), git(path, "rev-parse", "--abbrev-ref", "HEAD").strip()]
-
-
 def junction(path):
     info = path.lstat()
     require(os.name == "nt" and getattr(info, "st_reparse_tag", 0) == stat.IO_REPARSE_TAG_MOUNT_POINT,
@@ -63,7 +57,7 @@ def junction(path):
     return target
 
 
-def fingerprint(path, tree):
+def fingerprint(path):
     # A rename preserves ignored files, NTFS identities and hardlinks. Do not follow links.
     hashes = hashlib.sha256()
     stack = [path]
@@ -80,9 +74,7 @@ def fingerprint(path, tree):
             value = ["dir"]
         else:
             require(stat.S_ISREG(info.st_mode), f"special entry: {item}")
-            require(item.name.lower() != ".git" or (tree and key == ".git"), "nested Git metadata")
-            if tree and key == ".git":
-                continue  # Git owns its pointer file.
+            require(item.name.lower() != ".git", "nested Git metadata")
             value = ["file", info.st_size, rp.file_sha(item)]
         hashes.update(json.dumps([key, value]).encode() + b"\n")
     return hashes.hexdigest()
@@ -106,6 +98,10 @@ def plan(root, only=None):
     require(not child(state, "pending.json").exists(), "pending transaction")
     directory(directory(build, "artifacts"), "baseline")
     trees = worktrees(root)
+    if not only:
+        require(not trees, f"retire historical worktrees first: {trees}")
+        old = child(directory(build, "artifacts"), "trees")
+        require(not old.exists(), "leftover artifacts/trees")
     entries = []
     for src in sorted(build.iterdir()):
         name = src.name
@@ -122,14 +118,13 @@ def plan(root, only=None):
         require(not os.path.lexists(dst) and dst not in trees, f"occupied destination: {dst}")
         require(not any(t != src and t.is_relative_to(src) for t in trees), f"nested worktree: {src}")
         cleanup.untracked(root, src)
-        tree = name in TREES
-        require(tree == (src in trees), f"unexpected worktree registration: {src}")
+        require(name not in TREES and src not in trees, f"retire separately: {src}")
         if name == JUNCTION:
             proof = junction(src)
         else:
             directory(build, name)
-            proof = fingerprint(src, tree)
-        entries.append(dict(source=name, target=DEST[name], proof=proof, git=tree_state(src) if tree else None))
+            proof = fingerprint(src)
+        entries.append(dict(source=name, target=DEST[name], proof=proof))
     return dict(root=str(root), only=only, entries=entries)
 
 
@@ -162,17 +157,12 @@ def run(root, approved, only=None):
             src = build / name
             dst = destination(build, name, True)
             require(not os.path.lexists(dst), f"occupied destination: {dst}")
-            if row["git"]:
-                require(tree_state(src) == row["git"], "changed checkout")
-                git(root, "worktree", "move", str(src), str(dst))
-                require(dst in worktrees(root) and tree_state(dst) == row["git"], "verify Git registration")
+            if name == JUNCTION:
+                require(junction(src) == row["proof"], "changed junction")
             else:
-                if name == JUNCTION:
-                    require(junction(src) == row["proof"], "changed junction")
-                else:
-                    directory(build, name)
-                src.rename(dst)
-            proof = junction(dst) if name == JUNCTION else fingerprint(dst, bool(row["git"]))
+                directory(build, name)
+            src.rename(dst)
+            proof = junction(dst) if name == JUNCTION else fingerprint(dst)
             require(proof == row["proof"] and not os.path.lexists(src), f"verify moved data: {dst}")
             rp.write(child(journal, name + ".json"), encode(row))
         require(not plan(root, only)["entries"], "unexpected build entry")
