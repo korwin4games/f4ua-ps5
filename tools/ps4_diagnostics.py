@@ -1,7 +1,8 @@
-"""Build private PS4-edition A/B controls from 0.6.6 or Unified rc3. No staging."""
+"""Build private PS4-edition A/B controls from 0.6.6 or Unified rc3. Explicit H1 installation only."""
 import argparse
 import io
 import json
+import os
 from itertools import zip_longest
 from pathlib import Path
 import re
@@ -226,6 +227,38 @@ def hud_control(parent):
     return files
 
 
+def install_hud(build, files, restore=False):
+    from tools import base_port, run_profile
+    data = Path(os.environ.get("F4UA_DATA", phase54.DEFAULT_DATA))
+    require(data.is_absolute() and data.name.lower() == "data" and data.is_dir(),
+            "set F4UA_DATA to the existing Fallout 4 Data directory")
+    data = directory(data.parent, data.name)
+    for path in (data.parent / "Fallout4.exe", data.parent / "CreationKit.exe", data / "Fallout4.esm"):
+        require(path.is_file(), f"missing {path}")
+    state = directory(build, "profile-state", create=True)
+    with run_profile.lock(state):
+        run_profile.idle()
+        require(not child(state, "pending.json").exists(), "pending profile transaction")
+        prior = json.loads(files["manifest.json"])["source_sha256"]
+        payload, allowed = {}, {}
+        for name in (phase54.PLUGIN, phase54.ARCHIVE, phase54.PLAYSTATION_ARCHIVE):
+            path = child(data, name)
+            if path.exists():
+                regular(path)
+            blob = files["ck/Data/" + name]
+            if restore:
+                source = build / "phase4/perks070-rc3/ck/Data" / name
+                payload[name] = phase53.checked(regular(source), prior[name])
+                allowed[name] = {sha(blob)}
+            else:
+                payload[name] = blob
+                allowed[name] = set(base_port.KNOWN_INSTALLS.get(name, ())) | {prior[name]}
+        backup = directory(build, "ps4-ck-backups", create=True)
+        base_port.install_payload(payload, data, backup_root=backup, previous_hashes=allowed)
+        print("Installed", "rc3" if restore else "H1", data, flush=True)
+        print("Creation Kit:", data.parent / "CreationKit.exe")
+
+
 def run_hud(parent, args):
     require(not (args.cases or args.source or args.ps), "rc3 HUD cannot mix with 0.6.6 inputs")
     dest = child(parent, "ps4-rc3-hud-" + args.run)
@@ -244,8 +277,10 @@ def run_hud(parent, args):
             phase4326.verify(stage, files)
             stage.rename(dest)
     phase4326.verify(dest, files)
-    print("Private H1, no staging. Console NOT VERIFIED.", dest / "ck/Data")
+    print("Private H1. Console NOT VERIFIED.", dest / "ck/Data")
     print(files["SHA256SUMS"].decode(), end="")
+    if args.action in ("install", "restore-rc3"):
+        install_hud(parent.parent, files, restore=args.action == "restore-rc3")
 
 
 def run(args):
@@ -256,6 +291,7 @@ def run(args):
     parent = directory(build, "phase4", create=args.action == "build")
     if getattr(args, "rc3_hud", False):
         return run_hud(parent, args)
+    require(args.action in ("build", "verify"), "install and restore-rc3 require --rc3-hud")
     dest = child(parent, "ps4-066-" + args.run)
     src = inputs(build, args.source, args.ps)
     if args.action == "build":
@@ -284,7 +320,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("build", "verify"))
+    parser.add_argument("action", choices=("build", "verify", "install", "restore-rc3"))
     parser.add_argument("--run", required=True)
     parser.add_argument("--rc3-hud", action="store_true", help="H1 from perks070-rc3 without HUDMenu")
     parser.add_argument("--source", type=Path, help="0.6.6 directory with ESP and PC BA2")
