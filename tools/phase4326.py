@@ -105,6 +105,10 @@ def run(args):
         prefix = "perks070-"
     pin = getattr(args, "pin", False)
     require(not pin or (perks and args.action == "verify"), "--pin requires perks070 verify")
+    rc3 = getattr(args, "rc3", False)
+    require(not rc3 or (perks and args.platform == "all" and not pin and args.run != "rc2"),
+            "--rc3 requires perks070, all platforms, a fresh run name and no --pin")
+    require(not (perks and args.run == "rc3" and not rc3), "use --rc3 for run rc3")
     dest = child(parent, prefix + args.run)
     if args.action == "build":
         require(not dest.exists(), f"already exists: {dest}")
@@ -117,7 +121,8 @@ def run(args):
     if perks:
         from tools import perks070
         builder = perks070.products
-    files = builder(args.base, build if perks else args.dlc, args.platform, args.archive2)
+    files = builder(args.base, build if perks else args.dlc, args.platform, args.archive2,
+                    **({"rc3": True} if rc3 else {}))
     if args.action == "build":
         with tempfile.TemporaryDirectory(dir=parent) as temp:
             stage = Path(temp) / "candidate"
@@ -148,6 +153,7 @@ def main():
     mode.add_argument("--integrated", action="store_true", help="private integrated trial from Unified ck/Data")
     mode.add_argument("--unified", action="store_true", help="experimental single-ESP package")
     parser.add_argument("action", choices=("build", "verify"))
+    parser.add_argument("--rc3", action="store_true", help="apply the reviewed rc3 perk text corrections")
     parser.add_argument("--pin", action="store_true", help="save verified rc2 profile hashes without staging")
     parser.add_argument("--platform", required=True, choices=("pc", "all"))
     parser.add_argument("--run", required=True)

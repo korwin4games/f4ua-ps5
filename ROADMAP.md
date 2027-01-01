@@ -25,7 +25,7 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 | 4.3.2.7 · PS4 | Open / Відкрито | [Private controls / Тестові пакети](docs/ps4-diagnostics.md) · Initial descent freeze without DLC and broken Far Harbor rank navigation are separate reports / Зависання першого спуску без DLC та навігація рангів із Far Harbor — два окремі дефекти. |
 | 4.3.2.7 · PERK | Investigate before release / Перевірити до випуску | Compare P0, K1, K2 and K3 with Far Harbor. Audit other DLC rank links across platforms. / Звірити ланцюжки рангів і на інших платформах. |
 | 4.3.2.8 | [Integrated rc1](docs/phase4328-codex.uk.md) | PC checkpoint and 4/12 outline passed at the flash. 47/47 winners. English perk reproduced. Keep rc1 as control. / На ПК спуск із сейва й контур під час спалаху пройшли. 47/47 переможців. Залишився англійський текст перка. Зберегти rc1. |
-| 4.3.2.9 | [Perk text rc2 / Текст перків](docs/phase4329.md) · [Codex QA](docs/phase4329-codex.uk.md) | Reuse rc1 ESP, check 82 inherited fields and 15 added ranks. Private QA pending. / ESP від rc1, 82 успадковані поля та 15 доданих рангів. Потрібна приватна перевірка. |
+| 4.3.2.9 | [rc2](docs/phase4329.md) · [rc3](docs/rc3-codex.uk.md) | rc2 PC report — 112/112 fields, three text issues. rc3 private build pending. / Звіт rc2 на ПК — 112/112 полів, три текстові дефекти. Очікуємо приватну збірку rc3. |
 | 4.3.2.9.1–4.3.2.9.4 | Deferred / Відкладено | Review unrelated pairs with their DLC. / Решту перетинів опрацюємо разом із відповідними DLC. |
 | 4.3.2.10 | [0.7.0](releases/0.7.0.md) | PS4 fixes and Wasteland Workshop text in the existing Creation. / Виправлення PS4 та переклад Wasteland Workshop у наявній Creation. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |
@@ -43,9 +43,9 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 
 ### 0.7.0 scope / Обсяг 0.7.0
 
-Wait for the rc2 report. Prepare rc3 only for the items below. Use the [focused plan](docs/verification.md) through release. Reuse verified results and check only missing steps or reported failures. The remaining 124 pairs and full regression are outside this milestone.
+The rc2 report is in. Correct Steady Aim III, Scrapper II and V.A.N.S. in rc3. Use the [focused plan](docs/verification.md) through release. Reuse verified results and check only missing steps or reported failures. The remaining 124 pairs and full regression are outside this milestone.
 
-Чекаємо звіту rc2. У rc3 включаємо лише наведені нижче завдання. До публікації використовуємо [цільовий план](docs/verification.md). Зараховуємо підтверджені результати й перевіряємо тільки прогалини та заявлені дефекти. Решта 124 перетини й повна регресія не входять до цього етапу.
+Звіт rc2 отримано. У rc3 виправляємо Steady Aim III, Scrapper II і V.A.N.S. До публікації використовуємо [цільовий план](docs/verification.md). Зараховуємо підтверджені результати й перевіряємо тільки прогалини та заявлені дефекти. Решта 124 перетини й повна регресія не входять до цього етапу.
 
 | Target / Ціль | Acceptance / Критерій |
 | --- | --- |

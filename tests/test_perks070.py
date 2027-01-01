@@ -73,6 +73,50 @@ class Perks(unittest.TestCase):
         blob, en, ua = self.dlc[owner]
         return p.convert(blob, owner, self.bindings, en, ua, self.en, self.ua)
 
+    def test_rc3_corrections_only(self):
+        tables, refs = {}, {}
+        for owner in p.SCOPE:
+            tables[owner], refs[owner], _ = self.convert(owner)
+        # The synthetic descriptions have a substitution. Never silently discard it.
+        with self.assertRaisesRegex(ValueError, "substitution"):
+            p.correct_text(tables, refs)
+        self.plain_descriptions(tables, refs)
+        result, reviewed = p.correct_text(tables, refs)
+        self.assertEqual(result[COAST][STR], tables[COAST][STR])
+        self.check_rc3(tables, refs, result, reviewed)
+
+    def plain_descriptions(self, tables, refs):
+        for owner, rows in refs.items():
+            values = p.parse_tables(tables[owner])[DL]
+            for row in rows:
+                if row["local_id"] in ("1D2483", "028A23") and row["field"] == "DESC":
+                    values[int(row["id"], 16)] = b"Old"
+                    row["sha256"] = p.sha(b"Old")
+            tables[owner][DL] = p.base_assets.encode_table(DL, values)
+
+    def check_rc3(self, tables, refs, result, reviewed):
+        self.assertEqual(sum(r["policy"] == "rc3" for rows in reviewed.values() for r in rows), 4)
+        p.verify_fields(p.perk_archives.append(base_archive(), result), reviewed)
+        for owner, rows in reviewed.items():
+            before, after = p.parse_tables(tables[owner]), p.parse_tables(result[owner])
+            expected = {(r["kind"], int(r["id"], 16)) for r in rows if r["policy"] == "rc3"}
+            self.assertEqual(expected, {(k, sid) for k in before for sid in before[k]
+                                        if before[k][sid] != after[k][sid]})
+            for k, sid in expected:
+                value = after[k][sid].decode()
+                if k == STR:
+                    self.assertEqual(value, "V.A.N.S.")
+                else:
+                    self.assertIn("оптоволокно" if owner == COAST else "шкоди", value)
+        rows = refs[NUKA]
+        row = next(r for r in rows if r["local_id"] == "028A23" and r["field"] == "DESC")
+        rows.remove(row)
+        with self.assertRaisesRegex(ValueError, "missing rc3"):
+            p.correct_text(tables, refs)
+        rows.extend([row, row])
+        with self.assertRaisesRegex(ValueError, "ambiguous correction"):
+            p.correct_text(tables, refs)
+
     def test_complete_scope_and_untouched_values(self):
         for owner, count, new in ((COAST, 65, 8), (NUKA, 47, 7)):
             tables, rows, keys = self.convert(owner)
@@ -182,6 +226,24 @@ class Perks(unittest.TestCase):
                 for name in p.RC1:
                     data = (dest / "ck/Data" / name).read_bytes()
                     self.assertEqual(data, esp if name == p.phase54.PLUGIN else final)
+                args.run, args.rc3, args.action = "rc3", True, "build"
+                with self.assertRaisesRegex(ValueError, "PlayStation control mismatch"):
+                    phase4326.run(args)
+                self.assertFalse((build / "phase4/perks070-rc3").exists())
+                args.pin = True
+                args.action = "verify"
+                with self.assertRaisesRegex(ValueError, "no --pin"):
+                    phase4326.run(args)
+                args.pin, args.action = False, "build"
+                self.plain_descriptions(tables, fields)
+                with patch.object(p, "RC2_PS", p.sha(p.perk_archives.append(pc, tables))):
+                    phase4326.run(args)
+                    args.action = "verify"
+                    phase4326.run(args)
+                    rc3 = json.loads((build / "phase4/perks070-rc3/manifest.json").read_bytes())
+                    self.assertEqual(rc3["candidate"], "0.7.0-rc3")
+                    self.assertEqual(rc3["sha256"]["ck/Data/" + p.phase54.PLUGIN], p.sha(esp))
+                args.run, args.rc3 = "rc2", False
                 manifest["fields"][COAST][0]["sha256"] = "invalid"
                 with self.assertRaisesRegex(ValueError, "field mismatch"):
                     p.verify_fields(final, manifest["fields"])

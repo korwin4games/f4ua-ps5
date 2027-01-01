@@ -1,4 +1,4 @@
-"""RC2. Overlay reviewed perk text on complete English tables, never plugin records."""
+"""RC2 and RC3. Overlay reviewed perk text on complete English tables, never plugin records."""
 from collections import Counter, defaultdict
 import io
 import json
@@ -221,7 +221,59 @@ def sources(build):
     return data, archive, os.environ.get("F4UA_TAR", "tar")
 
 
-def products(base, build, platform, archive2):
+RC2_PS = "d6f981069b8dd1bbaa8cda4d9b773c38af3721d322c67d1fd70036018505f0b3"
+# Table owner, record owner, local FormID, field. Resolve StringIDs from audited bindings.
+RC3_TEXT = {
+    (ranks.COAST, audit.BASE, "1D2483", "DESC"):
+        "Розбираючи зброю та броню, ви можете отримати рідкісні компоненти, як-от "
+        "електросхеми, ядерний матеріал та оптоволокно. Предмети з позначеними "
+        "компонентами підсвічуються.",
+    (ranks.NUKA, ranks.NUKA, "028A23", "DESC"):
+        "Стріляючи від стегна з будь-якої вогнепальної зброї, ви завдаєте більше шкоди.",
+    (ranks.NUKA, audit.BASE, "0207D1", "FULL"): "V.A.N.S.",
+    (ranks.NUKA, ranks.NUKA, "0296C0", "FULL"): "V.A.N.S.",
+}
+
+
+def correct_text(additions, references):
+    corrected, reviewed = {}, {}
+    seen = set()
+    for owner, raw in additions.items():
+        tables = parse_tables(raw)
+        changes = {}
+        reviewed[owner] = []
+        for original in references[owner]:
+            row = original.copy()
+            reviewed[owner].append(row)
+            key = owner, row["form_owner"], row["local_id"], row["field"]
+            if key not in RC3_TEXT:
+                continue
+            kind, sid = row["kind"], int(row["id"], 16)
+            require(key not in seen and row["occurrence"] == 1 and
+                    kind == (".strings" if key[-1] == "FULL" else ".dlstrings"),
+                    f"ambiguous correction {key}")
+            seen.add(key)
+            old = tables[kind][sid]
+            require(sha(old) == row["sha256"], f"unexpected rc2 value {key}")
+            value = RC3_TEXT[key]
+            table_syntax.check_field(old.decode("utf-8"), value)
+            encoded = value.encode("utf-8")
+            require(changes.setdefault((kind, sid), encoded) == encoded, "shared correction mismatch")
+            row["rc2_reconciled"] = row.pop("reconciled")
+            row.update(policy="rc3", previous_sha256=sha(old), sha256=sha(encoded))
+        for row in reviewed[owner]:
+            if (row["kind"], int(row["id"], 16)) in changes:
+                require(row["policy"] == "rc3", "correction affects another perk")
+        corrected[owner] = raw.copy()
+        for kind in {kind for kind, _ in changes}:
+            values = tables[kind].copy()
+            values.update({sid: value for (k, sid), value in changes.items() if k == kind})
+            corrected[owner][kind] = base_assets.encode_table(kind, values)
+    require(seen == RC3_TEXT.keys(), "missing rc3 correction")
+    return corrected, reviewed
+
+
+def products(base, build, platform, archive2, *, rc3=False):
     payload = {name: phase53.checked(base / name, RC1[name]) for name in phase54.NAMES["pc"]}
     ua.verify_base(payload[phase54.PLUGIN])
     report_path = build / "artifacts/inputs/perks070-audit.json"
@@ -230,6 +282,11 @@ def products(base, build, platform, archive2):
     data, archive, tar = sources(build)
     general = payload[phase54.ARCHIVE]
     additions, references, headers = prepare(build, general, data, report, archive, tar)
+    if rc3:
+        require(platform == "all", "rc3 requires the PlayStation control")
+        ps = phase53.checked(base / phase54.PLAYSTATION_ARCHIVE, RC1[phase54.PLAYSTATION_ARCHIVE])
+        require(sha(augment(ps, additions, headers)) == RC2_PS, "rc2 PlayStation control mismatch")
+        additions, references = correct_text(additions, references)
     payload[phase54.ARCHIVE] = augment(general, additions, headers)
     check_delta(general, payload[phase54.ARCHIVE])
     if platform == "all":
@@ -248,9 +305,11 @@ def products(base, build, platform, archive2):
             verify_fields(blob, references)
     files = {"ck/Data/" + name: data for name, data in payload.items()}
     files["pc/F4UA-Perks-0.7.0.zip"] = phase54.mod_manager_zip(payload)
-    manifest = {"candidate": "0.7.0-rc2", "private": True, "runtime": "unverified",
+    manifest = {"candidate": "0.7.0-rc3" if rc3 else "0.7.0-rc2", "private": True, "runtime": "unverified",
                 "sources": RC1, "audit_sha256": sha(report_bytes), "locale": "en",
                 "fields": references, "sha256": {n: sha(blob) for n, blob in files.items()}}
+    if rc3:
+        manifest["rc2_ps_sha256"] = RC2_PS
     files["manifest.json"] = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
     files["SHA256SUMS"] = "".join(f"{sha(b)}  {n}\n" for n, b in sorted(files.items())).encode()
     return files

@@ -43,3 +43,16 @@ if ($LASTEXITCODE) { throw 'verify' }
 - Output / Результат — build/phase4/perks070-rc2/ck/Data, pc/F4UA-Perks-0.7.0.zip, SHA256SUMS and manifest.json.
 - --pin saves the verified PC and manifest hashes to build/profiles/perks-070/package.json. It never stages game files. Keep the pin through recovery. / --pin зберігає хеші PC й маніфесту без встановлення у гру. Збережи файл до завершення відкату.
 - The no-argument launcher is the old control. / Без аргументів install.cmd збирає попередній контроль.
+
+## 0.7.0 rc3
+
+The rc2 PC report confirmed 112 fields, keyboard rank navigation and a purchase. The private rc3 build uses the same ESP and verifies the reproduced rc2 PlayStation archive before correcting four field bindings for three reported text issues. Keep the rc2 profile pin. Run the following from the original root with the same inputs as rc2. Skip build if the output exists. No runtime replay.
+
+Звіт rc2 підтвердив 112 полів, навігацію клавіатурою та купівлю на ПК. У rc3 зберігаємо ESP, звіряємо відтворений архів PlayStation rc2 й виправляємо чотири поля для трьох текстових дефектів. Зберігаємо pin rc2. [Промпт для Codex](rc3-codex.uk.md).
+
+~~~powershell
+.\install.cmd perks070 build --rc3 --run rc3 --platform all --archive2 "$archive2"
+if ($LASTEXITCODE) { throw 'build' }
+.\install.cmd perks070 verify --rc3 --run rc3 --platform all --archive2 "$archive2"
+if ($LASTEXITCODE) { throw 'verify' }
+~~~
