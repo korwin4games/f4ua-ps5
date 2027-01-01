@@ -43,19 +43,16 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 
 ### 0.7.0 scope / Обсяг 0.7.0
 
-[0.7.0 H3 packaging](docs/release070-h3.md) preserves the minimal H2 plugin and both H3 archives. The owner completed the first descent from a save in the PS4 edition on PS5 and reported shorter loads. No timing benchmark. Use the [focused plan](docs/verification.md) only for outstanding checks below. Far Harbor follows during release testing. The 124 other pairs stay deferred.
+[H3](docs/release070-h3.md) is integrated. The owner reports shorter loads without a timing benchmark. Retain the verified package and keep VERSION at 0.6.6 until publication is confirmed. The 124 other pairs remain deferred.
 
-[Пакування 0.7.0 H3](docs/release070-h3.md) зберігає мінімальний плагін H2 й обидва архіви H3. Власник пройшов перший спуск зі збереження у PS4-версії на PS5 й відзначив швидше завантаження. Час не вимірювали. За [цільовим планом](docs/verification.md) перевіряємо тільки прогалини нижче. Far Harbor перевіримо під час підготовки релізу. Решту 124 перетини відкладено.
+[H3](docs/release070-h3.md) інтегровано. Власник відзначив швидше завантаження без вимірювання часу. Зберігаємо перевірений пакет і VERSION 0.6.6 до підтвердження публікації. Решту 124 перетини відкладено.
 
-| Target / Ціль | Acceptance / Критерій |
+| Target / Ціль | Result and follow-up / Результат і подальші дії |
 | --- | --- |
-| PS4 · Vault 111 | New game without DLC, first descent reaches the interior and returns control. / Нова гра без DLC, після першого спуску завантажується інтер’єр і повертається керування. |
-| PS4 · Far Harbor | L1/R1 switches ranks. Buy an eligible rank with one free point and confirm persistence. / L1/R1 перемикають ранги. Доступний ранг купується за одне очко та зберігається після перезапуску. |
-| Wasteland Workshop | Verify the 619 IDs and outstanding Ukrainian labels and descriptions, including the emitter requirements. / Звірити 619 ID та непідтверджені українські назви й описи, включно з вимогами випромінювача. |
-
-Track physical PS4 and PS4 on PS5 separately. After focused integration GO merge into `main` and independently review the merged commit. Confirm console fixes before publication. Keep `VERSION` at 0.6.6 until publication is confirmed.
-
-Окремо фіксуємо фізичну PS4 та версію PS4 на PS5. Після цільового GO для інтеграції зливаємо зміни в `main` і проводимо незалежне рев’ю отриманого коміту. До публікації підтверджуємо виправлення на консолях. Зберігаємо `VERSION` 0.6.6 до підтвердження публікації.
+| 0.7.0 · Vault 111 | Owner confirmed the descent from a save on PS4 edition on PS5, separately confirmed a new game and physical PS4. / Власник підтвердив спуск зі збереження у PS4-версії на PS5, окремо підтвердив нову гру й фізичну PS4. |
+| 0.7.0 · Wasteland Workshop | All 619 IDs verified in the package. Gameplay coverage is partial. / У пакеті перевірено всі 619 ID. У грі перевірено частково. |
+| 0.7.1 · Wasteland Workshop | Address remaining labels and descriptions, including emitter requirements. Check only outstanding items. / Опрацювати решту назв і описів, зокрема вимоги випромінювача. Перевіряти лише незакриті позиції. |
+| Far Harbor | During DLC localization verify PS4 L1/R1 navigation, purchase of an eligible rank and persistence after restart. / Під час перекладу DLC перевірити L1/R1 на PS4, придбання доступного рангу та збереження після перезапуску. |
 
 For each subsequent DLC, start a dedicated branch from `main`, test it, merge after GO, review the merged commit and issue one cumulative update. / Для кожного наступного DLC створюємо окрему гілку від `main`, тестуємо її, після GO зливаємо зміни, перевіряємо отриманий коміт і випускаємо одне накопичувальне оновлення.
 
