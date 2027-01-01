@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2027-01-02. [0.7.0 · Wasteland Workshop](releases/0.7.0.md) — released / опубліковано.
+Updated / Оновлено 2027-01-02. [0.7.1 · Wasteland Workshop](releases/0.7.1.md) — released / опубліковано.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Updated / Оновлено 2027-01-02. [0.7.0 · Wasteland Workshop](releases/0.
 | --- | --- |
 | 0.7.0 · Vault 111 | Owner confirmed the descent from a save on PS4 edition on PS5, separately confirmed a new game and physical PS4. / Власник підтвердив спуск зі збереження у PS4-версії на PS5, окремо підтвердив нову гру й фізичну PS4. |
 | 0.7.0 · Wasteland Workshop | All 619 IDs verified in the package. Gameplay coverage is partial. / У пакеті перевірено всі 619 ID. У грі перевірено частково. |
-| [0.7.1](releases/0.7.1.md) · Wasteland Workshop | RC4 prepared, 30 text corrections. Two settler cues still lack runtime confirmation. / RC4 підготовлено, виправлено 30 рядків. Дві звукові позначки поселенців ще не підтверджено у грі. |
+| [0.7.1](releases/0.7.1.md) · Wasteland Workshop | Released, 30 text corrections. Two settler cues still lack runtime confirmation. / Опубліковано, виправлено 30 рядків. Дві звукові позначки поселенців ще не підтверджено у грі. |
 | 0.7.1 · Dialogue subtitles / Субтитри діалогів | [RC4](docs/rc4.md) passed Steam and owner console checks. Console model unspecified. / [RC4](docs/rc4.uk.md) пройшла перевірки у Steam і на консолі власника. Модель консолі не уточнено. |
 | Far Harbor | During DLC localization verify PS4 L1/R1 navigation, purchase of an eligible rank and persistence after restart. / Під час перекладу DLC перевірити L1/R1 на PS4, придбання доступного рангу та збереження після перезапуску. |
 
