@@ -6,22 +6,18 @@ Reported on the PS4 edition after the candidate update, both from a save and fro
 
 ## Codex · Medium Effort
 
-Work offline in the original checkout. Use the verified private build/phase4/perks070-rc3 package. Compare its hashes to the local rc3 report. Skip build if H1 exists. Verify and report the exact CK path, hashes and decoded differences. Preserve the installer default, profiles and all control packages. Install into the existing game's Data for the installed CreationKit.exe. Do not clone CK. Keep H1 installed after successful verification. No upload or publication.
+Work offline in the original checkout. Use the verified private build/phase4/perks070-rc3 package. Compare its hashes to the local rc3 report. Build selects H1 in build/current and reuses a matching existing H1. Verify and report the exact CK path, hashes and decoded differences. Preserve the installer default, profiles and all control packages. Install into the existing game's Data for the installed CreationKit.exe. Do not clone CK. Keep H1 installed after successful verification. No upload or publication.
 
-Працюй офлайн в основному каталозі. Звір контрольні суми наявного build/phase4/perks070-rc3 зі звітом rc3. Якщо H1 вже існує, виконай лише verify. Не запускай гру, CK чи інсталятор без аргументів. Установи H1 у Data основної гри для наявного CreationKit.exe. Не копіюй CK. Після перевірки залиш H1 встановленою. Збережи офіційні файли й профілі. Без Upload і Publish.
+Працюй офлайн в основному каталозі. Звір контрольні суми наявного build/phase4/perks070-rc3 зі звітом rc3. Збірка готує build/current і повторно використовує наявну H1 після звірки. Не запускай гру й CK. Установи H1 у Data основної гри для наявного CreationKit.exe. Не копіюй CK. Після перевірки залиш H1 встановленою. Збережи офіційні файли й профілі. Без Upload і Publish.
 
 ~~~powershell
-if (!(Test-Path build\phase4\ps4-rc3-hud-h1)) {
-    .\install.cmd ps4test build --rc3-hud --run h1
-    if ($LASTEXITCODE) { throw 'H1 build' }
-}
-.\install.cmd ps4test verify --rc3-hud --run h1
-if ($LASTEXITCODE) { throw 'H1 verify' }
-.\install.cmd ps4test install --rc3-hud --run h1
+python -B -m tools.ps4_diagnostics build --rc3-hud --run h1
+if ($LASTEXITCODE) { throw 'H1 build' }
+.\install.cmd
 if ($LASTEXITCODE) { throw 'H1 install' }
 ~~~
 
-Default / Типовий каталог — `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Check F4UA_DATA for an override. Close Fallout 4, CK and xEdit first. Backups / Резервні копії — `build/ps4-ck-backups`. After testing, to explicitly install rc3 again, use / Після тесту для окремого повернення до rc3 виконай `install.cmd ps4test restore-rc3 --rc3-hud --run h1`. This installs rc3 even if the original version differed. / Команда встановлює саме rc3, навіть якщо до H1 стояла інша версія.
+Install every verified build with the same command `install.cmd`. Source / Джерело — `build/current/Data`. Default / Типовий каталог — `D:\Games\Steam\steamapps\common\Fallout 4\Data`. Check F4UA_DATA for an override. Close Fallout 4, CK and xEdit first. Backups / Резервні копії — `build/ck-backups`. Для встановлення іншої збірки спочатку підготуй її в спільному каталозі, потім виконай той самий `install.cmd` без аргументів.
 
 Output / Результат — build/phase4/ps4-rc3-hud-h1/ck/Data. Report the three SHA-256 values and member counts. / Надай три SHA-256 і кількість ресурсів.
 

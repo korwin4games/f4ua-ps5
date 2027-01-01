@@ -159,7 +159,7 @@ class Controls(unittest.TestCase):
             (src / "SHA256SUMS").write_bytes("".join(f"{v}  {k}\n" for k, v in pins.items()).encode())
             args = argparse.Namespace(action="build", run="h1", rc3_hud=True, cases=None, source=None, ps=None)
             d.run(args)
-            self.assertRaisesRegex(ValueError, "exists", d.run, args)
+            d.run(args)  # reuse verified H1 without rewriting the candidate
             args.action = "verify"
             d.run(args)
             out = parent / "ps4-rc3-hud-h1/ck/Data"
@@ -177,14 +177,15 @@ class Controls(unittest.TestCase):
                 (target / name).write_bytes(raw)
             (target / "Fallout4.esm").write_bytes(b"master")
             (game / "Fallout4.exe").touch()
-            from tools import run_profile, base_port
-            with patch.dict(d.os.environ, {"F4UA_DATA": str(target)}), patch.object(run_profile, "idle"):
-                args.action = "install"
-                self.assertRaisesRegex(ValueError, "CreationKit", d.run, args)
+            from tools import run_profile, base_port, current_package
+            with patch.object(run_profile, "idle"):
+                def install():
+                    current_package.install(parent.parent, target)
+                self.assertRaisesRegex(ValueError, "CreationKit", install)
                 (game / "CreationKit.exe").touch()
                 ps = target / phase54.PLAYSTATION_ARCHIVE
                 ps.write_bytes(b"unrecognized")
-                self.assertRaisesRegex(ValueError, "Different file", d.run, args)
+                self.assertRaisesRegex(ValueError, "Different file", install)
                 self.assertEqual(ps.read_bytes(), b"unrecognized")
                 ps.write_bytes(blob)
                 write = base_port.write_atomic
@@ -193,19 +194,19 @@ class Controls(unittest.TestCase):
                         raise OSError("interrupted")
                     write(path, value)
                 with patch.object(base_port, "write_atomic", side_effect=fail_last):
-                    self.assertRaisesRegex(OSError, "interrupted", d.run, args)
+                    self.assertRaisesRegex(OSError, "interrupted", install)
                 self.assertEqual((target / phase54.ARCHIVE).read_bytes(), blob)
-                d.run(args)
-                d.run(args)
+                install()
+                install()
                 for name in files:
                     self.assertEqual((target / name).read_bytes(), (out / name).read_bytes())
                 self.assertEqual((target / "Fallout4.esm").read_bytes(), b"master")
-                self.assertTrue(list((parent.parent / "ps4-ck-backups").glob("before-*/install.json")))
-                args.action = "restore-rc3"
-                d.run(args)
+                self.assertTrue(list((parent.parent / "ck-backups").glob("before-*/install.json")))
+                current_package.publish(parent.parent, "control", files)
+                install()
                 for name, raw in files.items():
                     self.assertEqual((target / name).read_bytes(), raw)
-                args.action = "verify"
+                self.assertEqual(args.action, "verify")
             (out / phase54.PLUGIN).write_bytes(b"drift")
             self.assertRaises(ValueError, d.run, args)
             args.action, args.run = "build", "bad"

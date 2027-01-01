@@ -22,7 +22,7 @@ def default_font_dir(checkout):
 
 def launch(argv):
     if not argv:
-        return main(["--builder", "tools.phase54", "--install", "--", "--platform", "all"])
+        return subprocess.run([sys.executable, "-B", "-m", "tools.current_package"], cwd=ROOT).returncode
     first = argv[0]
     if first == "ps4test":
         return subprocess.run([sys.executable, "-B", "-m", "tools.ps4_diagnostics", *argv[1:]], cwd=ROOT).returncode
@@ -60,7 +60,7 @@ def launch(argv):
 def main(argv):
     boundary = argv.index("--") if "--" in argv else len(argv)
     parser = argparse.ArgumentParser(prog="install.cmd", description=__doc__,
-                                     epilog="With no arguments, build, verify, test and stage all three CK targets. "
+                                     epilog="With no arguments, install the verified build/current package. "
                                             "Use build, verify or install [--platform pc|ps5|xbox|all] for a single "
                                             "operation, or phase53 [action] for the historical package. "
                                             "Pass custom builder options after --.")

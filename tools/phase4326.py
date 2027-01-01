@@ -143,6 +143,10 @@ def run(args):
         else:
             with config.open("x", encoding="utf-8") as stream:
                 json.dump(value, stream, sort_keys=True)
+    if args.action == "build" and args.platform == "all" and (unified or integrated or perks):
+        from tools.current_package import publish
+        payload = {Path(k).name: v for k, v in files.items() if k.startswith("ck/Data/")}
+        publish(build, dest.name, payload)
     print(dest, sha(files["SHA256SUMS"]))
 
 

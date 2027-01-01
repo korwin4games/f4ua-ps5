@@ -80,6 +80,7 @@ class LauncherTests(unittest.TestCase):
                            "if '--fail-build' in sys.argv: sys.exit(9)\n")
                 (checkout / "tools/base_port.py").write_text(fixture)
                 (checkout / "tools/alternate.py").write_text(fixture)
+                (checkout / "tools/current_package.py").write_text(fixture)
                 (checkout / "tools/phase53.py").write_text(
                     fixture + "if sys.argv[1] == 'verify' and '--fail-verify' in sys.argv: sys.exit(8)\n")
                 (checkout / "tools/phase54.py").write_text(
@@ -111,17 +112,11 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "verify", "tests"]))
             self.assertEqual(steps[0][1:], ["--archive", str(archive)])
             code, steps = run(main)
-            all_targets = ["--platform", "all"]
-            preparation = [["build", *all_targets], ["verify", *all_targets], ["tests"],
-                           ["install", *all_targets, "--install-to", str(data)]]
+            preparation = [[]]  # only the package installer, no build, verify or test subprocess
             self.assertEqual((code, steps), (0, preparation))
-            self.assertEqual(run(main, fail_step="build"), (12, preparation[:1]))
-            self.assertEqual(run(main, fail_step="verify"), (12, preparation[:2]))
-            self.assertEqual(run(main, fail_step="install"), (12, preparation))
             self.assertEqual(run(main, "--", "--fail-verify"), (8, [["build", "--fail-verify"], ["verify", "--fail-verify"]]))
             code, steps = run(main, fail_tests=True)
-            self.assertNotEqual(code, 0)
-            self.assertEqual(steps, preparation[:3])
+            self.assertEqual((code, steps), (0, preparation))
             selector = ("--checkout", str(other), "--builder", "tools.alternate")
             code, steps = run(other, *selector, "--install", data.name, "--", "--my-option", "two words")
             self.assertEqual((code, [s[0] for s in steps]), (0, ["build", "tests", "install"]))

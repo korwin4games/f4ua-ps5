@@ -231,10 +231,13 @@ def run(args, out):
         report = phase53_readback.audit(directory / "Data", args.data, args.baseline, archive_name=archive_name, universal=True)
         print(f"{target}: verified {report['overrides_verified']} overrides, {report['approved_game_field_edits']} repairs, "
               f"{sum(report['table_entries'].values())} strings and {len(report['gallery']['typefaces'])} faces.", flush=True)
-        if args.action == "install":
+        if args.action in ("build", "install"):
             for name in NAMES[target]:
                 payload[name] = files["Data/" + name]
 
+    if args.action == "build" and args.platform == "all":
+        from tools.current_package import publish
+        publish(BUILD, out.name, payload)
     if args.action == "install":
         destination = (args.install_to or args.data).resolve()
         profile_step = None

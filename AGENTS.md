@@ -10,7 +10,7 @@ Keep a single existing Creation (610b0330-cd94-4188-a6db-bfad24168fe9) throughou
 
 For each player-facing update, prepare bilingual notes under `releases/X.Y.Z.md` and use a new version for the existing Bethesda Creation. Once the author confirms the update is live, advance `VERSION` on `main` to that same number. This triggers the matching GitHub Release. Use a patch increment for fixes and a minor increment for a new feature. Repository maintenance alone keeps the current version.
 
-The root `install.cmd` with no arguments must prepare a complete CK update from this checkout. Build and verify PC, PS5 and Xbox, run the whole test suite, then stage the shared ESP and three named BA2 archives in a single checked transaction. Keep the player profile out of CK preparation. Exercise the root command and its failure gates after changes.
+Run the root `install.cmd` without arguments for every CK install. It copies only the verified files in `build/current/Data` to the game's Data directory. Build and test before handoff. The installer must never build, run tests, select a version, search for the newest folder or fall back to another package.
 
 Explicit `--platform` commands build or stage the selected Phase 5.4 target from the current checkout. Preserve the documented Phase 5.3 production digests. Compare decompressed Xbox members against the shared source and record actual CK behavior before changing archive conventions. Keep user-profile startup settings reversible. Record the local hashes, retail game version, input device, screen dimensions and observed behavior separately from CK checks. Use the existing Creation ID. Upload and publication each require explicit authorization.
 
@@ -20,13 +20,12 @@ Resolve translations against the exact owning master, table kind, string ID, rec
 
 Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
 
-## Keep install.cmd in sync after every successful build
+## One installer for every CK package
 
-After every successful build, automatically check the root `install.cmd` and its dispatch in `tools/project_build.py`. Correct stale builder selection, arguments, paths and verification logic in the working branch before reporting installer readiness. Preserve explicit commands and leave matching files untouched. Never invoke the installer recursively from a build.
-
-- For a verified complete Unified candidate, the no-argument command must produce the same shared ESP and PC, PlayStation and Xbox BA2 files as the candidate manifest. Select by verified build identity, never by directory timestamps or the published VERSION. Never promote a diagnostic, partial or failed build to the default. Preserve the last verified default on failure.
-- For authoring, use the installed CreationKit.exe and the game's existing Data folder (default D:\Games\Steam\steamapps\common\Fallout 4\Data, or the user-configured F4UA_DATA). Never clone Creation Kit. This explicit staging operation may replace only the requested F4UA files in Steam Data. Preserve official assets and profiles. Check the target, back up existing files, roll back on failure and leave verified files installed on success. For H1 use `install.cmd ps4test install --rc3-hud --run h1`. Keep the two runtime copies for gameplay tests only.
-- Exercise installer failure paths with temporary fixtures. Compare all four output SHA-256 values to the verified manifest and check that missing or mismatched inputs fail before staging. Report the tested package, destination, installer changes and verification result. If the required local inputs are unavailable, report installer verification as pending. Do not repeat gameplay for installer checks.
+- Each new CK builder calls `tools.current_package.publish` after successful verification. Preserve the original build and pass the verified payload under its final filenames. The shared handoff contains `build/current/manifest.json` and `build/current/Data`. Use the shared ESP and PC/PlayStation archives, plus Xbox for a full build. Do not mix releases or send incomplete, split or failed outputs to this folder.
+- Do not add version or case arguments to install.cmd or change its dispatch for new builds. Keep build-specific selection in the builder. Existing explicit legacy commands remain for compatibility. A standalone verify does not switch the package.
+- For authoring use the installed CreationKit.exe and existing game Data (default `D:\Games\Steam\steamapps\common\Fallout 4\Data`, or F4UA_DATA). Never clone CK. Keep the two runtime copies for gameplay tests only. Back up replaced F4UA files under build/ck-backups, check hashes, roll back on failure and leave verified files installed on success. Never alter stock assets or personal profiles.
+- Verify the shared handoff, installer and failure cases using temporary fixtures. Report package, hashes, installation path and backup. Only claim installation after successful readback on the destination.
 
 ## Merge rules
 
@@ -42,7 +41,7 @@ Use [the private verification registry](docs/verification.md) after package veri
 
 - For 0.7.0 use install.cmd qa plan --mode focused (default) through merge and publication. This supersedes earlier broad QA prompts. Only verify the first Vault 111 descent from a new game without DLC and Far Harbor L1/R1 and eligible rank purchases on PS4 editions, plus Wasteland Workshop localization. Keep physical PS4 and PS4 on PS5 separate. Steam cannot close a console defect. Do not schedule unrelated work, general regression or entire release suites.
 - Reuse supported PASS results. Import matching historical evidence before planning. Resolve missing evidence from existing reports first. For partial suites use the previous item matrix and test only missing or affected rows. Never replay completed gameplay solely because of a new commit or package. A new failure or relevant change reopens only the affected check. No selected gameplay means no game launch.
-- Save the JSON plan per context. Explain RUN and INHERIT. Keep PENDING open. Run only targeted automated checks for changed code. The full build contract above applies when actually building with the no-argument installer. Preserve package integrity and all session safety gates including rollback when launching. A plan never authorizes launch, publication or cleanup.
+- Save the JSON plan per context. Explain RUN and INHERIT. Keep PENDING open. Run only targeted automated checks for changed code. Preserve package integrity and all session safety gates including rollback when launching. A plan never authorizes launch, publication or cleanup.
 - After evidence is final, use install.cmd qa record for actual observations only. Report new PASS, inherited PASS with source, FAIL, partial and unverified checks separately. Never re-record inherited results as fresh passes. Registry coverage alone cannot authorize a release.
 
 ## Automatic cleanup after successful testing
