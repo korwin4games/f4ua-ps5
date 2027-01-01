@@ -289,7 +289,11 @@ def perks_pin(build):
 def perks_pc(build):
     from tools import perks070
     run, hashes, manifest_digest = perks_pin(build)
-    package = directory(directory(build, "phase4"), "perks070-" + run)
+    archive_root = directory(build, "artifacts")
+    if child(archive_root, "inputs").exists() and child(directory(archive_root, "inputs"), "perk-control").exists():
+        package = directory(directory(archive_root, "inputs"), "perk-control")
+    else:
+        package = directory(directory(build, "phase4"), "perks070-" + run)
     data = directory(directory(package, "ck"), "Data")
     result = {}
     for name, digest in hashes.items():

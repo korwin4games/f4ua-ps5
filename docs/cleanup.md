@@ -1,5 +1,7 @@
 # Cleanup / Очищення
 
+[Stable build layout and migration / Стала структура build і міграція](build-layout.md) · `cleanup.cmd --organize`
+
 | Command / Команда | English | Українська |
 | --- | --- | --- |
 | `cleanup.cmd` or `cleanup.cmd --dry-run` | Inventory build and preview queued duplicates | Показати розміри та заплановані дії без видалення |

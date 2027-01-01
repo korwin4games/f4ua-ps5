@@ -118,6 +118,7 @@ def reviewed_assets(root, games, data):
     folder = rp.directory(rp.directory(root, "build"), "profiles")
     items = json.loads(rp.regular(rp.child(folder, manifest.name)).read_text(encoding="utf-8-sig"))
     rp.require(isinstance(items, dict), "expected resource marker map")
+    missing = dict(items)
     found = set()
     for path in games ^ data:
         if not path.is_relative_to(root / "build") or path.is_relative_to(root / "build/runtime"):
@@ -125,7 +126,11 @@ def reviewed_assets(root, games, data):
         marker = path / ("Fallout4.exe" if path in games else "Data/Fallout4.esm")
         key = marker.relative_to(root).as_posix()
         if key not in items:
-            continue
+            from tools.build_root import original_key
+            old = original_key(key)
+            if old == key or old not in items or os.path.lexists(root / old):
+                continue
+            key = old
         rp.require(stat.S_ISREG(rp.plain(marker).st_mode) and rp.file_sha(marker) == items[key],
                    f"changed resource marker: {key}")
         # A Data set containing game archives still needs investigation.
@@ -133,7 +138,11 @@ def reviewed_assets(root, games, data):
         if payload.is_dir() and any(p.suffix.lower() == ".ba2" for p in payload.iterdir()):
             raise ValueError(f"review Data archives separately: {key}")
         found.add(path)
-    rp.require(len(found) == len(items), "unknown, paired or stale resource marker")
+        missing.pop(key)
+    if missing and (root / "build/evidence/migration").is_dir():
+        from tools.retire_worktree import archived_markers
+        archived_markers(root, missing)
+    rp.require(not missing, "unknown, paired or stale resource marker")
     return found
 
 

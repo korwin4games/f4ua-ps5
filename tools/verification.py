@@ -89,7 +89,8 @@ def context(value):
 
 def snapshot(build, run, env):
     require(re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", run), "invalid package name")
-    root = directory(directory(build, "phase4"), run)
+    storage = "artifacts" if run in ("baseline", "candidate") else "phase4"
+    root = directory(directory(build, storage), run)
     data = directory(directory(root, "ck"), "Data")
     declared = read(child(root, "manifest.json"))["sha256"]
     archive = PLATFORM[env["platform"]]

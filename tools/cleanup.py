@@ -172,17 +172,56 @@ def main(argv=None, root=ROOT):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", nargs="?", type=Path, const=root, metavar="ROOT",
                       help="read-only physical inventory of the checkout or specified directory")
+    parser.add_argument("--only", metavar="NAME", help="one historical directory with --compact-root")
+    mode.add_argument("--verify-retired", action="store_true", help="verify ten archive receipts and Git refs")
+    mode.add_argument("--retire-worktree", metavar="NAME", help="archive and retire one listed historical checkout")
+    mode.add_argument("--compact-root", action="store_true", help="preview historical root consolidation")
+    mode.add_argument("--organize", action="store_true", help="preview stable build layout")
+    parser.add_argument("--retire", metavar="NAME", help="one obsolete build directory to consolidate")
+    parser.add_argument("--apply", metavar="PLAN_SHA256", help="execute the exact reviewed organization plan")
     mode.add_argument("--safe", action="store_true", help="remove released duplicates")
     mode.add_argument("--dry-run", action="store_true", help="preview only (default)")
     mode.add_argument("--mark", action="store_true", help="queue --passed RUN for later cleanup")
     parser.add_argument("--keep-last", type=int, help="retain newest N copies per identical plan")
     parser.add_argument("--passed", metavar="RUN", help="select a disposable, tested build/phase4 child")
     args = parser.parse_args(argv)
+    if args.only is not None and (not args.compact_root or not args.only):
+        parser.error("--only requires --compact-root and a directory name")
+    if args.retire_worktree == "" or args.retire == "" or args.apply == "":
+        parser.error("empty retirement name or plan digest")
+    if (args.retire and not args.organize) or (args.apply and not (args.organize or args.compact_root or args.retire_worktree)):
+        parser.error("--retire requires --organize, --apply requires --organize or --compact-root")
+    if (args.compact_root or args.organize or args.retire_worktree or args.verify_retired) and (args.passed or args.keep_last is not None):
+        parser.error("do not combine organization with legacy cleanup options")
     if args.mark and not args.passed:
         parser.error("--mark needs --passed RUN")
     if (args.keep_last is not None and args.keep_last < 1) or (args.passed is not None and not RUN.fullmatch(args.passed)):
         parser.error("expected a Phase 4 run name and positive retention")
     try:
+        if args.verify_retired:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from tools import retire_worktree
+            retire_worktree.verify_all(root)
+            return
+        if args.retire_worktree:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from tools import retire_worktree
+            retire_worktree.run(root, args.retire_worktree, args.apply)
+            return
+        if args.compact_root:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from tools import build_root
+            build_root.run(root, args.apply, args.only)
+            return
+        if args.organize:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from tools import build_layout
+            build_layout.run(root, args.retire, args.apply)
+            return
         if args.audit is not None:
             if args.passed is not None or args.keep_last is not None:
                 parser.error("--audit cannot select cleanup targets")

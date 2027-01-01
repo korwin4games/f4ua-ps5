@@ -48,6 +48,18 @@ Use [the private verification registry](docs/verification.md) after package veri
 - Save the JSON plan per context. Explain RUN and INHERIT. Keep PENDING open. Run only targeted automated checks for changed code. Preserve package integrity and all session safety gates including rollback when launching. A plan never authorizes launch, publication or cleanup.
 - After evidence is final, use `python -B -m tools.verification record` for actual observations only. Report new PASS, inherited PASS with source, FAIL, partial and unverified checks separately. Never re-record inherited results as fresh passes. Registry coverage alone cannot authorize a release.
 
+## Stable build paths / Сталі шляхи build
+
+Follow docs/build-layout.md for the one-time 0.7.0 migration before 0.7.1. Use build/artifacts/baseline for the verified published package, build/artifacts/candidate for the next package and build/artifacts/inputs for shared inputs. Keep version and hash in metadata. Never reuse a profile or result based only on the candidate directory name. Do not overwrite either slot or promote unverified output. Use build/evidence/qa/<session> and build/artifacts/tmp/<session> for new runs. Keep build/current/Data as the sole installer source. Legacy phase paths and cleanup markers below apply only to older tools. Never auto-retire protected data or migration journals.
+
+Нові збірки й профілі не прив’язуй до номера фази чи релізу. Дотримуйся docs/build-layout.md. Звіряй пакети за маніфестом і SHA-256. Перенесення та очищення старих каталогів виконуй лише за перевіреним планом. Не видаляй журнали відповідності шляхів.
+
+Keep build/ free of phase*, run IDs, worktrees and versioned output directories at the top level. Use cleanup.cmd --compact-root as a read-only final check after each build. A plan alone is not a pass. Only BUILD_ROOT_CLEAN = PASS from an unfiltered check confirms the root layout. Use the original checkout and git switch. For the ten historical checkouts listed in tools/build_root.py, follow docs/build-layout.md and use cleanup.cmd --retire-worktree NAME with a verified plan. Preserve private files and commit refs before git worktree remove. Never force removal. Only rename the verified external junction itself. Never traverse its target or create replacement links. Historical commands with old output defaults must not run in the active workspace.
+
+Не створюй у корені build каталогів за номером фази, релізу чи сеансу. Після кожної збірки перевіряй корінь через cleanup.cmd --compact-root без фільтрів. Для майбутніх збірок використовуй лише artifacts/baseline та artifacts/candidate, а для встановлення — current/Data.
+
+Працюй в одному основному каталозі через git switch. Не створюй нових worktree без окремого погодження. Під час цієї міграції видали лише десять погоджених дерев через штатну команду після перевірки комітів і приватних файлів. Зберігай журнал, індекс файлів, локальні Git-посилання та архівні об’єкти. Не видаляй гілки. Завершення вимагає cleanup.cmd --verify-retired і повного --compact-root.
+
 ## Automatic cleanup after successful testing
 
 After all required tests for a run pass, close writers, verify rollback and the retained packages, and finish the evidence manifests. Automatically run `cleanup.cmd --safe --passed RUN` once for each disposable duplicate Phase 4 output created by that run (on other hosts use `python -B tools/cleanup.py --safe --passed RUN`). RUN is the exact direct child name under `build/phase4`. Keep the canonical output unmarked. Check the exit status and report removals, protected copies and the measured free space change. A cleanup error must be reported separately from test results.
@@ -84,7 +96,7 @@ For authorized Windows keyboard tests use [game_input.py](docs/game-input.md) wi
 
 ## Windows workspace ownership
 
-Use the original checkout as the permanent Codex workspace. Keep the repository root and its .git directory owned by the trusted Windows user. Never delete, recreate or replace either directory. Prefer git switch after checking status and worktree occupancy. Do not clone again or add worktrees without explicit approval. Leave unrelated changes and existing worktrees intact.
+Use the original checkout as the permanent Codex workspace. Keep the repository root and its .git directory owned by the trusted Windows user. Never delete, recreate or replace either directory. Prefer git switch after checking status and worktree occupancy. Do not clone again or add worktrees without explicit approval. Leave unrelated worktrees and changes intact. This migration explicitly authorizes retiring only the ten listed historical worktrees in either supported location. For any separately authorized temporary worktree, include verified preservation of unique data and safe removal at task completion in its approved lifecycle. Never extend the historical allowlist implicitly.
 
 Before and after Windows runtime testing run [doctor.cmd](docs/doctor.md) from the original checkout. Supply the same independently verified original owner SID both times. Never derive trust from the sandbox process, current directory owner or a failed check. Stop game launches and retirement on owner drift, unknown ownership or a failed preflight and report the paths immediately. Extra installations alone permit the supervised migration checks in docs/runtime.md. Static inventory never proves functionality or authorizes deletion.
 

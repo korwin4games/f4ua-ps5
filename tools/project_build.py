@@ -12,7 +12,9 @@ DEFAULT_DATA = Path(r"D:\Games\Steam\steamapps\common\Fallout 4\Data")
 
 def default_font_dir(checkout):
     local = checkout / "local/phase52"
-    cached = checkout / "build/phase52-fonts"
+    cached = checkout / "build/artifacts/inputs/fonts"
+    if not (cached / "OFL.txt").is_file():
+        cached = checkout / "build/phase52-fonts"
     if (local / "OFL.txt").is_file():
         return local
     if (cached / "OFL.txt").is_file():
