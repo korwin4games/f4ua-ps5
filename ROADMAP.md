@@ -22,7 +22,8 @@ Updated / Оновлено 2027-01-01. Released / Опубліковано — n
 | 4.3.2.5.5 | Steam GO · 44/44 | [Q5](docs/phase43255-codex.uk.md) · q5beta. Nine scenarios deferred / Дев’ять сценаріїв відкладено. |
 | 4.3.2.6 | [Control / Контроль](docs/phase4326.md) | Split packaging for comparison only / Роздільні пакети лише для порівняння. |
 | 4.3.2.7 | [Unified Creation](docs/phase4327.md) · [Codex QA](docs/phase4327-codex.uk.md) | One ESP, Wasteland tables in Base. Verify on Steam with and without DLC / Один ESP, таблиці Wasteland у Base. Перевірити Steam з DLC і без них. |
-| 4.3.2.7 · PS4 | Open / Відкрито | [Vault 111 descent](docs/phase4327.md#ps4) · Compare the PS4 edition with and without localization / Порівняти початковий спуск із локалізацією та без неї. |
+| 4.3.2.7 · PS4 | Open / Відкрито | [Private controls / Тестові пакети](docs/ps4-diagnostics.md) · Initial descent freeze without DLC and broken Far Harbor rank navigation are separate reports / Зависання першого спуску без DLC та навігація рангів із Far Harbor — два окремі дефекти. |
+| 4.3.2.7 · PERK | Investigate before release / Перевірити до випуску | Compare P0, K1, K2 and K3 with Far Harbor. Audit other DLC rank links across platforms. / Звірити ланцюжки рангів і на інших платформах. |
 | 4.3.2.8 | Subtitle readability / Читабельність субтитрів | Compare 2/8, 4/12, 5/15 on light and dark scenes / Порівняти три контури на світлому й темному тлі. |
 | 4.3.2.9 | [0.7.0](releases/0.7.0.md) | Rebuild, verify CK, retest each target before updating the existing Creation / Збірка, перевірка CK та кожної платформи перед оновленням наявної Creation. |
 | 5 — UI / Інтерфейс | Partial retail success / Частково підтверджено на PS5 | Pause menu translated; verify terminal glyphs, consistent menu typography, Pip-Boy, perk chart, dictionary delivery, settings, map and controls. |

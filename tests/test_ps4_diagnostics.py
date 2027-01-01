@@ -1,0 +1,119 @@
+"""No game inputs required for the two PS4 diagnostic matrices."""
+import argparse
+import io
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import base_assets, base_records, phase54, project_build, ps4_diagnostics as d
+from tools.phase12_inputs import sha
+from tools.phase52_terminal import tag
+from test_phase42 import group
+from test_phase4_audit import field, record
+from test_phase542 import fixture
+
+
+def plugin():
+    def row(sig, form, name):
+        return record(sig, 0, form, field(b"EDID", name.encode() + b"\0"))
+    perks = [row(b"PERK", k, name) for k, name in d.CHAINS.items()]
+    perks.append(row(b"PERK", 88, "Unaffected"))
+    misc = group(b"MISC", row(b"MISC", 10, "BobbyPin"), row(b"MISC", 11, "Other"))
+    return d.header(4 + len(perks)) + misc + group(b"PERK", *perks)
+
+
+def archive(ps):
+    sub = d.phase542_subtitles
+    objects = b"".join(tag(26, b"\x26" + struct.pack("<HH", depth, fid) + b"\0" + label + b"\0")
+                       for fid, (depth, label) in sub.FIELDS.items())
+    hud = sub.outline(fixture(tag(39, struct.pack("<HH", 577, 1) + objects + tag(0, b""))))
+    load = fixture(tag(9, bytes(3)), tag(37, b"\x01\0\x08\0\x04\x81$BRODY\0\x40\x01\0"))
+    files = {d.LOAD: d.phase542_fonts.bind_movie(d.LOAD, load) if ps else load, d.HUD: hud,
+             d.LEVEL: b"chart", b"interface/fontconfig.txt": b"fonts", b"strings/test.strings": b"test"}
+    return base_assets.pack(io.BytesIO(), [], files, extra_headers=[(n, bytes(36)) for n in files])
+
+
+def records(esp):
+    return {d.phase42.form_id(h): esp[i-24:j] for path, _, h, i, j in base_records.records(esp, 0, len(esp)) if path}
+
+
+class Controls(unittest.TestCase):
+    def setUp(self):
+        self.esp, self.pc, self.ps = plugin(), archive(False), archive(True)
+        self.inputs = self.esp, self.pc, self.ps
+
+    def test_exact_control(self):
+        files = d.files_for(self.inputs, "P0")
+        for name, data in zip((d.ESP, d.PC, d.PS), self.inputs):
+            self.assertEqual(files["Data/" + name], data)
+
+    def test_isolated_movie_omissions(self):
+        old = d.unified_archive.decode(self.ps)[1]
+        for case, name in (("P1", d.LOAD), ("P2", d.HUD), ("K2", d.LEVEL)):
+            files = d.files_for(self.inputs, case)
+            self.assertEqual(files["Data/" + d.ESP], self.esp)
+            self.assertEqual(d.unified_archive.decode(files["Data/" + d.PS])[1],
+                             {n: b for n, b in old.items() if n != name})
+
+    def test_layer_split_and_minimal_loader(self):
+        layers = [d.unified_archive.decode(d.files_for(self.inputs, case)["Data/" + d.PS])[1]
+                  for case in ("P3", "P4")]
+        self.assertFalse(layers[0].keys() & layers[1].keys())
+        self.assertEqual({**layers[0], **layers[1]}, d.unified_archive.decode(self.ps)[1])
+        self.assertEqual([n for n in d.files_for(self.inputs, "P5") if n.startswith("Data/")], ["Data/" + d.ESP])
+        files = d.files_for(self.inputs, "P6")
+        self.assertEqual(records(files["Data/" + d.ESP]), {10: records(self.esp)[10]})
+        self.assertEqual(files["Data/" + d.PS], self.ps)
+
+    def test_perk_scope(self):
+        before = records(self.esp)
+        for case, removed in (("K1", 5), ("K3", 5), ("K4", 2)):
+            files = d.files_for(self.inputs, case)
+            esp = files["Data/" + d.ESP]
+            actual = records(esp)
+            self.assertEqual(actual, {k: v for k, v in before.items() if k not in list(d.CHAINS)[:removed]})
+            self.assertEqual(struct.unpack_from("<I", esp, 34)[0], len(actual) + 2)
+            self.assertEqual(files["Data/" + d.PS] == self.ps, case != "K3")
+        self.assertRaisesRegex(ValueError, "EDID", d.variant_esp, self.esp.replace(b"Scrapper", b"SCRAPPER"), d.CHAINS)
+
+    def test_font_and_filter_controls(self):
+        for case, key in (("P7", d.HUD), ("P8", d.LOAD)):
+            old = d.unified_archive.decode(self.ps)[1]
+            new = d.unified_archive.decode(d.files_for(self.inputs, case)["Data/" + d.PS])[1]
+            self.assertEqual([n for n in old if old[n] != new[n]], [key])
+        self.assertRaises(ValueError, d.files_for, (self.esp, self.pc, self.pc), "P8")
+
+    def test_non_destructive_build_and_verify(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(phase54, "ROOT", Path(tmp)), \
+                patch.object(d.phase42, "BASE_ESP_SHA", sha(self.esp)), \
+                patch.object(phase54, "GENERAL_SHA", sha(self.pc)), \
+                patch.object(phase54, "PLAYSTATION_SHA", sha(self.ps)):
+            folder = Path(tmp) / "build/artifacts/base-066"
+            folder.mkdir(parents=True)
+            (folder / phase54.PLUGIN).write_bytes(self.esp)
+            (folder / phase54.ARCHIVE).write_bytes(self.pc)
+            ps = folder / phase54.PLAYSTATION_ARCHIVE
+            ps.write_bytes(self.ps)
+            args = argparse.Namespace(run="u1", action="build", cases=list(d.CASES), source=None, ps=ps)
+            d.run(args)
+            self.assertRaises(ValueError, d.run, args)
+            args.action = "verify"
+            d.run(args)
+            where = Path(tmp) / "build/phase4/ps4-066-u1/P1/Data"
+            (where / "extra.esp").touch()
+            self.assertRaises(ValueError, d.run, args)
+            args.action = "build"
+            args.run = "../escape"
+            self.assertRaises(ValueError, d.run, args)
+            args.run = "bad"
+            ps.write_bytes(self.pc)
+            self.assertRaises(ValueError, d.run, args)
+            self.assertFalse((where.parents[2] / "ps4-066-bad").exists())
+
+    def test_launcher(self):
+        with patch.object(project_build.subprocess, "run") as call:
+            call.return_value.returncode = 1
+            self.assertEqual(project_build.launch(["ps4test", "verify"]), 1)
+            self.assertEqual(call.call_args.args[0][-2:], ["tools.ps4_diagnostics", "verify"])
