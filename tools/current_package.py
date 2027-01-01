@@ -13,6 +13,14 @@ CORE = {pkg.PLUGIN, pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE}
 ALL = CORE | {pkg.XBOX_ARCHIVE}
 
 
+# A three-file H3 install could leave the verified rc3 Xbox file outside its receipt.
+# Only grant this upgrade for the exact replacement digest already checked by read_current.
+XBOX_UPGRADES = {
+    "ebc21fa85b5796be6c7eb24bcccf18336bd82d52aca804eaf13b48eafe0de5f9":
+        "d8437a96a73403960541ae98559449fd7eff1ea31e3056db1f3707dbb9ebc5a1",
+}
+
+
 def validate(hashes):
     require(isinstance(hashes, dict) and set(hashes) <= ALL and
             all(isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v) for v in hashes.values()),
@@ -97,6 +105,10 @@ def install(build, data):
             for known in (last, meta["previous"]):
                 if name in known:
                     allowed[name].add(known[name])
+
+        previous_xbox = XBOX_UPGRADES.get(meta["sha256"].get(pkg.XBOX_ARCHIVE))
+        if previous_xbox:
+            allowed[pkg.XBOX_ARCHIVE].add(previous_xbox)
 
         def save_receipt():
             record = dict(destination=dest, sha256={**last, **meta["sha256"]})

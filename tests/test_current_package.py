@@ -1,4 +1,5 @@
 """Offline tests for the build/current handoff and argument-free launcher."""
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -73,3 +74,39 @@ class CurrentPackage(unittest.TestCase):
         with patch.object(Path, "rename", fail_switch):
             self.assertRaises(OSError, cp.publish, self.build, "second", self.files)
         self.assertEqual(cp.read_current(self.current)[0]["package"], "first")
+
+    def test_rc3_xbox_to_h3_with_three_file_receipt(self):
+        xbox = cp.pkg.XBOX_ARCHIVE
+        old = b"previous Xbox"
+        self.assertEqual(cp.XBOX_UPGRADES["ebc21fa85b5796be6c7eb24bcccf18336bd82d52aca804eaf13b48eafe0de5f9"],
+                         "d8437a96a73403960541ae98559449fd7eff1ea31e3056db1f3707dbb9ebc5a1")
+        (self.data / xbox).write_bytes(old)
+        cp.publish(self.build, "three", {k: self.files[k] for k in cp.CORE})
+        cp.install(self.build, self.data)
+        receipt = self.build / "profile-state/ck-installed.json"
+        self.assertNotIn(xbox, json.loads(receipt.read_bytes())["sha256"])
+        cp.publish(self.build, "four", self.files)
+        with patch.dict(cp.XBOX_UPGRADES, {cp.sha(self.files[xbox]): cp.sha(old)}):
+            cp.install(self.build, self.data)
+        self.assertEqual((self.data / xbox).read_bytes(), self.files[xbox])
+        self.assertEqual(json.loads(receipt.read_bytes())["sha256"], cp.read_current(self.current)[0]["sha256"])
+        backups = list((self.build / "ck-backups").glob("before-*/" + xbox))
+        self.assertEqual([p.read_bytes() for p in backups], [old])
+
+    def test_xbox_upgrade_requires_both_digests_and_correct_filename(self):
+        xbox = cp.pkg.XBOX_ARCHIVE
+        old = b"previous Xbox"
+        with patch.dict(cp.XBOX_UPGRADES, {cp.sha(self.files[xbox]): cp.sha(old)}):
+            for name, current, incoming in [(xbox, old + b"?", self.files[xbox]),
+                                            (xbox, old, b"other"),
+                                            (cp.pkg.ARCHIVE, old, self.files[xbox])]:
+                with self.subTest(name=name, current=current, incoming=incoming):
+                    path = self.data / name
+                    path.write_bytes(current)
+                    cp.publish(self.build, "four", {**self.files, name: incoming})
+                    with self.assertRaisesRegex(ValueError, "Different file"):
+                        cp.install(self.build, self.data)
+                    self.assertEqual(path.read_bytes(), current)
+                    self.assertFalse((self.data / cp.pkg.PLUGIN).exists())
+                    self.assertFalse((self.build / "profile-state/ck-installed.json").exists())
+                    path.unlink()
