@@ -1,6 +1,7 @@
 """No game inputs required for the two PS4 diagnostic matrices."""
 import argparse
 import io
+import json
 from pathlib import Path
 import struct
 import tempfile
@@ -77,6 +78,19 @@ class Controls(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<I", esp, 34)[0], len(actual) + 2)
             self.assertEqual(files["Data/" + d.PS] == self.ps, case != "K3")
         self.assertRaisesRegex(ValueError, "EDID", d.variant_esp, self.esp.replace(b"Scrapper", b"SCRAPPER"), d.CHAINS)
+
+    def test_pk1_uses_exact_k1_plugin_and_p1_archives(self):
+        combined = d.files_for(self.inputs, "PK1")
+        k1 = d.files_for(self.inputs, "K1")
+        p1 = d.files_for(self.inputs, "P1")
+        expected = {"Data/" + d.ESP: k1["Data/" + d.ESP],
+                    "Data/" + d.PC: p1["Data/" + d.PC],
+                    "Data/" + d.PS: p1["Data/" + d.PS]}
+        self.assertEqual({k: v for k, v in combined.items() if k.startswith("Data/")}, expected)
+        report = json.loads(combined["manifest.json"])
+        self.assertEqual(report["case"], "PK1")
+        self.assertEqual(report["sha256"], {name: sha(blob) for name, blob in expected.items()})
+        self.assertEqual(report["archive_delta"], {n: [d.LOAD.decode()] for n in (d.PC, d.PS)})
 
     def test_font_and_filter_controls(self):
         for case, key in (("P7", d.HUD), ("P8", d.LOAD)):

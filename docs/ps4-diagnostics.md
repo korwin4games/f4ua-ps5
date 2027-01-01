@@ -22,6 +22,17 @@ K1 залишає ці п’ять FormID офіційним майстрам. �
 
 ## Build / Збірка
 
+**PK1 · один пакет для двох перевірок.** ESP точно від K1, обидва BA2 точно від P1. Зберігається меню LevelUpMenu з 0.6.6. Попередньо збирати K1 чи P1 не потрібно. Після одного приватного встановлення запишіть два результати. Для спуску почніть нову гру без DLC. Для перків використайте окрему копію сейва з Far Harbor, доступним рангом і вільним очком. Не відкривайте цей сейв без його DLC. Якщо обидві перевірки проводите з Far Harbor, позначте спуск без DLC як неперевірений. За неоднозначного результату використайте окремо P1 і K1.
+
+**PK1 · one package for two checks.** The ESP matches K1 and both BA2s match P1 byte for byte. Build it directly. Record the first descent in a new game without DLC separately from the rank test on a disposable save with Far Harbor, an eligible rank and a free point. Never load the DLC save without its dependencies. Testing both with Far Harbor leaves the no-DLC case open. Follow up with separate P1 and K1 controls if needed.
+
+```powershell
+.\install.cmd ps4test build --run combined --cases PK1
+.\install.cmd ps4test verify --run combined --cases PK1
+```
+
+Original controls / Початковий набір контрольних варіантів
+
 ```powershell
 .\install.cmd ps4test build --run first
 .\install.cmd ps4test verify --run first
@@ -42,6 +53,7 @@ Output / Результат — `build/phase4/ps4-066-<run>/<case>/Data` + manif
 | --- | --- |
 | P0 | 0.6.6, bytes unchanged, private filename prefix F4UAV111 / Незмінені байти, тестові імена |
 | P1 | Omit loadingmenu.swf / Штатний екран завантаження |
+| PK1 | K1 ESP + P1 archives / П’ять офіційних записів PERK та штатний екран завантаження |
 | P2 | Omit hudmenu.swf / Штатний HUD |
 | P3 | Tables only in BA2 / Без усього Interface разом зі шрифтами |
 | P4 | Interface only in BA2 / Без усіх таблиць Strings, включно з Enclave |

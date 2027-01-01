@@ -29,6 +29,7 @@ START = ("P0", "P1", "K1", "K2", "K3")
 CASES = {
     "P0": "Exact 0.6.6 bytes, private filenames",
     "P1": "Omit LoadingMenu only",
+    "PK1": "K1 plugin and P1 archives: delegate five PERK overrides and omit LoadingMenu",
     "P2": "Omit HUDMenu only",
     "P3": "Only Strings in BA2, no Interface resources",
     "P4": "Only Interface in BA2, no Strings",
@@ -156,18 +157,20 @@ def edit_archive(blob, case, *, unbound=None):
 
 def files_for(inputs, case):
     original, pc, ps = inputs
+    plugin_case, archive_case = ("K1", "P1") if case == "PK1" else (case, case)
     plugin = original
-    if case in ("K1", "K3", "K4"):
-        omit = {k: v for k, v in CHAINS.items() if case != "K4" or v.startswith("Scrapper")}
+    if plugin_case in ("K1", "K3", "K4"):
+        omit = {k: v for k, v in CHAINS.items() if plugin_case != "K4" or v.startswith("Scrapper")}
         plugin = variant_esp(original, omit)
-    elif case == "P6":
+    elif plugin_case == "P6":
         plugin = variant_esp(original)
     files = {"Data/" + ESP: plugin}
     delta = {}
-    if case != "P5":
-        unbound = unified_archive.decode(pc)[1][LOAD] if case == "P8" else None
+    if archive_case != "P5":
+        unbound = unified_archive.decode(pc)[1][LOAD] if archive_case == "P8" else None
         for name, blob in ((PC, pc), (PS, ps)):
-            files["Data/" + name], delta[name] = edit_archive(blob, case, unbound=unbound if name == PS else None)
+            files["Data/" + name], delta[name] = edit_archive(
+                blob, archive_case, unbound=unbound if name == PS else None)
     report = {"case": case, "intent": CASES[case], "private": True, "source": "0.6.6",
               "runtime": "NOT VERIFIED", "archive_delta": delta,
               "sha256": {n: sha(b) for n, b in files.items()}}
