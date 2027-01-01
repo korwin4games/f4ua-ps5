@@ -14,7 +14,7 @@
 Allowed platforms / Платформи — steam, ps4, ps4-on-ps5, ps5, xbox-x, xbox-s. Runtime — vanilla або full. Use a separate context for each actual DLC set. Additional string fields participate in equality.
 
 ~~~powershell
-$qa = 'build\evidence\qa-full'
+$qa = "build/evidence/qa/$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Force $qa | Out-Null
 # Prepare setup.json first / Спочатку підготуй setup.json
 $hash = (Get-FileHash "$qa\setup.json" -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
@@ -25,30 +25,43 @@ $hash = (Get-FileHash "$qa\setup.json" -Algorithm SHA256 -ErrorAction Stop).Hash
 } | ConvertTo-Json | Set-Content "$qa\context.json" -Encoding UTF8
 ~~~
 
-Example rc1.json / Приклад rc1.json
+## 0.7.1 · candidate
+
+Use the real Steam full context and a fresh private session directory. Verify candidate first. Record only after play and evidence review. / Спочатку перевір пакет, створи окремий каталог сеансу й підстав фактичний контекст Steam full. Записуй лише підтверджені результати після гри. Шляхи доказів відносні до build/evidence.
+
+~~~powershell
+$context = "$qa/context.json"
+$commit = git rev-parse HEAD
+if ($LASTEXITCODE) { throw 'HEAD failed' }
+$plan = python -B -m tools.verification plan --package candidate --context "$context" --mode focused
+if ($LASTEXITCODE) { throw 'plan failed' }
+$plan | Set-Content "$qa/plan.json" -Encoding UTF8
+$plan | ConvertFrom-Json | Format-Table scenario,action,reason
+~~~
+
+Example results.json entry / Приклад запису results.json
 
 ~~~json
 {
-  "workshop_37": {
+  "workshop071_names": {
     "status": "PARTIAL",
-    "evidence": ["phase4328/rc1/REPORT.uk.md", "phase4328/rc1/SHA256SUMS"]
+    "evidence": ["qa/SESSION/REPORT.uk.md", "qa/SESSION/SHA256SUMS"]
   }
 }
 ~~~
 
+Replace SESSION and status with actual data. / Заміни SESSION і статус фактичними даними.
+
 ~~~powershell
-.\install.cmd qa record --package candidate070-rc1 --context "$qa\context.json" --commit ce14afa9df7e879317dca1c9461a3ab43877a8e4 --results "$qa\rc1.json"
+python -B -m tools.verification record --package candidate --context "$context" --commit "$commit" --results "$qa/results.json"
 if ($LASTEXITCODE) { throw 'record failed' }
-.\install.cmd qa plan --package perks070-rc2 --context "$qa\context.json" --baseline candidate070-rc1 --mode focused > "$qa\rc2-plan.json"
-if ($LASTEXITCODE) { throw 'plan failed' }
-Get-Content "$qa\rc2-plan.json" -Raw | ConvertFrom-Json | Format-Table scenario,action,reason
 ~~~
 
 ## English
 
 After normal verify, Codex prepares a stable setup.json under the original build/evidence root. Include official game hashes, load order, DLC, settings, input bindings, test conditions and tool versions. Exclude timestamps, run paths and candidate identity. Use the same serialization. Keep each context separate. Both commands are offline and leave runtime profiles alone.
 
-Use the real package directory name under build/phase4. Match the report and proof manifest to the tested commit and artifact hashes before recording. Import reviewed history once, oldest first, only for established contexts. Replace example values and paths with actual evidence relative to build/evidence. Record only observed outcomes with PASS, FAIL, PARTIAL or NOT VERIFIED. A sample cannot establish an entire suite. The locked private registry keeps the last observation per scenario and context authoritative. Preserve all original evidence.
+Use candidate under build/artifacts for 0.7.1. Historical packages used build/phase4. Match the report and proof manifest to the tested commit and artifact hashes before recording. Import reviewed history once, oldest first, only for established contexts. Replace example values and paths with actual evidence relative to build/evidence. Record only observed outcomes with PASS, FAIL, PARTIAL or NOT VERIFIED. A sample cannot establish an entire suite. The locked private registry keeps the last observation per scenario and context authoritative. Preserve all original evidence.
 
 Save the plan before play. Execute RUN, cite INHERIT without replay and keep PENDING open. For partial suites, use the item matrix to run only outstanding checks. After testing, record fresh observations with the tested package and commit. Check every exit code.
 

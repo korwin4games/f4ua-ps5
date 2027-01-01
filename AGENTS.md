@@ -18,7 +18,13 @@ Use stock game assets and official Bethesda Creations for console delivery. Tool
 
 Resolve translations against the exact owning master, table kind, string ID, record and field. Preserve master order, record identity, references and other field values. Stop a conversion on an ambiguous match. The initial probe contains only the BobbyPin override from Fallout4.esm and original diagnostic text.
 
-Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
+Use focused tests by default. For an explicitly requested full suite run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
+
+## Repository skills / Проєктні скіли
+
+Use [the project guide](docs/skills.md) and .agents/skills/f4ua/SKILL.md for multi-stage requests. For one operation read the corresponding .agents/skills/<name>/SKILL.md. Direct user scope controls the run. A skill is an instruction, not a CLI or a grant of install, managed gameplay, deletion or publication rights. Resolve paths from the project root. Reuse verified outputs across stages. Keep reports private. Never let an old phase prompt override current installation or storage rules.
+
+Для складених задач використовуй $f4ua. Для окремих дій обирай $f4ua-build, $f4ua-test, $f4ua-runtime, $f4ua-cleanup, $f4ua-release, $f4ua-dlc, $f4ua-translation або $f4ua-review. Під час приватної перевірки 0.7.1 керуйся docs/workshop071.uk.md. Виконуй лише потрібні тести та відкриті сценарії. Не встановлюй пакет, не змінюй tracked-файлів і не публікуй нічого. Після зміни скілів виконай `python -B -m unittest discover -s tests -p test_project_skills.py -v`.
 
 ## One installer for every CK package
 
