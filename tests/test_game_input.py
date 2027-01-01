@@ -145,7 +145,7 @@ class InputTests(unittest.TestCase):
 
     def test_rank_tap_requires_pid_except_dry_run(self):
         import tempfile
-        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root)), patch.object(
+        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root).resolve()), patch.object(
                 gi, "Windows") as api:
             self.assertEqual(gi.main(["rank-tap", "CTRL"]), 1)
             self.assertEqual(gi.main(["--pid", "0", "rank-tap", "ALT"]), 1)
@@ -174,7 +174,7 @@ class InputTests(unittest.TestCase):
 
     def test_dry_run(self):
         import tempfile
-        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root)), patch.object(
+        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root).resolve()), patch.object(
                 gi, "Windows") as api:
             self.assertEqual(gi.main(["hold", "W", "1500", "--dry-run"]), 0)
             api.assert_not_called()
@@ -264,7 +264,7 @@ class InputTests(unittest.TestCase):
 
     def test_mouse_cli_dry_run(self):
         import tempfile
-        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root)), patch.object(
+        with tempfile.TemporaryDirectory() as root, patch.object(gi, "ROOT", Path(root).resolve()), patch.object(
                 gi, "Windows") as api:
             self.assertEqual(gi.main(["mouse-hold", "right", "250"]), 1)
             for cmd in ("mouse-hold right 3000", "mouse-hold left 1000", "mouse-click left",
