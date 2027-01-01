@@ -1,4 +1,37 @@
-# PS4 edition · 0.6.6 private controls / Приватні порівняння
+# PS4 · Vault 111 · H1 from rc3 / H1 на основі rc3
+
+Reported on the PS4 edition after the candidate update, both from a save and from New Game. Record the installed revision, hardware, language and DLC set. The retail result is still open. The older P2 restores the 0.6.6 loading menu and changes the baseline. Use H1 for this comparison.
+
+Зависання після оновлення відтворено на версії PS4 із сейва й із нової гри. Уточніть установлену ревізію, консоль, мову та DLC. Для порівняння з rc3 використовуємо H1. Старий P2 повертає екран завантаження 0.6.6 і змінює базу порівняння.
+
+## Codex · Medium Effort
+
+Work offline in the original checkout. Use the verified private build/phase4/perks070-rc3 package. Compare its hashes to the local rc3 report. Skip build if H1 exists. Verify and report the exact CK path, hashes and decoded differences. Preserve the installer default, profiles and all control packages. No staging, upload or publication.
+
+Працюй офлайн в основному каталозі. Звір контрольні суми наявного build/phase4/perks070-rc3 зі звітом rc3. Якщо H1 вже існує, виконай лише verify. Не запускай гру, CK чи інсталятор без аргументів. Не змінюй основний пакет, профілі та Steam Data. Без Upload і Publish.
+
+~~~powershell
+if (!(Test-Path build\phase4\ps4-rc3-hud-h1)) {
+    .\install.cmd ps4test build --rc3-hud --run h1
+    if ($LASTEXITCODE) { throw 'H1 build' }
+}
+.\install.cmd ps4test verify --rc3-hud --run h1
+if ($LASTEXITCODE) { throw 'H1 verify' }
+~~~
+
+Output / Результат — build/phase4/ps4-rc3-hud-h1/ck/Data. Report the three SHA-256 values and member counts. / Надай три SHA-256 і кількість ресурсів.
+
+| File / Файл | Expected / Очікування |
+| --- | --- |
+| F4UABase.esp | Exact rc3 / Без змін |
+| F4UABase - Main.ba2 | PC/CK only · 75 → 74 |
+| F4UABase - Main_ps.ba2 | PlayStation · 84 → 83 |
+
+Only interface/hudmenu.swf is omitted from each archive. LoadingMenu remains absent. For private PS delivery select just the ESP and PS archive. Confirm H1 is actually installed before interpreting results. On the same console with no DLC or other Creations, cold restart and check only the first descent from New Game. Record elapsed time, loading animation, sound and return of control. A pass implicates the HUD path or its interaction with other assets. It does not isolate subtitle filters. A freeze leaves other causes open.
+
+В обох архівах вилучено лише interface/hudmenu.swf. LoadingMenu залишається відсутнім. Для приватного тесту на PS виберіть лише ESP і архів PS. Підтвердьте встановлення H1 за ревізією та розміром. На тій самій консолі без DLC й інших Creations повністю перезапустіть гру. Перевірте тільки перший спуск із нової гри. Зафіксуйте час, анімацію, звук і повернення керування. Успіх вкаже на HUD або його взаємодію з іншими ресурсами. Сам контур потребуватиме окремої перевірки. Якщо зависання залишиться, далі варто розділити вплив ESP та архіву.
+
+## Historical 0.6.6 controls / Попередні варіанти 0.6.6
 
 [Codex · Windows](ps4-diagnostics-codex.uk.md) · [Unified Creation](phase4327.md)
 
