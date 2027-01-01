@@ -20,6 +20,14 @@ Resolve translations against the exact owning master, table kind, string ID, rec
 
 Run `python -m unittest discover -s tests -v` from the repository root. When auditing the archive, run `python tools/inventory.py ../F4UA.7z` with a 7z-capable bsdtar. Record CK and game builds when testing. Mark retail verification complete only after the enable, relaunch and disable checks in the test record. Obtain explicit user approval before publishing any Creation.
 
+## Keep install.cmd in sync after every successful build
+
+After every successful build, automatically check the root `install.cmd` and its dispatch in `tools/project_build.py`. Correct stale builder selection, arguments, paths and verification logic in the working branch before reporting installer readiness. Preserve explicit commands and leave matching files untouched. Never invoke the installer recursively from a build.
+
+- For a verified complete Unified candidate, the no-argument command must produce the same shared ESP and PC, PlayStation and Xbox BA2 files as the candidate manifest. Select by verified build identity, never by directory timestamps or the published VERSION. Never promote a diagnostic, partial or failed build to the default. Preserve the last verified default on failure.
+- Verify the actual isolated Creation Kit Data destination before staging. Never fall back to live Steam Data. If the destination is missing or ambiguous, stop before writing. Keep backups and restore the previous files after validation or on failure.
+- Exercise the launcher in isolation. Compare all four output SHA-256 values to the verified manifest and check that missing or mismatched inputs fail before staging. Report the tested package, destination, installer changes and verification result. If the required local inputs are unavailable, report installer verification as pending. Do not repeat gameplay for installer checks.
+
 ## Merge rules
 
 Follow the [roadmap](ROADMAP.md). For 0.7.0, wait for the rc2 report before preparing rc3. Limit rc3 to the reported PS4 defects and Wasteland Workshop text in one Creation with no required DLC. Defer unrelated work on the 124 remaining pairs to the relevant DLC. For each later DLC, branch separately from current `main` and plan one cumulative release through Nuka-World 1.0.0.
