@@ -658,12 +658,19 @@ def observe_focus(trace, pid):
         trace["focus_unavailable"] = True
 
 
+STEAM_APP_ID = "377160"
+
+
 def launch(game, trace=None):
     if trace is None:
         trace = {}
     trace["launch_utc"] = utc()
     exe = game / "Fallout4.exe"
-    process = subprocess.Popen([str(exe)], cwd=game)
+    # Windows treats environment keys case-insensitively. Never mutate the runner.
+    env = {k: v for k, v in os.environ.items() if k.casefold() != "steamappid"}
+    env["SteamAppId"] = STEAM_APP_ID
+    trace["steam_app_id"] = STEAM_APP_ID
+    process = subprocess.Popen([str(exe)], cwd=game, env=env)
     trace.update(pid=process.pid, verified_pids=[])
     seen = set()
     quiet = None

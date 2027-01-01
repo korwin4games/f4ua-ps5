@@ -655,6 +655,30 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 rp.game_images(verified)
 
+    def test_steam_app_id_is_scoped_to_game(self):
+        from unittest.mock import Mock
+        for runtime, inherited, code in (("full", {}, 0), ("vanilla", {"STEAMAPPID": "999"}, 53)):
+            game = self.build / "runtime" / runtime
+            exe = game / "Fallout4.exe"
+            trace = {}
+            with self.subTest(runtime=runtime), patch.dict(
+                    os.environ, {"PATH": "keep", **inherited}, clear=True), patch.object(
+                    rp.subprocess, "Popen", return_value=Mock(pid=7, returncode=code)) as spawn, patch.object(
+                    rp, "game_images", side_effect=[{7: exe}, {}, {}]), patch.object(
+                    rp, "observe_focus"), patch.object(rp.time, "sleep"), patch.object(
+                    rp.time, "monotonic", side_effect=[0, 7]):
+                parent = dict(os.environ)
+                if code:
+                    with self.assertRaisesRegex(ValueError, "game exit 53"):
+                        rp.launch(game, trace)
+                else:
+                    rp.launch(game, trace)
+                spawn.assert_called_once_with([str(exe)], cwd=game,
+                                              env={"PATH": "keep", "SteamAppId": "377160"})
+                self.assertEqual(dict(os.environ), parent)
+                self.assertEqual(trace["steam_app_id"], "377160")
+                self.assertEqual(trace["exit_code"], code)
+
     def test_wrong_steam_image(self):
         with patch.object(rp.subprocess, "Popen"), patch.object(
                 rp, "game_images", return_value={1: self.build / "other.exe"}):
