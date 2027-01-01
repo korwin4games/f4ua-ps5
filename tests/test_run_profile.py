@@ -52,6 +52,37 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(self.plugins.read_bytes(), b"original")
         self.assertFalse((self.state / "pending.json").exists())
 
+    def test_workshop_patch_pin_and_rollback(self):
+        from tools import workshop071 as ww
+        folder = self.build / "profiles" / rp.WORKSHOP_PATCH
+        self.folder.parent.rename(folder)
+        root = self.build / "phase4" / ww.LABEL
+        data = root / "ck/Data"
+        data.mkdir(parents=True)
+        plugin, archive = rp.phase54.PLUGIN, rp.phase54.ARCHIVE
+        blobs = {plugin: b"minimal", archive: b"workshop"}
+        for name, blob in blobs.items():
+            (data / name).write_bytes(blob)
+        with patch.dict(ww.SOURCE, {plugin: rp.sha(blobs[plugin])}):
+            manifest = json.dumps(dict(case=ww.LABEL, source_sha256=ww.SOURCE,
+                                       sha256={ww.DATA + k: rp.sha(v) for k, v in blobs.items()})).encode()
+            (root / "manifest.json").write_bytes(manifest)
+            (folder / "package.json").write_text(json.dumps(dict(pc_sha256=rp.sha(blobs[archive]),
+                                                                 manifest_sha256=rp.sha(manifest))))
+
+            def launch(_, trace):
+                self.assertEqual((self.data / archive).read_bytes(), blobs[archive])
+                self.assertEqual((self.data / plugin).read_bytes(), blobs[plugin])
+
+            with patch.object(rp, "launch", side_effect=launch) as game:
+                rp.session(self.build, self.state, "full", rp.WORKSHOP_PATCH)
+                self.clean()
+                (data / archive).write_bytes(b"other")
+                with self.assertRaisesRegex(ValueError, "Workshop package drift"):
+                    rp.session(self.build, self.state, "full", rp.WORKSHOP_PATCH)
+                game.assert_called_once()
+                self.clean()
+
     def test_perks_verified_pair_and_rollback(self):
         from tools import perks070
         folder = self.build / "profiles" / rp.PERKS
@@ -457,7 +488,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual((self.saves / "existing.fos").read_bytes(), b"keep")
 
     def test_no_extra_profiles(self):
-        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2])
+        self.assertEqual([len(x) for x in rp.PROFILES.values()], [0, 2, 2, 4, 8, 3, 2, 2, 2, 2])
         self.assertFalse(any("Compat" in k or "Pilot" in k for k in rp.PROFILES["workshop-all"]))
 
     def test_reject_external_save_path(self):

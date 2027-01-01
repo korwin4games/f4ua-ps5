@@ -1,0 +1,135 @@
+"""Synthetic package, field ownership, table invariants and focused selection."""
+from argparse import Namespace
+from contextlib import ExitStack
+import io
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import verification as qa, workshop071 as ww
+from test_phase42 import field, group, plugin, record, simple
+
+
+def encode(tables):
+    return {kind: ww.base_assets.encode_table(kind, values) for kind, values in tables.items()}
+
+
+def archive(tables, ui):
+    raw = encode(tables)
+    members = {path: raw[kind] for path, kind in ww.PATHS.items()}
+    members[b"interface/hudmenu.swf"] = ui
+    for stem in (b"fallout4", b"dlcnukaworld"):
+        members[b"strings/" + stem + b"_en.strings"] = ww.base_assets.encode_table(
+            ".strings", {0x1E3: b"other", 0x31954: b"perk"})
+    return ww.base_assets.pack(io.BytesIO(), [], members, extra_headers=[(n, bytes(36)) for n in members])
+
+
+class Patch(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
+        self.parent = root / "build/phase4"
+        self.dest = self.parent / ww.LABEL
+        data = self.parent / ww.package070.LABEL / ww.DATA
+        data.mkdir(parents=True)
+        self.master = plugin([ww.audit.BASE],
+            group(b"MISC", *(simple(b"MISC", 0x01000000 + form, sid)
+                             for sid, (form, _) in ww.NAMES.items())),
+            group(b"INFO", *(record(b"INFO", 0, form, field(b"NAM1", struct.pack("<I", sid)))
+                             for (_, sid), form in ww.pilot.CUES.items())))
+        path = root / ww.ua.OWNER
+        path.write_bytes(self.master)
+        self.old = {".strings": {n: b"sample" for n in range(1, 560)},
+                    ".dlstrings": {n: b"description" for n in range(1, 57)},
+                    ".ilstrings": {0x117: b"<One>", 0x1BF: b"<Two>", 0x2B5ED: b"held", 0x2BA4A: b"held"}}
+        for i, sid in enumerate([0x2AC, 0x2A9, 0x29F90, 0x2B63B, 0x34577]):
+            self.old[".strings"][sid] = self.old[".strings"].pop(i+1)
+        self.ua = {k: v.copy() for k, v in self.old.items()}
+        self.ua[".ilstrings"].update({0x117: "<Один>".encode(), 0x1BF: "<Два>".encode()})
+        self.english = {k: v.copy() for k, v in self.old.items()}
+        self.english[".strings"].update({sid: b"fixture" for sid in ww.NAMES})
+        self.pc = archive(self.old, b"pc")
+        pkg = ww.pkg
+        sources = {pkg.PLUGIN: b"minimal", pkg.ARCHIVE: self.pc, pkg.XBOX_ARCHIVE: self.pc,
+                   pkg.PLAYSTATION_ARCHIVE: archive(self.old, b"ps")}
+        for n, v in sources.items():
+            (data / n).write_bytes(v)
+        exe = root / "Archive2.exe"
+        exe.touch()
+        self.args = Namespace(action="build", data=root, archive=path, tar="tar", archive2=exe)
+        stack.enter_context(patch.dict(ww.SOURCE, {n: ww.sha(v) for n, v in sources.items()}))
+        stack.enter_context(patch.multiple(ww.pilot, PILOT_MASTER_SHA=ww.sha(self.master),
+                                         ARCHIVE_SHA=ww.sha(self.master), UA_SHA=ww.pilot.hashes(encode(self.ua))))
+        stack.enter_context(patch.object(ww.audit, "english_tables", return_value=(encode(self.english), {})))
+        stack.enter_context(patch.object(ww.audit, "translated_tables", return_value=encode(self.ua)))
+        stack.enter_context(patch.object(ww.perks070, "WHISPERER", ww.sha(b"perk")))
+        stack.enter_context(patch.object(pkg, "ROOT", root))
+        stack.enter_context(patch.object(pkg, "build_xbox_archive", side_effect=lambda raw, exe: raw))
+
+    def test_build_verify_and_readback(self):
+        ww.run(self.args)
+        self.args.action = "verify"
+        ww.run(self.args)
+        meta, payload = ww.current_package.read_current(self.parent.parent / "current")
+        self.assertEqual(meta["previous"], ww.SOURCE)
+        self.assertEqual(payload[ww.pkg.PLUGIN], b"minimal")
+        report = json.loads((self.dest / "manifest.json").read_bytes())
+        self.assertEqual(len(report["inventory"]), 619)
+        self.assertEqual(sum(r["changed"] for r in report["inventory"]), 7)
+        for name in ww.current_package.ALL - {ww.pkg.PLUGIN}:
+            members = ww.ua.decode(payload[name])[1]
+            self.assertEqual(members[b"interface/hudmenu.swf"], b"ps" if name == ww.pkg.PLAYSTATION_ARCHIVE else b"pc")
+            after = ww.tables(members)
+            for kind, values in self.old.items():
+                for sid, value in values.items():
+                    expected = self.ua[kind][sid] if (kind, sid) in ww.pilot.CUES else value
+                    if kind == ".strings" and sid in ww.NAMES:
+                        expected = ww.NAMES[sid][1].encode()
+                    self.assertEqual(after[kind][sid], expected)
+
+    def test_private_review_has_bindings_and_no_output_switch(self):
+        edits = ww.plan(self.master, self.english, self.ua, self.old)
+        rows = json.loads(ww.review(self.master, self.english, self.old, edits))
+        self.assertEqual(len(rows), 619)
+        self.assertEqual(sum(r["changed"] for r in rows), 7)
+        self.assertTrue(all(r["bindings"] for r in rows if r["changed"]))
+        self.assertFalse(self.dest.exists())
+
+    def test_emitter_regression_stops_before_switch(self):
+        with patch.object(ww.perks070, "WHISPERER", "0" * 64), self.assertRaisesRegex(ValueError, "emitter"):
+            ww.run(self.args)
+        self.assertFalse(self.dest.exists())
+
+    def test_wrong_form_binding(self):
+        with patch.dict(ww.NAMES, {0x1E3: ww.NAMES[0x1F4]}), self.assertRaisesRegex(ValueError, "binding"):
+            ww.plan(self.master, self.english, self.ua, self.old)
+
+    def test_reject_control_token_in_cue(self):
+        self.ua[".ilstrings"][0x117] = b"<Alias=Other>"
+        with self.assertRaises(ValueError):
+            ww.plan(self.master, self.english, self.ua, self.old)
+
+    def test_reject_extra_cell_change(self):
+        edits = ww.plan(self.master, self.english, self.ua, self.old)
+        edits[".strings", 0xB9] = b"changed"
+        with self.assertRaisesRegex(ValueError, "edit set"):
+            ww.patch(self.pc, self.old, edits)
+
+    def test_reject_drift_before_switch(self):
+        (self.parent / ww.package070.LABEL / ww.DATA / ww.pkg.PLUGIN).write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "source mismatch"):
+            ww.run(self.args)
+        self.assertFalse((self.parent.parent / "current").exists())
+
+    def test_focus_excludes_other_dlc(self):
+        env = dict(platform="ps4", runtime="full", dlcs="DLCCoast.esm,DLCworkshop01.esm")
+        def select():
+            return {r["scenario"] for r in qa.decide(self.parent, [], env, {}, qa.FULL, "focused", package=ww.LABEL)}
+        self.assertEqual(select() - set(qa.ALWAYS), {"workshop071_names", "workshop071_cues", "emitter_requirements"})
+        env["dlcs"] = "DLCCoast.esm"
+        with self.assertRaisesRegex(ValueError, "requires Wasteland"):
+            select()

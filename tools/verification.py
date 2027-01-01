@@ -48,6 +48,8 @@ FULL = {
     "spell_effects": PERKS | {"hud", "pipboy"},
     "emitter_requirements": WORK | PERKS,
     "workshop_37": WORK,
+    "workshop071_names": WORK,
+    "workshop071_cues": WORK | {"hud"},
     "workshop_terminal": WORK | {"workshop03", "terminal"},
     "cages_neon_containers": WORK,
     "emitter_capture_release_reload": WORK,
@@ -178,14 +180,18 @@ def focused070(env):
     return selected
 
 
-def decide(root, runs, env, current, groups, mode, baseline=None):
+def decide(root, runs, env, current, groups, mode, baseline=None, *, package=None):
     contexts = [env]
     if mode == "focused" and "dlcs" in env:
         # Legacy contexts already pin the ordered DLC list via setup_sha256.
         contexts.append({k: v for k, v in env.items() if k != "dlcs"})
     scoped = [r for r in reversed(runs) if r["context"] in contexts]
     if mode == "focused":
-        selected = focused070(env)
+        if package == rp.WORKSHOP_PATCH:
+            require("workshop_37" in focused070(env), "0.7.1 requires Wasteland Workshop")
+            selected = {"workshop071_names", "workshop071_cues", "emitter_requirements"}
+        else:
+            selected = focused070(env)
         groups = {k: v for k, v in groups.items() if k in selected}
     actions = [{"scenario": k, "action": "RUN", "reason": "mandatory"} for k in ALWAYS]
     for key in groups:
@@ -253,7 +259,7 @@ def main():
             else:
                 require(not args.results and not args.commit, "results and commit are for record only")
                 baseline = snapshot(build, args.baseline, env) if args.baseline else None
-                output = decide(evidence, runs, env, current, groups, args.mode, baseline)
+                output = decide(evidence, runs, env, current, groups, args.mode, baseline, package=args.package)
         print(json.dumps(output, indent=2, ensure_ascii=True))
     except (ValueError, OSError, KeyError, TypeError, struct.error, zlib.error) as exc:
         parser.exit(1, f"Verification stopped: {exc}\n")

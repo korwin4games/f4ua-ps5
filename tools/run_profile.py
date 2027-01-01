@@ -35,12 +35,14 @@ PROFILES = {
 }
 PROBE = "F4UAGlyphProbe.esp"
 PROFILES["glyph-test"] = {**BASE, PROBE: "generated-from-pinned-master"}
+WORKSHOP_PATCH = "workshop-071"
 PERKS = "perks-070"
 CANDIDATE = "candidate-070"
 UNIFIED = "unified-070"
 PROFILES[UNIFIED] = {**BASE, phase54.ARCHIVE: "generated-from-pinned-archives"}
 PROFILES[CANDIDATE] = {key: "generated-from-unified" for key in PROFILES[UNIFIED]}
 PROFILES[PERKS] = {key: "verified-perks-package" for key in PROFILES[UNIFIED]}
+PROFILES[WORKSHOP_PATCH] = {key: "verified-workshop-patch" for key in PROFILES[UNIFIED]}
 CONTENT = "UserDownloadedContent.txt"
 CONFIG = {CONTENT: "local", "plugins.txt": "local", "loadorder.txt": "local", "Fallout4.ini": "documents",
           "Fallout4Prefs.ini": "documents", "Fallout4Custom.ini": "documents"}
@@ -303,6 +305,32 @@ def perks_pc(build):
     return result
 
 
+def workshop_pin(build):
+    from tools.workshop071 import SOURCE
+    folder = directory(directory(build, "profiles"), WORKSHOP_PATCH)
+    pin = json.loads(regular(folder / "package.json").read_text(encoding="utf-8-sig"))
+    require(all(re.fullmatch(r"[0-9a-f]{64}", pin[key]) for key in ("pc_sha256", "manifest_sha256")),
+            "invalid Workshop pin")
+    return {phase54.PLUGIN: SOURCE[phase54.PLUGIN], phase54.ARCHIVE: pin["pc_sha256"]}, pin["manifest_sha256"]
+
+
+def workshop_pc(build):
+    from tools.workshop071 import SOURCE
+    hashes, digest = workshop_pin(build)
+    root = directory(directory(build, "phase4"), WORKSHOP_PATCH)
+    manifest = regular(root / "manifest.json").read_bytes()
+    require(sha(manifest) == digest, "Workshop manifest drift")
+    report = json.loads(manifest)
+    require(report["case"] == WORKSHOP_PATCH and report["source_sha256"] == SOURCE, "wrong Workshop baseline")
+    folder = directory(directory(root, "ck"), "Data")
+    result = {}
+    for name, expected in hashes.items():
+        blob = regular(folder / name).read_bytes()
+        require(sha(blob) == expected == report["sha256"]["ck/Data/" + name], "Workshop package drift")
+        result[name] = blob
+    return result
+
+
 def validate(build, paths, runtime, profile):
     require(profile in PROFILES, "unknown profile")
     require(runtime == "full" or profile in ("clean", "base-066", "base-070", UNIFIED, CANDIDATE, PERKS), "DLC needs full")
@@ -330,8 +358,10 @@ def validate(build, paths, runtime, profile):
         sources.update(candidate_pc(build))
     if profile == PERKS:
         sources.update(perks_pc(build))
+    if profile == WORKSHOP_PATCH:
+        sources.update(workshop_pc(build))
     for name, expected in PROFILES[profile].items():
-        if profile in (CANDIDATE, PERKS):
+        if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH):
             print("Integrated PC SHA-256", name, sha(sources[name]))
             continue
         if profile == UNIFIED and name == phase54.ARCHIVE:
@@ -457,8 +487,11 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
     require(entry["roots"] == {k: str(paths[k]) for k in ("data", "documents", "local")},
             "transaction roots changed")
     profile = entry["profile"]
-    if profile == PERKS and candidate_sources is None:
-        _, perk_hashes, _ = perks_pin(build)
+    if candidate_sources is None:
+        if profile == PERKS:
+            _, pinned, _ = perks_pin(build)
+        if profile == WORKSHOP_PATCH:
+            pinned, _ = workshop_pin(build)
     if profile == CANDIDATE and candidate_sources is None:
         candidate_sources = candidate_pc(build)
     require(profile in PROFILES, "bad journal")
@@ -480,8 +513,8 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
             expected = PROFILES[profile][name]
             if profile == CANDIDATE:
                 expected = sha(candidate_sources[name])
-            if profile == PERKS:
-                expected = sha(candidate_sources[name]) if candidate_sources is not None else perk_hashes[name]
+            if profile in (PERKS, WORKSHOP_PATCH):
+                expected = sha(candidate_sources[name]) if candidate_sources is not None else pinned[name]
             if profile == UNIFIED and name == phase54.ARCHIVE:
                 expected = sha(unified_blob if unified_blob is not None else unified_pc(build))
             require(previous[name] is None and (name == PROBE or staged[name] == expected)
@@ -704,7 +737,7 @@ def session(build, state, runtime, profile, dry=False, managed=False, resume=Non
     finally:
         try:
             restore(build, state, runtime, managed, completed=completed, trace=trace,
-                    candidate_sources=sources if profile in (CANDIDATE, PERKS) else None,
+                    candidate_sources=sources if profile in (CANDIDATE, PERKS, WORKSHOP_PATCH) else None,
                     unified_blob=sources[phase54.ARCHIVE] if profile == UNIFIED else None)
         except BaseException as exc:
             trace["rollback_error"] = type(exc).__name__
