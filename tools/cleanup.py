@@ -172,6 +172,8 @@ def main(argv=None, root=ROOT):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--audit", nargs="?", type=Path, const=root, metavar="ROOT",
                       help="read-only physical inventory of the checkout or specified directory")
+    parser.add_argument("--only", metavar="NAME", help="one historical directory with --compact-root")
+    mode.add_argument("--compact-root", action="store_true", help="preview historical root consolidation")
     mode.add_argument("--organize", action="store_true", help="preview stable build layout")
     parser.add_argument("--retire", metavar="NAME", help="one obsolete build directory to consolidate")
     parser.add_argument("--apply", metavar="PLAN_SHA256", help="execute the exact reviewed organization plan")
@@ -181,17 +183,25 @@ def main(argv=None, root=ROOT):
     parser.add_argument("--keep-last", type=int, help="retain newest N copies per identical plan")
     parser.add_argument("--passed", metavar="RUN", help="select a disposable, tested build/phase4 child")
     args = parser.parse_args(argv)
+    if args.only is not None and (not args.compact_root or not args.only):
+        parser.error("--only requires --compact-root and a directory name")
     if args.retire == "" or args.apply == "":
         parser.error("empty retirement name or plan digest")
-    if (args.retire or args.apply) and not args.organize:
-        parser.error("--retire and --apply require --organize")
-    if args.organize and (args.passed or args.keep_last is not None):
+    if (args.retire and not args.organize) or (args.apply and not (args.organize or args.compact_root)):
+        parser.error("--retire requires --organize, --apply requires --organize or --compact-root")
+    if (args.compact_root or args.organize) and (args.passed or args.keep_last is not None):
         parser.error("do not combine organization with legacy cleanup options")
     if args.mark and not args.passed:
         parser.error("--mark needs --passed RUN")
     if (args.keep_last is not None and args.keep_last < 1) or (args.passed is not None and not RUN.fullmatch(args.passed)):
         parser.error("expected a Phase 4 run name and positive retention")
     try:
+        if args.compact_root:
+            if not __package__:
+                sys.path.insert(0, str(ROOT))
+            from tools import build_root
+            build_root.run(root, args.apply, args.only)
+            return
         if args.organize:
             if not __package__:
                 sys.path.insert(0, str(ROOT))

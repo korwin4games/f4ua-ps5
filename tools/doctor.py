@@ -125,7 +125,11 @@ def reviewed_assets(root, games, data):
         marker = path / ("Fallout4.exe" if path in games else "Data/Fallout4.esm")
         key = marker.relative_to(root).as_posix()
         if key not in items:
-            continue
+            from tools.build_root import original_key
+            old = original_key(key)
+            if old == key or old not in items or os.path.lexists(root / old):
+                continue
+            key = old
         rp.require(stat.S_ISREG(rp.plain(marker).st_mode) and rp.file_sha(marker) == items[key],
                    f"changed resource marker: {key}")
         # A Data set containing game archives still needs investigation.

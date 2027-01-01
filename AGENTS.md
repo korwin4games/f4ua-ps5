@@ -54,6 +54,10 @@ Follow docs/build-layout.md for the one-time 0.7.0 migration before 0.7.1. Use b
 
 Нові збірки й профілі не прив’язуй до номера фази чи релізу. Дотримуйся docs/build-layout.md. Звіряй пакети за маніфестом і SHA-256. Перенесення та очищення старих каталогів виконуй лише за перевіреним планом. Не видаляй журнали відповідності шляхів.
 
+Keep build/ free of phase*, run IDs, worktrees and versioned output directories at the top level. Use cleanup.cmd --compact-root as a read-only final check after each build. A plan alone is not a pass. Only BUILD_ROOT_CLEAN = PASS from an unfiltered check confirms the root layout. For the explicit migration in docs/build-layout.md use git worktree move for the listed historical trees and rename the verified junction itself only. Never follow it, create compatibility links, remove worktrees or delete unique files. Historical commands with old output defaults must not run in the active workspace.
+
+Не створюй у корені build каталогів за номером фази, релізу чи сеансу. Після кожної збірки перевіряй корінь через cleanup.cmd --compact-root без фільтрів. Для майбутніх збірок використовуй лише artifacts/baseline та artifacts/candidate, а для встановлення — current/Data.
+
 ## Automatic cleanup after successful testing
 
 After all required tests for a run pass, close writers, verify rollback and the retained packages, and finish the evidence manifests. Automatically run `cleanup.cmd --safe --passed RUN` once for each disposable duplicate Phase 4 output created by that run (on other hosts use `python -B tools/cleanup.py --safe --passed RUN`). RUN is the exact direct child name under `build/phase4`. Keep the canonical output unmarked. Check the exit status and report removals, protected copies and the measured free space change. A cleanup error must be reported separately from test results.
