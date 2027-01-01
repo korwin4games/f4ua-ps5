@@ -126,6 +126,59 @@ class Controls(unittest.TestCase):
             self.assertRaises(ValueError, d.run, args)
             self.assertFalse((where.parents[2] / "ps4-066-bad").exists())
 
+    def test_h1_from_rc3(self):
+        from tools import perks070
+        from test_perk_archives import base_archive, sample_tables
+        from contextlib import redirect_stdout
+
+        base = base_archive()
+        rows, members = d.unified_archive.decode(base)
+        members[d.LEVEL] = b"level"
+        base = base_assets.pack(io.BytesIO(base), list(enumerate(rows)), members,
+                                extra_headers=[(d.LEVEL, bytes(36))])
+        blob = perks070.perk_archives.append(base, {owner: sample_tables(b"sample")
+                                                   for owner in perks070.SCOPE})
+        fields = {owner: [dict(form_owner=owner, local_id=str(i), field="FULL", occurrence=1,
+                               kind=".strings", id="7", sha256=sha(b"sample"))
+                          for i in range(count + added * 2)]
+                  for owner, (_, count, added) in perks070.SCOPE.items()}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(phase54, "ROOT", Path(tmp)), \
+                patch.dict(perks070.RC1, {phase54.PLUGIN: sha(self.esp)}), redirect_stdout(io.StringIO()):
+            parent = Path(tmp) / "build/phase4"
+            src = parent / "perks070-rc3"
+            data = src / "ck/Data"
+            data.mkdir(parents=True)
+            files = {phase54.PLUGIN: self.esp, phase54.ARCHIVE: blob, phase54.PLAYSTATION_ARCHIVE: blob}
+            for name, raw in files.items():
+                (data / name).write_bytes(raw)
+            pins = {"ck/Data/" + n: sha(b) for n, b in files.items()}
+            raw = json.dumps(dict(candidate="0.7.0-rc3", private=True, fields=fields,
+                                  rc2_ps_sha256=perks070.RC2_PS, sha256=pins)).encode()
+            (src / "manifest.json").write_bytes(raw)
+            pins["manifest.json"] = sha(raw)
+            (src / "SHA256SUMS").write_bytes("".join(f"{v}  {k}\n" for k, v in pins.items()).encode())
+            args = argparse.Namespace(action="build", run="h1", rc3_hud=True, cases=None, source=None, ps=None)
+            d.run(args)
+            self.assertRaisesRegex(ValueError, "exists", d.run, args)
+            args.action = "verify"
+            d.run(args)
+            out = parent / "ps4-rc3-hud-h1/ck/Data"
+            self.assertEqual({p.name for p in out.iterdir()}, set(files))
+            self.assertEqual((out / phase54.PLUGIN).read_bytes(), self.esp)
+            expected = d.unified_archive.decode(blob)[1]
+            del expected[d.HUD]
+            for name in (phase54.ARCHIVE, phase54.PLAYSTATION_ARCHIVE):
+                self.assertEqual(d.unified_archive.decode((out / name).read_bytes())[1], expected)
+                self.assertEqual((data / name).read_bytes(), blob)
+            (out / phase54.PLUGIN).write_bytes(b"drift")
+            self.assertRaises(ValueError, d.run, args)
+            args.action, args.run = "build", "bad"
+            (data / phase54.PLAYSTATION_ARCHIVE).write_bytes(b"bad")
+            self.assertRaisesRegex(ValueError, "checksum", d.run, args)
+            self.assertFalse((parent / "ps4-rc3-hud-bad").exists())
+            args.cases = ["P2"]
+            self.assertRaisesRegex(ValueError, "mix", d.run, args)
+
     def test_launcher(self):
         with patch.object(project_build.subprocess, "run") as call:
             call.return_value.returncode = 1
