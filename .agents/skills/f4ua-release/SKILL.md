@@ -12,3 +12,5 @@ Compare baseline and candidate manifests, verified ZIP and platform hashes, focu
 For authorized release preparation, draft releases/X.Y.Z.md in Ukrainian and English. Describe observed player-visible changes, requirements, limitations and rollback. Check docs/creation-description.txt for shared credits, URLs and roadmap. Keep the existing Creation. Preserve the approved hashes through handoff; investigate any rebuilt difference. Never claim achievement compatibility from unchanged gameplay.
 
 Follow the merge and publication sequence in AGENTS.md. Treat installation, merge, Upload, Publish and advancing VERSION as separate actions. Require the applicable user authorization and actual live confirmation before updating VERSION on main. Do not create another release if automation already handled it.
+
+For 0.7.1 track the open dialogue readability item in docs/workshop071.md separately from the seven Workshop edits. Do not claim it has shipped based on a text-only build or subtitle cue checks.

@@ -52,6 +52,7 @@ Updated / Оновлено 2027-01-01. [0.7.0 · Wasteland Workshop](releases/0.
 | 0.7.0 · Vault 111 | Owner confirmed the descent from a save on PS4 edition on PS5, separately confirmed a new game and physical PS4. / Власник підтвердив спуск зі збереження у PS4-версії на PS5, окремо підтвердив нову гру й фізичну PS4. |
 | 0.7.0 · Wasteland Workshop | All 619 IDs verified in the package. Gameplay coverage is partial. / У пакеті перевірено всі 619 ID. У грі перевірено частково. |
 | 0.7.1 · Wasteland Workshop | Address remaining labels and descriptions, including emitter requirements. Check only outstanding items. / Опрацювати решту назв і описів, зокрема вимоги випромінювача. Перевіряти лише незакриті позиції. |
+| 0.7.1 · Dialogue subtitles / Субтитри діалогів | Open. Check the outline against bright backgrounds and trial 10% larger dialogue text. / Відкрито. Перевірити контур на світлому тлі та випробувати збільшення тексту реплік на 10%. [Критерії](docs/workshop071.uk.md#читабельність-діалогів) |
 | Far Harbor | During DLC localization verify PS4 L1/R1 navigation, purchase of an eligible rank and persistence after restart. / Під час перекладу DLC перевірити L1/R1 на PS4, придбання доступного рангу та збереження після перезапуску. |
 
 For each subsequent DLC, start a dedicated branch from `main`, test it, merge after GO, review the merged commit and issue one cumulative update. / Для кожного наступного DLC створюємо окрему гілку від `main`, тестуємо її, після GO зливаємо зміни, перевіряємо отриманий коміт і випускаємо одне накопичувальне оновлення.
