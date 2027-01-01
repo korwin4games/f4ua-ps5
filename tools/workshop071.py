@@ -235,7 +235,7 @@ def products(parent, data, archive, tar, archive2, *, review_only=False):
                                   changed=old != new, same_as_english=new == english[kind][sid]))
     report = dict(case=LABEL, private=True, version="0.7.1", source_sha256=SOURCE, subtitles=hud_reports,
                   sha256={k: sha(v) for k, v in output.items()}, inventory=inventory)
-    report.update(revision="RC3", rc2_pc_sha256=RC2_PC, additional_changes=len(extra))
+    report.update(revision="RC4", rc2_pc_sha256=RC2_PC, additional_changes=len(extra))
     output["manifest.json"] = pilot.json_bytes(report)
     output["SHA256SUMS"] = "".join(f"{sha(v)}  {k}\n" for k, v in sorted(output.items())).encode()
     return output
@@ -245,6 +245,14 @@ def run(args):
     build = directory(pkg.ROOT, "build")
     parent = directory(build, "artifacts")
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
+    if args.action == "inspect-hud":
+        original = source(parent)
+        reports = {}
+        for name in (pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE, pkg.XBOX_ARCHIVE):
+            movie = ua.decode(original[name])[1][subtitles.sub.HUD]
+            _, reports[name] = subtitles.patch(movie)
+        print(json.dumps(reports, indent=2))
+        return
     if args.action == "pin":
         pinned(parent, capture=True)
         print("Verified private Workshop input", RC2_PC)
@@ -261,7 +269,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("pin", "review", "build", "verify"))
+    parser.add_argument("action", choices=("inspect-hud", "pin", "review", "build", "verify"))
     parser.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", pkg.DEFAULT_DATA)))
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pkg.ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))

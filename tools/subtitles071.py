@@ -1,15 +1,10 @@
 """Enlarge only the dialogue text in the H3 HUD. Preserve both glyph fills."""
 import struct
+import zlib
 
-from tools import integrated070 as h3, phase542_subtitles as sub, ui_swf
+from tools import integrated070 as h3, phase542_subtitles as sub, subtitle_edges, ui_swf
 from tools.phase12_inputs import sha
 from tools.run_profile import require
-
-# RC3: one outer DropShadowFilter with zero angle and distance. Two
-# equal-radius passes, composite source, no knockout or inner shadow.
-# Use a single filter so the second pass cannot displace the glyph fill.
-EDGE = struct.pack("<BB4BIIiiHB", 1, 0, 0, 0, 0, 255, 4 << 16, 4 << 16,
-                   0, 0, 16 << 8, 0x22)
 
 
 def resize(movie, restore=None):
@@ -39,16 +34,18 @@ def resize(movie, restore=None):
 
 
 def patch(movie):
-    outlined = h3.glow(movie, h3.STRONG, EDGE)
-    final, (before, after) = resize(outlined)
-    reverted, measured = resize(final, before)
+    sized, (before, after) = resize(movie)
+    reverted, measured = resize(sized, before)
     require(measured == (after, before), "subtitle size readback mismatch")
-    reverted = h3.glow(reverted, EDGE, h3.STRONG)
-    # A changed tag may switch from short to long header. Compare tag payloads.
+    # transform may change short tag headers into long ones.
     def snapshot(raw):
         data = ui_swf.movie_data(raw)
         start = ui_swf.rect_end(data, 0) + 4
-        return data[:start], [(kind, body) for kind, body, _ in ui_swf.tags(data, start)]
-    require(snapshot(reverted) == snapshot(movie), "unexpected HUD changes")
-    return final, dict(before_twips=before, after_twips=after, outline=EDGE.hex(),
+        return data[:start], [(k, b) for k, b, _ in ui_swf.tags(data, start)]
+    require(snapshot(reverted) == snapshot(movie), "unexpected size delta")
+    data, report = subtitle_edges.apply(sized, h3.STRONG)
+    final = b"CWS" + sized[3:4] + struct.pack("<I", 8 + len(data)) + zlib.compress(data, 9)
+    require(ui_swf.movie_data(final) == data, "invalid RC4 HUD")
+    return final, dict(before_twips=before, after_twips=after, outline="eight-black-copies",
+                       offsets=subtitle_edges.OFFSETS, abc=report,
                        before_sha256=sha(movie), after_sha256=sha(final))

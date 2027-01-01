@@ -63,7 +63,7 @@ class ProjectSkills(unittest.TestCase):
         for name in ("f4ua", "f4ua-build", "f4ua-test", "f4ua-runtime",
                      "f4ua-cleanup", "f4ua-release"):
             self.assertIn("automatic installation after candidate qa", skill(name).lower())
-        for path in ("docs/skills.md", "docs/rc3.md", "docs/rc3.uk.md"):
+        for path in ("docs/skills.md", "docs/rc3.md", "docs/rc3.uk.md", "docs/rc4.md", "docs/rc4.uk.md"):
             self.assertIn("Automatic installation after candidate QA",
                           (ROOT / path).read_text(encoding="utf-8"))
         self.assertIn(r".\install.cmd", skill("f4ua-build"))
