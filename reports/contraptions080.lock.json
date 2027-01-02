@@ -1,0 +1,16 @@
+{
+  "corrections_sha256": "b73b1019cb8d644b1715d231b856e1e3d16a7065a5221c66e2aaa1d243c25fe1",
+  "count": 79,
+  "files": {
+    "SHA256SUMS": "2640aa0099359e726225ddaecbec53607a9be6cb484dbfc22986b2f5f179bf67",
+    "ck/Data/F4UABase - Main.ba2": "191f0b534c7bdc0933af23a967a7468e20eeabe62b72db0bbd2e8de1bfdf8c63",
+    "ck/Data/F4UABase - Main_ps.ba2": "14bc593d31232e1afffde0f0a26f090d40105823cf864c0661b3f0a937b7c735",
+    "ck/Data/F4UABase - Main_xbox.ba2": "84a314a5647d9dee5eefbf686c716eb06db18e4594a9d4dd5512297e7af874aa",
+    "ck/Data/F4UABase.esp": "2b9bc54870c58c1471e215670460f26ce09bd4659fb5480c226275c6689d8143",
+    "manifest.json": "22988d55dccb3171891b87d8ae9e77f3e0bb470c39d920a770ae2928ffa6c2cc",
+    "pc/F4UA-0.8.0.zip": "71a516c36ee25d39a81c97d554e812d80cce5179eda5da66cafa4207805693a8"
+  },
+  "module_sha256": "5204ae82d02e3bc61d3fc013e6f41e3556c2a67a2b034060d5eaec9b9d91acf0",
+  "revision": "RC2",
+  "version": "0.8.0"
+}
