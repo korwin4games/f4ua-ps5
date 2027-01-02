@@ -4,6 +4,7 @@ from collections import Counter
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import zipfile
@@ -82,7 +83,7 @@ def baseline(parent):
     return payload, identity["sha256"]
 
 
-def module(data, archive, tar):
+def module(data, archive, tar, *, fields=None):
     """Reproduce the reviewed three-table archive from official and translation inputs."""
     files = audit.index_data(data)
     require(file_sha(archive) == ww.pilot.ARCHIVE_SHA, "unexpected translation archive")
@@ -112,13 +113,62 @@ def module(data, archive, tar):
                        "held_ck_cell": 2}, "unexpected translation scope")
     blob = phase43.ww.pack_tables(files, origins, en, tables, owner=OWNER)
     require(sha(blob) == MODULE_SHA, "reviewed Contraptions archive mismatch")
+    if fields is not None:
+        delivery = {(r["table"], r["id"]): r["delivery"] for r in rows}
+        for r in json.loads(ww.review(master, english, tables, {}, masters=(audit.BASE, OWNER))):
+            del r["changed"]
+            r["delivery"] = delivery[r["kind"], r["id"]]
+            fields.append(r)
     return blob, dict(master_sha256=sha(master), counts=dict(counts), inventory=rows)
 
 
-def products(parent, data, archive, tar, archive2):
+def corrected(blob, rows, raw):
+    """Check every selected row against the reproduced RC1, then verify exact table deltas."""
+    items = json.loads(raw.decode("utf-8-sig"))
+    require(isinstance(items, list) and items, "empty corrections")
+    lookup = {(r["kind"], r["id"]): r for r in rows}
+    tables = phase4321.tables(blob, OWNER)
+    delta = []
+    for item in items:
+        require(isinstance(item, dict) and set(item) == {
+            "kind", "id", "bindings", "original", "before", "after", "delivery", "reason"}
+            and all(isinstance(item[k], str) for k in item if k != "bindings"),
+            "invalid correction schema")
+        kind, key = item["kind"], item["id"]
+        row = lookup.pop((kind, key), None)
+        require(row and row["delivery"] == "archive_only_candidate"
+                and all(item[k] == row[k] for k in row if k != "after"),
+                "stale, duplicate or held correction")
+        require(row["bindings"] and all(ref.startswith(OWNER + ":") and " CELL." not in ref
+                                        for ref in row["bindings"]), "unsafe binding")
+        new = item["after"]
+        require(item["reason"].strip() and new.strip() and new not in (row["before"], row["original"])
+                and re.search("[А-Яа-яІіЇїЄєҐґ]", new)
+                and not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", new), "invalid Ukrainian text")
+        ww.table_syntax.check_field(row["original"], new)
+        sid = int(key, 16)
+        old = tables[kind][sid]
+        require(old == row["before"].encode(), "RC1 text drift")
+        tables[kind][sid] = new.encode()
+        delta.append(dict(kind=kind, id=key, before=sha(old), after=sha(new.encode())))
+    directory_rows, members = ua.decode(blob)
+    for path, kind in audit.table_names(OWNER).items():
+        if any(d["kind"] == kind for d in delta):
+            members[path] = ww.base_assets.encode_table(kind, tables[kind])
+    result = ww.base_assets.pack(io.BytesIO(blob), list(enumerate(directory_rows)), members)
+    require(phase4321.tables(result, OWNER) == tables and ua.decode(result)[1] == members,
+            "RC2 table readback mismatch")
+    return result, dict(corrections_sha256=sha(raw), changes=delta, delivered_module_sha256=sha(result))
+
+
+def products(parent, data, archive, tar, archive2, *, corrections=None):
     previous, hashes = baseline(parent)
-    addon, review = module(data, archive, tar)
+    fields = [] if corrections is not None else None
+    addon, review = module(data, archive, tar, fields=fields)
     require(sha(addon) == MODULE_SHA, "wrong module")
+    if corrections is not None:
+        addon, delta = corrected(addon, fields, corrections)
+        review.update(delta)
     added = ua.decode(addon)[1]
     require({k: len(v) for k, v in phase4321.tables(addon, OWNER).items()} == COUNTS,
             "wrong Contraptions table sizes")
@@ -136,7 +186,8 @@ def products(parent, data, archive, tar, archive2):
     with zipfile.ZipFile(io.BytesIO(files[ZIP])) as z:
         require(z.namelist() == list(pkg.NAMES["pc"]) and all(z.read(n) == payload[n] for n in z.namelist()),
                 "PC ZIP mismatch")
-    report = dict(case=ww.LABEL, private=True, version="0.8.0", revision="RC1", creation=ua.CREATION,
+    report = dict(case=ww.LABEL, private=True, version="0.8.0", revision="RC2" if corrections is not None else "RC1",
+                  creation=ua.CREATION,
                   source_sha256=hashes, module_sha256=MODULE_SHA, owner=OWNER, tables=COUNTS,
                   masters=[audit.BASE], sha256={k: sha(v) for k, v in files.items()}, **review)
     files["manifest.json"] = ww.pilot.json_bytes(report)
@@ -147,13 +198,26 @@ def products(parent, data, archive, tar, archive2):
 def run(args):
     build = directory(pkg.ROOT, "build")
     parent = directory(build, "artifacts")
+    edits = getattr(args, "corrections", None)
+    require(edits is None or args.action in ("build", "verify", "check"), "unexpected corrections")
+    if args.action in ("export", "check"):
+        fields = []
+        blob, _ = module(args.data, args.archive, args.tar, fields=fields)
+        if args.action == "check":
+            require(edits is not None, "check requires --corrections")
+            _, result = corrected(blob, fields, regular(edits).read_bytes())
+        else:
+            result = fields
+        print(ww.pilot.json_bytes(result).decode("ascii"))
+        return
     if args.action == "pin":
         return pin(parent, args.data)
     if args.action == "review":
         print(ww.pilot.json_bytes(module(args.data, args.archive, args.tar)[1]).decode("ascii"))
         return
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
-    files = products(parent, args.data, args.archive, args.tar, exe)
+    files = products(parent, args.data, args.archive, args.tar, exe,
+                     corrections=regular(edits).read_bytes() if edits is not None else None)
     ps4_diagnostics.finish_control(parent, child(parent, ww.LABEL), files, args.action)
     meta, active = current.read_current(directory(build, "current"))
     require(meta["package"] == ww.LABEL and meta["previous"] == json.loads(files["manifest.json"])["source_sha256"]
@@ -162,11 +226,12 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("pin", "review", "build", "verify"))
+    parser.add_argument("action", choices=("pin", "review", "export", "check", "build", "verify"))
     parser.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", pkg.DEFAULT_DATA)))
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pkg.ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
     parser.add_argument("--archive2", type=Path)
+    parser.add_argument("--corrections", type=Path, help="private reviewed JSON for RC2")
     try:
         run(parser.parse_args())
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:

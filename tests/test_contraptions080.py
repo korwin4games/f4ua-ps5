@@ -74,6 +74,63 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             cw.run(f.args)
 
+    def test_rc2_package(self):
+        self.promote()
+        f = self.f
+        rows = sample_rows()
+
+        def module(*args, fields):
+            fields.extend(rows)
+            return module_archive(), {}
+
+        path = f.parent / "inputs/workshop/edits.json"
+        path.write_bytes(ww.pilot.json_bytes([dict(row, reason="terminology") for row in rows]))
+        f.args.corrections = path
+        with patch.object(cw, "module", side_effect=module):
+            cw.run(f.args)
+            f.args.action = "verify"
+            cw.run(f.args)
+            report = json.loads((f.dest / "manifest.json").read_bytes())
+            self.assertEqual(report["revision"], "RC2")
+            self.assertEqual(len(report["changes"]), 2)
+            self.assertEqual(report["corrections_sha256"], cw.file_sha(path))
+            new = cw.current.read_current(self.build / "current")[1]
+            for name in cw.current.ALL - {pkg.PLUGIN}:
+                tables = cw.phase4321.tables(new[name], cw.OWNER)
+                for row in rows:
+                    self.assertEqual(tables[row["kind"]][1], row["after"].encode())
+                    self.assertEqual(tables[row["kind"]][2], b"text")
+                self.assertEqual(tables[".ilstrings"], {})
+            path.write_bytes(b"[]")
+            with self.assertRaisesRegex(ValueError, "empty corrections"):
+                cw.run(f.args)
+
+
+def sample_rows():
+    return [dict(kind=k, id="00000001", original="Item %s", before="text",
+                 bindings=[cw.OWNER + ":001234 " + sig], delivery="archive_only_candidate",
+                 after="Предмет %s") for k, sig in ((".strings", "MISC.FULL"), (".dlstrings", "COBJ.DESC"))]
+
+
+class Editorial(unittest.TestCase):
+    def test_invalid_edits(self):
+        row = sample_rows()[0]
+        valid = dict(row, reason="terminology")
+        for items in ([], [valid, valid], [dict(valid, original="other")], [dict(valid, before="other")],
+                      [dict(valid, id="00000002")], [dict(valid, reason="")], [dict(valid, after="Item")],
+                      [dict(valid, after="Без параметра")], [dict(valid, after="Помилка %s\x00")],
+                      [dict(valid, bindings=[])]):
+            with self.subTest(items=items), self.assertRaises(ValueError):
+                cw.corrected(module_archive(), [row], ww.pilot.json_bytes(items))
+
+    def test_protected_rows(self):
+        for props in (dict(delivery="held_unmapped"), dict(delivery="held_ck_cell"),
+                      dict(delivery="unchanged"), dict(bindings=["Fallout4.esm:000111 MISC.FULL"]),
+                      dict(bindings=[cw.OWNER + ":000111 CELL.FULL"]), dict(bindings=[])):
+            row = dict(sample_rows()[0], **props)
+            with self.subTest(props=props), self.assertRaises(ValueError):
+                cw.corrected(module_archive(), [row], ww.pilot.json_bytes([dict(row, reason="edit")]))
+
 
 class Focus(unittest.TestCase):
     def test_scope(self):
@@ -101,7 +158,8 @@ class Tables(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             master = root / cw.OWNER
-            master.write_bytes(fixtures.plugin([cw.audit.BASE]))
+            master.write_bytes(fixtures.plugin([cw.audit.BASE], fixtures.group(
+                b"MISC", fixtures.simple(b"MISC", 0x01001234, 50))))
             (root / "DLCworkshop02 - Main.ba2").write_bytes(module_archive())
             files = cw.audit.index_data(root)
             raw, origins = cw.audit.english_tables(files, cw.OWNER)
@@ -125,7 +183,12 @@ class Tables(unittest.TestCase):
                   patch.object(cw.phase43, "inventory", return_value=inventory),
                   patch.object(cw.audit, "translated_tables", return_value=uk),
                   patch.object(ww.pilot, "classify", return_value=({}, records, missing, {}))):
-                blob, report = cw.module(root, master, "tar")
+                fields = []
+                blob, report = cw.module(root, master, "tar", fields=fields)
+                self.assertEqual(len(fields), 1387)
+                field = next(r for r in fields if r["kind"] == ".strings" and r["id"] == "00000032")
+                self.assertEqual(field["bindings"], [cw.OWNER + ":001234 MISC.FULL"])
+                self.assertEqual(sum(r["delivery"].startswith("held_") for r in fields), 7)
                 self.assertEqual(blob, expected)
                 self.assertEqual(len(report["inventory"]), 1387)
                 self.assertEqual(report["counts"]["archive_only_candidate"], 1340)

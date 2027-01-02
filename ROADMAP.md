@@ -70,7 +70,7 @@ Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-Wo
 | DLC | Planned release / План |
 | --- | --- |
 | Wasteland Workshop | 0.7.0 |
-| Contraptions Workshop | 0.8.0 · [RC1](docs/contraptions080.md) · [Приватна перевірка](docs/contraptions080.uk.md) |
+| Contraptions Workshop | 0.8.0 · [RC1](docs/contraptions080.md) · [Steam PASS](docs/contraptions080.uk.md) · [RC2 editorial QA / Редактура](docs/contraptions080-rc2.uk.md) |
 | Vault-Tec Workshop | 0.9.0 |
 | Automatron | 0.10.0 |
 | Far Harbor | 0.11.0 |

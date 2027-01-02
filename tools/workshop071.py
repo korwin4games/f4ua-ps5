@@ -77,10 +77,10 @@ def plan(master, english, ukrainian, prior):
     return edits
 
 
-def review(master, english, prior, edits):
+def review(master, english, prior, edits, *, masters=pilot.MASTERS):
     """Private field-by-field comparison. Keep the printed report out of Git."""
     refs = {}
-    for (owner, local), rec in pilot.index_records(master, pilot.MASTERS).items():
+    for (owner, local), rec in pilot.index_records(master, masters).items():
         if rec[1] not in base_records.SCHEMA or int.from_bytes(rec[2][:4], "little") & 0x20:
             continue
         for tag, _, _, _, kind, sid in base_records.localized(rec[1], pilot.payload(master, rec)):
