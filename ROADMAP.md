@@ -1,6 +1,6 @@
 # Roadmap / Дорожня карта
 
-Updated / Оновлено 2027-01-02. [0.7.1 · Wasteland Workshop](releases/0.7.1.md) — released / опубліковано.
+Updated / Оновлено 2027-01-02. [0.8.0 · Contraptions Workshop](releases/0.8.0.md) — released / опубліковано.
 
 | Phase | Status / Стан | Exit criteria / Критерії завершення |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-Wo
 | DLC | Planned release / План |
 | --- | --- |
 | Wasteland Workshop | 0.7.0 |
-| Contraptions Workshop | [0.8.0](releases/0.8.0.md) · Ready for publication / Готово до публікації · [RC1 Steam](docs/contraptions080.uk.md) · [RC2](docs/contraptions080-rc2.uk.md) |
+| Contraptions Workshop | [0.8.0](releases/0.8.0.md) · Released / Опубліковано · [RC1 Steam](docs/contraptions080.uk.md) · [RC2](docs/contraptions080-rc2.uk.md) |
 | Vault-Tec Workshop | 0.9.0 |
 | Automatron | 0.10.0 |
 | Far Harbor | 0.11.0 |

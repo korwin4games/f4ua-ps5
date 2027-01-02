@@ -22,6 +22,6 @@
 
 [Як оновити встановлену локалізацію](releases/README.uk.md)
 
-**Вийшла версія [0.7.1](releases/0.7.1.md#українська).** Переклад Wasteland Workshop входить до тієї ж Creation. Для базової гри DLC не потрібні. Версію [0.8.0 — Contraptions Workshop](releases/0.8.0.md#українська) підготовлено до публікації.
+**Вийшла версія [0.8.0 — Contraptions Workshop](releases/0.8.0.md#українська).** Одна Creation містить переклад базової гри, Wasteland Workshop і Contraptions Workshop. Для базової гри DLC не потрібні.
 
 ![Шолом силової броні з Fallout 4 у синьо-жовтих кольорах](F4UA.png)
