@@ -2,6 +2,12 @@
 
 Private High Effort review on fix/0.8.1-localization-warnings. See [Ukrainian commands](cell081.uk.md). Follow AGENTS.md. No tracked edits, VERSION changes, commits, publishing, stock fixes or plugin saves.
 
+## Resume from 6238916
+
+Reuse the original A/B logs, active file evidence, 36 door pairs and 12 private proposals from build/evidence/qa/cell-6238916-01 after checking provenance, hashes and unchanged CK, masters, settings and installed release. Run environment checks, package preflight, updated test_cell081 and --preflight081 against those logs. Repeat CK controls only if evidence is unusable. Only REFR 00091D49, 001A618A and 0023A712 permit the Wilderness to Пустки Cell label change. Compare coordinates, world, surrounding text and multiplicity. Preserve the exact diff and block installation on other mismatches.
+
+After PASS resume at step 4. Import only after and reason after checking both IDs and original values for all 24 rows. Keep original evidence. Use the 19 entrances for the 12 proposals, adjusting for actual accepted edits. Twelve edits predict 543 C records from 567 in B. Require the exact pairs.
+
 1. Verify Git, doctor, ownership, pending state, space, two runtime trees and backups. Find prior private evidence under build. Set F4UA_DATA and optionally pass --archive2 with its absolute path. Run targeted unit tests for cell081, phase511_inventory, phase423, phase43, contraptions080, run_profile, verification and project_skills.
 2. Before the first rotation run python -B -m tools.cell081 preflight. Verify the locked seven files, private 79 corrections, current, receipt and installation. Preserve CK configuration and logs. Use separate complete GUI sessions of the installed CK with identical settings. A loads Fallout4.esm alone. B adds the active published plugin and archive. Verify actual values, active file, archive access, hashes and UI counts separately. Save each EditorWarnings.txt before the next run.
 3. Run python -B -m tools.ck_warnings --stock A --baseline B --preflight081 with actual paths. Require the 24 historical length and InitItem pairs. Never infer missing rows from UI totals. On mismatch use tools.cell081 review-published for inspection only and stop promotion.

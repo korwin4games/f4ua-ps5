@@ -10,6 +10,22 @@ from tools.phase12_inputs import file_sha
 
 LIMIT = 33
 PAIR = ("interior name", "interior initialization")
+WILDERNESS_REFS = frozenset({"00091D49", "001A618A", "0023A712"})
+CELL_LABEL = re.compile(
+    r"""(?i:\bCell)(?:[ \t]*[:=][ \t]*|[ \t]+)(?P<quote>['"]?)"""
+    r"""(?P<label>Пустки)(?P=quote)(?=$|[\s,;()\[\]])"""
+)
+
+
+def reference_message(row, body):
+    """Canonicalize one Cell label. Keep world, coordinates and all other text in the key."""
+    if row["signature"] != "REFR" or row["form_id"] not in WILDERNESS_REFS:
+        return body
+    matches = list(CELL_LABEL.finditer(body))
+    if len(matches) != 1:
+        return body
+    start, end = matches[0].span("label")
+    return body[:start] + "Wilderness" + body[end:]
 
 
 def check_dlc(master, english, delivered):
@@ -32,7 +48,10 @@ def messages(path):
     for row in inventory.ck_rows(path):
         body = row["diagnostic"].replace("\r\n", "\n")
         body = re.sub(r"^([A-Z0-9_]+:)\t(?:<CURRENT>\t)?\t*", r"\1 ", body)
-        body = re.sub(r"(NavMesh ID [0-9A-F]+ in cell )'Пустки' (?=\()", r"\1'Wilderness' ", body)
+        if row["signature"] == "REFR":
+            body = reference_message(row, body)
+        else:
+            body = re.sub(r"(NavMesh ID [0-9A-F]+ in cell )'Пустки' (?=\()", r"\1'Wilderness' ", body)
         result[(row["category"], row["form_id"], body)] += 1
     if not result:
         raise ValueError("empty CK log")

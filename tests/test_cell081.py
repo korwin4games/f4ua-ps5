@@ -84,6 +84,32 @@ class Editing(unittest.TestCase):
 
 
 class Logs(unittest.TestCase):
+    def test_reference_cell_label_is_the_only_allowed_difference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "log.txt"
+
+            def read(text):
+                path.write_bytes(text.encode())
+                return ck.messages(path)
+
+            for form in ("00091D49", "001A618A", "0023A712"):
+                original = (f"MASTERFILE:\tREFR 'Example' ({form})\tInitItem for reference:\n"
+                            "Cell: 'Wilderness' (00000042), X=-12, Y=14, World: Example\n")
+                local = original.replace("Wilderness", "Пустки")
+                stock = read(original * 2)
+                published = read(local * 2)
+                self.assertEqual(stock, published)
+                for altered in (local.replace("X=-12", "X=12"), local.replace("Y=14", "Y=15"),
+                                local.replace("World: Example", "World: Other"),
+                                local.replace("00000042", "00000043"), local.replace(form, "00112233"),
+                                local.replace("Пустки", "Пустки-2"), local.replace("InitItem", "Error"),
+                                "", local * 2):
+                    result = ck.analyze(stock, published, read(local + altered))
+                    self.assertEqual(result["status"], "FAIL", altered)
+                for other in (original.replace(form, "00112233"), original.replace("REFR", "ACHR"),
+                              original.replace("Cell:", "World:"), original + "Cell: 'Wilderness'\n"):
+                    self.assertNotEqual(read(other), read(other.replace("Wilderness", "Пустки")))
+
     def test_exact_pair_and_repeats(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "log.txt"
@@ -111,15 +137,19 @@ class Logs(unittest.TestCase):
             root = Path(tmp)
             a, b, c, manifest = [root / n for n in ("stock", "published", "candidate", "manifest")]
             base = "MASTERFILE:\tFillAttackSecondsFromAnimation\n"
-            a.write_text(base)
+            refs = "".join(f"MASTERFILE:\tREFR '' ({form})\tInitItem for reference:\n"
+                           "Cell 'Wilderness' (00000042) (-12,14) World 'Example'\n"
+                           for form in sorted(ck.WILDERNESS_REFS))
+            a.write_text(base + refs)
+            base += refs.replace("Wilderness", "Пустки")
             forms = sorted(cell.targets())
 
             def pair(form):
                 prefix = f"CELLS:\tCELL 'Room' ({form})\t"
                 return prefix + "Name is too long\n" + prefix + "InitItem for interior cell:\n"
 
-            b.write_text(base + "".join(map(pair, forms)))
-            c.write_text(base + pair(forms[0]))
+            b.write_text(base + "".join(map(pair, forms)), encoding="utf-8")
+            c.write_text(base + pair(forms[0]), encoding="utf-8")
             manifest.write_text(json.dumps(dict(version="0.8.1", decisions=[
                 dict(form=form, changed=form != forms[0]) for form in forms])))
 
@@ -129,6 +159,6 @@ class Logs(unittest.TestCase):
                     return ck.main()
             self.assertEqual(run("--preflight081"), 0)
             self.assertEqual(run("--candidate", str(c), "--manifest", str(manifest)), 0)
-            c.write_text(base + "MASTERFILE:\tUnexpected warning\n")
+            c.write_text(base + "MASTERFILE:\tUnexpected warning\n", encoding="utf-8")
             self.assertEqual(run("--candidate", str(c), "--manifest", str(manifest)), 1)
             self.assertEqual(run("--candidate", str(c)), 1)
