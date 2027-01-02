@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import zlib
 
+from tools.ck_warnings import check_dlc
 from tools import base_assets as assets, base_records as br, phase42 as pilot
 from tools import phase4_audit as audit
 from tools.phase12_inputs import ba2_directory, file_sha, parse_tables, sha
@@ -210,6 +211,7 @@ def prepare(data, archive, tar, audit_path, base_esp, profile, *, approved_plan=
         merged, rows = archive_tables(english, ukrainian, pilot.UNMAPPED,
                                       pilot.format_issues(english, ukrainian), inline,
                                       ck_held=ck_held)
+        check_dlc(master, english, merged)
         artifacts = {pilot.PILOT: pilot_bytes,
                      ARCHIVE: pack_tables(files, parent["english_archive"], raw_en, merged)}
         reports = {pilot.PILOT: pilot_report}

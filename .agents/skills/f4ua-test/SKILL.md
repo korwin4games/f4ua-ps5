@@ -30,3 +30,5 @@ For 0.8.0 RC1 follow docs/contraptions080.uk.md. Run test_contraptions080.py and
 For 0.8.0 RC2 use docs/contraptions080-rc2.uk.md instead of the RC1 procedure. Locate the verified local RC1 feedback, review and apply private corrections, check exact text deltas and package integrity. No gameplay reruns. Follow AGENTS.md for installation after scoped PASS.
 
 For 0.8.0 RC2 reproducibility follow docs/contraptions080-lock.uk.md first. Verification only. Skip editing, rotation, gameplay and installation. Only the reviewed digest lock may be committed after PASS.
+
+For 0.8.1 use docs/cell081.uk.md and cell081_doors only for changed entrances. Check the exact paired delta. For future DLC run the generic tools.ck_warnings comparison.

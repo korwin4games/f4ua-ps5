@@ -18,3 +18,5 @@ For 0.7.1 RC4 follow docs/rc4.uk.md first. Run inspect-hud before rotating RC3. 
 For 0.8.0 RC1 follow docs/contraptions080.uk.md. Audit the three DLCworkshop02 tables against the historical BA2 digest. Preserve empty ILSTRINGS and seven fallback IDs. Do not ship a DLC ESP.
 
 For 0.8.0 RC2 use docs/contraptions080-rc2.uk.md instead of the RC1 procedure. Locate the verified local RC1 feedback, review and apply private corrections, check exact text deltas and package integrity. No gameplay reruns. Follow AGENTS.md for installation after scoped PASS.
+
+Run tools.ck_warnings.check_dlc on final tables for every new DLC. Compare stock, published and candidate CK logs with identical official masters per docs/cell081.md.

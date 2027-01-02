@@ -11,6 +11,7 @@ import struct
 import subprocess
 import zlib
 
+from tools.ck_warnings import check_dlc
 from tools import base_records as br, phase4_audit as audit, phase42 as pilot, phase423 as ww, phase432 as vault
 from tools.phase12_inputs import file_sha, parse_tables, sha
 
@@ -80,6 +81,7 @@ def convert(master, masters, plugin, overlaps, english, ukrainian, source):
             row["reasons"].append("ck_cell_length_review")
     inline = {pair for key in selected for pair in slots[key]}
     merged, rows = ww.archive_tables(english, ukrainian, missing, issues, inline, ck_held=long_cells - issues.keys())
+    check_dlc(master, english, merged)
     delivery = {(r["table"], r["id"]): r["delivery"] for r in rows}
     for row in records:
         for field in row["fields"]:

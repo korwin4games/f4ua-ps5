@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import zipfile
 
+from tools.ck_warnings import check_dlc
 from tools import current_package as current, phase43, phase432, phase4321, phase54 as pkg
 from tools import phase4326, phase4_audit as audit, ps4_diagnostics, unified_archive as ua, workshop071 as ww
 from tools.phase12_inputs import file_sha, parse_tables, sha
@@ -77,7 +78,11 @@ def pin(parent, data):
 
 
 def baseline(parent):
-    payload, identity = released(directory(parent, "baseline"))
+    root = directory(parent, "baseline")
+    # Preserve 0.8.0 reproducibility after the verified RC2 moves into baseline.
+    if json.loads(regular(child(root, "manifest.json")).read_bytes()).get("version") == "0.8.0":
+        root = directory(inputs(parent), "baseline071")
+    payload, identity = released(root)
     require(json.loads(regular(child(inputs(parent), PIN)).read_bytes()) == identity,
             "published RC4 pin mismatch")
     return payload, identity["sha256"]
@@ -108,6 +113,7 @@ def module(data, archive, tar, *, fields=None):
                         ukrainian[kind][sid] != english[kind][sid]):
                     held.add((kind, sid))
     tables, rows = phase43.ww.archive_tables(english, ukrainian, missing, bad, set(), ck_held=held)
+    check_dlc(master, english, tables)
     counts = Counter(row["delivery"] for row in rows)
     require(counts == {"archive_only_candidate": 1340, "unchanged": 40, "held_unmapped": 5,
                        "held_ck_cell": 2}, "unexpected translation scope")

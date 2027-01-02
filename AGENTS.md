@@ -121,3 +121,9 @@ Never change owners, permissions or inheritance without separate explicit user a
 For Phase 4.3.2.5.3 follow [runtime diagnostics](docs/phase43253.md). Preserve the two verified trees. Keep Computer Use for visual checks. With explicit local capture authorization, use the optional game_frame.py only on the verified foreground test PID. Never capture the desktop or bypass denied access. Record launch, initial automatic rollback and reviewed recovery separately. Never relax approval conditions to increase automatic rollback counts.
 
 For Phase 4.3.2.5.4 follow [checkpoint and evidence rules](docs/phase43254.md). Resume only a verified disposable checkpoint. Never edit the source save or mask missing dependencies. An explicitly authorized Steam screenshot requires an existing local-only F12 binding and the verified foreground test PID. Do not change Steam settings, upload images or capture the desktop. Classify standalone resource markers by independent evidence and hash, never by ignoring whole directories. Keep previously verified migration and upgrade results separate from pending scenarios.
+
+## Localization warnings
+
+For private 0.8.1 RC1 follow [CELL review](docs/cell081.md) / [перевірка CELL](docs/cell081.uk.md). Review all 24 decisions privately. Keep 0.8.0 intact as the reference. After successful pre-install checks and rollback use the standard installer once, then verify C in the installed CK. Never save the plugin in CK.
+
+Every future DLC builder must call tools.ck_warnings.check_dlc with its authentic master, original and final tables before packing. Add regression tests for the boundary. Compare fresh matched stock, published and candidate CK logs with tools.ck_warnings before release. Preserve duplicate counts, investigate new or missing diagnostics and record UI totals separately. Do not patch Bethesda stock warnings or treat static checks as live CK evidence.

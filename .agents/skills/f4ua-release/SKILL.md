@@ -16,3 +16,5 @@ Follow the merge and publication sequence in AGENTS.md. Treat installation, merg
 For 0.7.1 require independent dialogue_readability evidence before claiming the stronger outline and 10% scale work in game.
 
 For 0.7.1 RC4 follow docs/rc4.uk.md first. Run inspect-hud before rotating RC3. Use the existing pinned RC2 input. Preserve 30 edits, 589 unchanged IDs and both field sizes. Use --dialogue-only and saved RC3 controls. Check all edges and transitions. Keep Workshop gaps open. Apply the post-QA installation rules in AGENTS.md.
+
+For 0.8.1 require matched CK evidence and explain retained pairs. For subsequent DLC block unexplained CK deltas. Use docs/cell081.md. Installation alone never implies release approval.

@@ -55,6 +55,7 @@ FULL = {
     "workshop_terminal": WORK | {"workshop03", "terminal"},
     "cages_neon_containers": WORK,
     "emitter_capture_release_reload": WORK,
+    "cell081_doors": {"base", "hud"},
     "contraptions_names": {"workshop_ui", "workshop02"},
     "contraptions_coexistence": WORK | {"workshop02"},
     "production_conveyor": {"workshop_ui", "workshop02"},
@@ -98,7 +99,8 @@ def snapshot(build, run, env):
     storage = "artifacts" if run in ("baseline", rp.WORKSHOP_PATCH) else "phase4"
     root = directory(directory(build, storage), run)
     data = directory(directory(root, "ck"), "Data")
-    declared = read(child(root, "manifest.json"))["sha256"]
+    report = read(child(root, "manifest.json"))
+    declared = report["sha256"]
     archive = PLATFORM[env["platform"]]
     require({p.name for p in data.iterdir()} <= {pkg.PLUGIN, pkg.ARCHIVE, pkg.PLAYSTATION_ARCHIVE,
                                                  pkg.XBOX_ARCHIVE}, "unexpected CK file")
@@ -107,6 +109,8 @@ def snapshot(build, run, env):
         raw = regular(child(data, name)).read_bytes()
         result[label] = sha(raw)
         require(result[label] == declared["ck/Data/" + name], f"manifest mismatch {name}")
+    if run == rp.WORKSHOP_PATCH and report.get("version") == "0.8.1":
+        result["cell081_review"] = report["review_sha256"]
     members = ua.decode(raw)[1]
     require(members, "empty archive")
     require(all(b"/" in name and b".." not in name for name in members), "invalid resource path")
@@ -195,7 +199,11 @@ def decide(root, runs, env, current, groups, mode, baseline=None, *, package=Non
         contexts.append({k: v for k, v in env.items() if k != "dlcs"})
     scoped = [r for r in reversed(runs) if r["context"] in contexts]
     if mode == "focused":
-        if package == rp.WORKSHOP_PATCH:
+        if package == rp.WORKSHOP_PATCH and "cell081_review" in current:
+            require(not dialogue_only and env["runtime"] == "full" and "cell081_doors" in groups,
+                    "0.8.1 requires a full candidate profile")
+            selected = {"cell081_doors"}
+        elif package == rp.WORKSHOP_PATCH:
             require("workshop_37" in focused070(env), "candidate requires Wasteland Workshop")
             selected = {"workshop071_descriptions", "dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
             tables = {k for k in current if group(k) == "workshop02"}

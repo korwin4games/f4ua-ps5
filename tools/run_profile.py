@@ -324,7 +324,11 @@ def workshop_baseline(build):
     from tools.workshop071 import SOURCE, source
     parent = directory(build, "artifacts")
     manifest = child(directory(parent, "baseline"), "manifest.json")
-    if manifest.exists() and json.loads(regular(manifest).read_bytes()).get("version") == "0.7.1":
+    version = json.loads(regular(manifest).read_bytes()).get("version") if manifest.exists() else None
+    if version == "0.8.0":
+        from tools.cell081 import source as released080
+        return released080(parent)
+    if version == "0.7.1":
         from tools.contraptions080 import baseline
         return baseline(parent)
     return source(parent), SOURCE
@@ -338,7 +342,10 @@ def workshop_pc(build):
     require(sha(manifest) == digest, "Workshop manifest drift")
     report = json.loads(manifest)
     expected = SOURCE
-    if report.get("version") == "0.8.0":
+    if report.get("version") == "0.8.1":
+        from tools.cell081 import source as released080
+        _, expected = released080(directory(build, "artifacts"))
+    elif report.get("version") == "0.8.0":
         from tools.contraptions080 import baseline, MODULE_SHA
         _, expected = baseline(directory(build, "artifacts"))
         require(report["module_sha256"] == MODULE_SHA, "wrong Contraptions archive")
