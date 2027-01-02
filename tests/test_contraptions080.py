@@ -1,0 +1,134 @@
+"""Exercise release handoff and focused QA without private game assets."""
+import io
+import json
+import unittest
+from unittest.mock import patch
+
+import test_workshop071 as fixtures
+from tools import contraptions080 as cw, run_profile as rp, verification as qa
+from tools.contraptions080 import ww, pkg, sha
+
+
+def module_archive():
+    members = {path: ww.base_assets.encode_table(kind, {i+1: b"text" for i in range(cw.COUNTS[kind])})
+               for path, kind in cw.audit.table_names(cw.OWNER).items()}
+    return ww.base_assets.pack(io.BytesIO(), [], members, extra_headers=[(n, bytes(36)) for n in members])
+
+
+class Candidate(unittest.TestCase):
+    def setUp(self):
+        f = fixtures.Patch()
+        self.addCleanup(f.doCleanups)
+        f.setUp()
+        self.f = f
+        ww.run(f.args)
+        self.build = f.parent.parent
+        meta, self.old = cw.current.read_current(self.build / "current")
+        for name, blob in self.old.items():
+            (f.args.data / name).write_bytes(blob)
+        (self.build / "profile-state/ck-installed.json").write_text(json.dumps(
+            dict(destination=str(f.args.data.resolve()), sha256=meta["sha256"])), encoding="utf-8")
+        for p in (patch.object(cw.ua, "verify_base"), patch.object(cw, "MODULE_SHA", sha(module_archive())),
+                  patch.object(cw, "module", return_value=(module_archive(), {}))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def promote(self):
+        f = self.f
+        cw.pin(f.parent, f.args.data)
+        (f.parent / "baseline").rename(f.parent / "prior")
+        f.dest.rename(f.parent / "baseline")
+
+    def test_installed_drift(self):
+        (self.f.args.data / pkg.XBOX_ARCHIVE).write_bytes(b"other")
+        with self.assertRaises(ValueError):
+            cw.pin(self.f.parent, self.f.args.data)
+        self.assertFalse((cw.inputs(self.f.parent) / cw.PIN).exists())
+
+    def test_manifest_drift(self):
+        self.promote()
+        path = self.f.parent / "baseline/manifest.json"
+        path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "pin mismatch"):
+            cw.run(self.f.args)
+
+    def test_round_trip(self):
+        self.promote()
+        f = self.f
+        self.assertEqual(rp.workshop_baseline(self.build)[0], self.old)
+        cw.run(f.args)
+        f.args.action = "verify"
+        cw.run(f.args)
+        meta, new = cw.current.read_current(self.build / "current")
+        self.assertEqual(new[pkg.PLUGIN], self.old[pkg.PLUGIN])
+        for name in cw.current.ALL - {pkg.PLUGIN}:
+            self.assertEqual(cw.ua.decode(new[name])[1], {**cw.ua.decode(self.old[name])[1],
+                                                       **cw.ua.decode(module_archive())[1]})
+        folder = self.build / "profiles/candidate"
+        folder.mkdir(parents=True)
+        pin = dict(pc_sha256=meta["sha256"][pkg.ARCHIVE],
+                   manifest_sha256=sha((f.dest / "manifest.json").read_bytes()))
+        (folder / "package.json").write_bytes(ww.pilot.json_bytes(pin))
+        self.assertEqual(rp.workshop_pc(self.build)[pkg.ARCHIVE], new[pkg.ARCHIVE])
+        (f.dest / ww.DATA / pkg.ARCHIVE).write_bytes(self.old[pkg.ARCHIVE])
+        with self.assertRaises(ValueError):
+            cw.run(f.args)
+
+
+class Focus(unittest.TestCase):
+    def test_scope(self):
+        env = dict(platform="steam", runtime="full", dlcs="DLCworkshop01.esm,DLCworkshop02.esm")
+        items = {p.decode(): "0"*64 for p in cw.audit.table_names(cw.OWNER)}
+        def plan(**kw):
+            return qa.decide(None, [], env, items, qa.FULL, "focused", package="candidate", **kw)
+        self.assertEqual({r["scenario"] for r in plan()} & qa.FULL.keys(),
+                         {"contraptions_names", "production_conveyor", "contraptions_coexistence"})
+        with self.assertRaises(ValueError):
+            plan(dialogue_only=True)
+        env["dlcs"] = "DLCworkshop01.esm"
+        with self.assertRaises(ValueError):
+            plan()
+        env["dlcs"] += ",DLCworkshop02.esm"
+        items.popitem()
+        with self.assertRaises(ValueError):
+            plan()
+
+
+class Tables(unittest.TestCase):
+    def test_preserve_fallback_ids(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            master = root / cw.OWNER
+            master.write_bytes(fixtures.plugin([cw.audit.BASE]))
+            (root / "DLCworkshop02 - Main.ba2").write_bytes(module_archive())
+            files = cw.audit.index_data(root)
+            raw, origins = cw.audit.english_tables(files, cw.OWNER)
+            translated = cw.parse_tables(raw)
+            for key, values in translated.items():
+                for sid in values:
+                    if key != ".strings" or sid > 40:
+                        values[sid] = b"changed"
+            strings = translated[".strings"]
+            strings[41] = strings[42] = b"x"*34
+            uk = fixtures.encode(translated)
+            inventory = {k: (sha(uk[k]), len(v)) for k, v in translated.items()}
+            for i in range(41, 48):
+                strings[i] = b"text"
+            expected = cw.phase43.ww.pack_tables(files, origins, raw, translated, owner=cw.OWNER)
+            records = [dict(signature="CELL", fields=[
+                dict(tag="FULL", table=".strings", id=f"{i:08X}") for i in (41, 42)])]
+            missing = {(".strings", i) for i in range(43, 48)}
+            with (patch.object(ww.pilot, "ARCHIVE_SHA", cw.file_sha(master)),
+                  patch.object(cw, "MODULE_SHA", sha(expected)),
+                  patch.object(cw.phase43, "inventory", return_value=inventory),
+                  patch.object(cw.audit, "translated_tables", return_value=uk),
+                  patch.object(ww.pilot, "classify", return_value=({}, records, missing, {}))):
+                blob, report = cw.module(root, master, "tar")
+                self.assertEqual(blob, expected)
+                self.assertEqual(len(report["inventory"]), 1387)
+                self.assertEqual(report["counts"]["archive_only_candidate"], 1340)
+                missing.clear()
+                with self.assertRaisesRegex(ValueError, "translation scope"):
+                    cw.module(root, master, "tar")

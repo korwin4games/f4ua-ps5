@@ -19,3 +19,5 @@ During QA wait for all selected checks and final recovery before installation. F
 For 0.7.1 allow only the targeted HUD exception alongside the 30 table edits. Check manifest subtitles for all archives, 110% rounded dialogue height and unchanged speaker size. Never reuse a text-only candidate.
 
 For 0.7.1 RC4 follow docs/rc4.uk.md first. Run inspect-hud before rotating RC3. Use the existing pinned RC2 input. Preserve 30 edits, 589 unchanged IDs and both field sizes. Use --dialogue-only and saved RC3 controls. Check all edges and transitions. Keep Workshop gaps open. Apply the post-QA installation rules in AGENTS.md.
+
+For 0.8.0 follow docs/contraptions080.uk.md. Use tools/contraptions080.py via python -B -m tools.contraptions080. Review and pin installed RC4 before first rotation. Reuse verified baseline on resume. Build and verify a single Creation.

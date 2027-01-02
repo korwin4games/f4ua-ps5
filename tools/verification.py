@@ -55,6 +55,8 @@ FULL = {
     "workshop_terminal": WORK | {"workshop03", "terminal"},
     "cages_neon_containers": WORK,
     "emitter_capture_release_reload": WORK,
+    "contraptions_names": {"workshop_ui", "workshop02"},
+    "contraptions_coexistence": WORK | {"workshop02"},
     "production_conveyor": {"workshop_ui", "workshop02"},
     "vault_menu": {"workshop_ui", "workshop03"},
     "codsworth_dialogue": {"robot", "hud"},
@@ -194,8 +196,15 @@ def decide(root, runs, env, current, groups, mode, baseline=None, *, package=Non
     scoped = [r for r in reversed(runs) if r["context"] in contexts]
     if mode == "focused":
         if package == rp.WORKSHOP_PATCH:
-            require("workshop_37" in focused070(env), "0.7.1 requires Wasteland Workshop")
+            require("workshop_37" in focused070(env), "candidate requires Wasteland Workshop")
             selected = {"workshop071_descriptions", "dialogue_readability", "workshop071_names", "workshop071_cues", "emitter_requirements"}
+            tables = {k for k in current if group(k) == "workshop02"}
+            if tables:
+                expected = {"strings/dlcworkshop02_en." + k for k in ("strings", "dlstrings", "ilstrings")}
+                require(tables == expected and not dialogue_only, "expected full Contraptions scope")
+                require("dlcworkshop02.esm" in {d.strip().lower() for d in env["dlcs"].split(",")},
+                        "missing Contraptions Workshop")
+                selected = {"contraptions_names", "production_conveyor", "contraptions_coexistence"}
         else:
             selected = focused070(env)
         if dialogue_only:

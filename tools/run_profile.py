@@ -320,6 +320,16 @@ def workshop_pin(build):
     return {phase54.PLUGIN: SOURCE[phase54.PLUGIN], phase54.ARCHIVE: pin["pc_sha256"]}, pin["manifest_sha256"]
 
 
+def workshop_baseline(build):
+    from tools.workshop071 import SOURCE, source
+    parent = directory(build, "artifacts")
+    manifest = child(directory(parent, "baseline"), "manifest.json")
+    if manifest.exists() and json.loads(regular(manifest).read_bytes()).get("version") == "0.7.1":
+        from tools.contraptions080 import baseline
+        return baseline(parent)
+    return source(parent), SOURCE
+
+
 def workshop_pc(build):
     from tools.workshop071 import SOURCE
     hashes, digest = workshop_pin(build)
@@ -327,7 +337,12 @@ def workshop_pc(build):
     manifest = regular(root / "manifest.json").read_bytes()
     require(sha(manifest) == digest, "Workshop manifest drift")
     report = json.loads(manifest)
-    require(report["case"] == WORKSHOP_PATCH and report["source_sha256"] == SOURCE, "wrong Workshop baseline")
+    expected = SOURCE
+    if report.get("version") == "0.8.0":
+        from tools.contraptions080 import baseline, MODULE_SHA
+        _, expected = baseline(directory(build, "artifacts"))
+        require(report["module_sha256"] == MODULE_SHA, "wrong Contraptions archive")
+    require(report["case"] == WORKSHOP_PATCH and report["source_sha256"] == expected, "wrong Workshop baseline")
     folder = directory(directory(root, "ck"), "Data")
     result = {}
     for name, expected in hashes.items():
@@ -365,8 +380,7 @@ def validate(build, paths, runtime, profile):
     if profile == PERKS:
         sources.update(perks_pc(build))
     if profile == H3:
-        from tools.workshop071 import source
-        baseline = source(directory(build, "artifacts"))
+        baseline, _ = workshop_baseline(build)
         sources.update({name: baseline[name] for name in BASE})
     if profile == WORKSHOP_PATCH:
         sources.update(workshop_pc(build))
@@ -517,13 +531,14 @@ def restore(build, state, runtime=None, managed=False, accept=None, completed=Fa
             continue
         require(isinstance(staged[name], str) and re.fullmatch("[0-9a-f]{64}", staged[name]), "invalid digest")
     save_files(save_dir(paths))
+    if profile == H3:
+        _, baseline_hashes = workshop_baseline(build)
     for name, path in files.items():
         value = observed[name]
         if name not in CONFIG:
             expected = PROFILES[profile][name]
             if profile == H3:
-                from tools.workshop071 import SOURCE
-                expected = SOURCE[name]
+                expected = baseline_hashes[name]
             if profile == CANDIDATE:
                 expected = sha(candidate_sources[name])
             if profile in (PERKS, WORKSHOP_PATCH):
