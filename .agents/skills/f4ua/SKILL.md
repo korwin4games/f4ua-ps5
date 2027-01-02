@@ -27,3 +27,5 @@ For 0.7.1 RC4 follow docs/rc4.uk.md first. Run inspect-hud before rotating RC3. 
 For 0.8.0 RC1 follow docs/contraptions080.uk.md. Coordinate private RC1 from v0.7.1. Use the focused Contraptions plan, preserve existing evidence and apply the automatic installation policy only after scoped PASS.
 
 For 0.8.0 RC2 use docs/contraptions080-rc2.uk.md instead of the RC1 procedure. Locate the verified local RC1 feedback, review and apply private corrections, check exact text deltas and package integrity. No gameplay reruns. Follow AGENTS.md for installation after scoped PASS.
+
+For 0.8.0 RC2 reproducibility follow docs/contraptions080-lock.uk.md first. Verification only. Skip editing, rotation, gameplay and installation. Only the reviewed digest lock may be committed after PASS.

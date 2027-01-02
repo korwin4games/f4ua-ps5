@@ -26,6 +26,8 @@ Use [the project guide](docs/skills.md) and .agents/skills/f4ua/SKILL.md for mul
 
 Для складених задач використовуй $f4ua. Для окремих дій обирай $f4ua-build, $f4ua-test, $f4ua-runtime, $f4ua-cleanup, $f4ua-release, $f4ua-dlc, $f4ua-translation або $f4ua-review. Для 0.8.0 RC2 пріоритет має [редактура Contraptions](docs/contraptions080-rc2.uk.md). Для 0.8.0 RC1 використовуй [інструкцію Contraptions Workshop](docs/contraptions080.uk.md) та перевірену 0.7.1 RC4 як baseline. Під час приватної перевірки 0.7.1 керуйся docs/workshop071.uk.md. Виконуй лише потрібні тести та відкриті сценарії. Після успішного тестування кандидата автоматично встанови перевірений пакет за правилами нижче. Не змінюй tracked-файлів і не публікуй нічого. Після зміни скілів виконай `python -B -m unittest discover -s tests -p test_project_skills.py -v`.
 
+For 0.8.0 RC2 reproducibility use [the lock procedure](docs/contraptions080-lock.uk.md). This verification-only task permits only the reviewed hash metadata commit on the feature branch. Preserve the private digest-named input and its baseline during cleanup. Never install during this check.
+
 ## Automatic installation after candidate QA
 
 After successful candidate QA on the owner's Windows PC, automatically run `.\install.cmd` once without arguments from the repository root. This standing instruction covers private diagnostics and future versions, including resumed QA of an existing candidate. No extra prompt or confirmation is needed. It supersedes older QA instructions that stop before installation. A current user opt-out, build-only, verify-only, unit-test-only, planning or review-only request skips installation.

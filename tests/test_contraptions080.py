@@ -23,6 +23,7 @@ class Candidate(unittest.TestCase):
         self.f = f
         ww.run(f.args)
         self.build = f.parent.parent
+        (pkg.ROOT / "reports").mkdir(exist_ok=True)
         meta, self.old = cw.current.read_current(self.build / "current")
         for name, blob in self.old.items():
             (f.args.data / name).write_bytes(blob)
@@ -73,6 +74,89 @@ class Candidate(unittest.TestCase):
         (f.dest / ww.DATA / pkg.ARCHIVE).write_bytes(self.old[pkg.ARCHIVE])
         with self.assertRaises(ValueError):
             cw.run(f.args)
+
+    def prepare_freeze(self, count=79):
+        self.promote()
+        f = self.f
+        rows = [dict(sample_rows()[0], id=f"{i:08X}") for i in range(1, count + 1)]
+
+        def module(*args, fields):
+            fields.extend(rows)
+            return module_archive(), {}
+
+        mocked = patch.object(cw, "module", side_effect=module)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+        path = cw.inputs(f.parent) / cw.EDIT_NAME
+        path.write_bytes(ww.pilot.json_bytes([dict(r, reason="private note") for r in rows]))
+        f.args.corrections = path
+        cw.run(f.args)
+        meta, payload = cw.current.read_current(self.build / "current")
+        for n, raw in payload.items():
+            (f.args.data / n).write_bytes(raw)
+        (self.build / "profile-state/ck-installed.json").write_bytes(ww.pilot.json_bytes(
+            dict(destination=str(f.args.data.resolve()), sha256=meta["sha256"])))
+        f.args.corrections = None
+        f.args.action = "freeze"
+        self.target = pkg.ROOT / "reports" / cw.LOCK_NAME
+        return path
+
+    def test_frozen_build_ignores_mutable_source(self):
+        path = self.prepare_freeze()
+        args = self.f.args
+        with patch.object(cw, "products", wraps=cw.products) as calls:
+            cw.run(args)
+            self.assertEqual(calls.call_count, 2)
+        fingerprint = self.target.read_bytes()
+        self.assertNotIn(b"private note", fingerprint)
+        self.assertEqual(json.loads(fingerprint)["count"], 79)
+        self.assertEqual(len(json.loads(fingerprint)["files"]), 7)
+        cw.run(args)
+        path.write_bytes(b"[]")
+        args.action = "reproduce"
+        cw.run(args)
+        args.action = "verify"
+        cw.run(args)
+        args.corrections = path
+        with self.assertRaisesRegex(ValueError, "different corrections"):
+            cw.run(args)
+        args.corrections = None
+        pinned = path.parent / (json.loads(fingerprint)["corrections_sha256"] + ".json")
+        pinned.write_bytes(b"[]")
+        with self.assertRaisesRegex(ValueError, "edits changed"):
+            cw.run(args)
+        self.assertEqual(self.target.read_bytes(), fingerprint)
+
+    def test_freeze_requires_79(self):
+        self.prepare_freeze(78)
+        with self.assertRaisesRegex(ValueError, "79 validated"):
+            cw.run(self.f.args)
+        self.assertFalse(self.target.exists())
+
+    def test_freeze_requires_installed_bytes(self):
+        self.prepare_freeze()
+        (self.f.args.data / pkg.PLAYSTATION_ARCHIVE).write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "installed RC2 differs"):
+            cw.run(self.f.args)
+        self.assertFalse(self.target.exists())
+
+    def test_second_build_mismatch_does_not_pin(self):
+        self.prepare_freeze()
+        original = cw.products
+        first = True
+
+        def changed(*args, **kwargs):
+            nonlocal first
+            files = original(*args, **kwargs)
+            if not first:
+                files[cw.ZIP] += b"drift"
+            first = False
+            return files
+
+        with patch.object(cw, "products", side_effect=changed):
+            with self.assertRaisesRegex(ValueError, "independent RC2 builds differ"):
+                cw.run(self.f.args)
+        self.assertFalse(self.target.exists())
 
     def test_rc2_package(self):
         self.promote()

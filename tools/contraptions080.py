@@ -10,7 +10,7 @@ import subprocess
 import zipfile
 
 from tools import current_package as current, phase43, phase432, phase4321, phase54 as pkg
-from tools import phase4_audit as audit, ps4_diagnostics, unified_archive as ua, workshop071 as ww
+from tools import phase4326, phase4_audit as audit, ps4_diagnostics, unified_archive as ua, workshop071 as ww
 from tools.phase12_inputs import file_sha, parse_tables, sha
 from tools.run_profile import child, directory, lock, regular, require
 
@@ -195,6 +195,81 @@ def products(parent, data, archive, tar, archive2, *, corrections=None):
     return files
 
 
+LOCK_NAME = "contraptions080.lock.json"
+EDIT_NAME = "contraptions-rc2.json"
+EDIT_COUNT = 79
+
+
+def identity(files):
+    report = json.loads(files["manifest.json"])
+    require(report["revision"] == "RC2" and len(report["changes"]) == EDIT_COUNT,
+            "expected 79 validated RC2 corrections")
+    return ww.pilot.json_bytes(dict(version="0.8.0", revision="RC2", count=EDIT_COUNT,
+                                    corrections_sha256=report["corrections_sha256"],
+                                    module_sha256=report["delivered_module_sha256"],
+                                    files={name: sha(blob) for name, blob in files.items()}))
+
+
+def check_installed(parent, data, files):
+    build = parent.parent
+    phase4326.verify(directory(parent, ww.LABEL), files)
+    meta, active = current.read_current(directory(build, "current"))
+    report = json.loads(files["manifest.json"])
+    expected = {name: files[ww.DATA + name] for name in current.ALL}
+    require(meta["package"] == ww.LABEL and meta["previous"] == report["source_sha256"]
+            and active == expected, "current differs from RC2")
+    receipt = regular(child(directory(build, "profile-state"), "ck-installed.json"))
+    require(json.loads(receipt.read_bytes()) == dict(destination=str(data.resolve()), sha256=meta["sha256"]),
+            "RC2 receipt mismatch")
+    for name, blob in expected.items():
+        require(regular(child(data, name)).read_bytes() == blob, "installed RC2 differs: " + name)
+
+
+def keep(path, value):
+    """Existing private inputs and public fingerprints are never overwritten."""
+    if not path.exists():
+        with path.open("xb") as stream:
+            stream.write(value)
+    require(regular(path).read_bytes() == value, "existing RC2 pin differs")
+
+
+def locked_input(parent, fingerprint):
+    digest = json.loads(fingerprint)["corrections_sha256"]
+    require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), "bad RC2 pin")
+    raw = regular(child(inputs(parent), digest + ".json")).read_bytes()
+    require(sha(raw) == digest, "pinned RC2 edits changed")
+    return raw
+
+
+def reproduce(parent, args, exe, target):
+    freeze = args.action == "freeze"
+    state = directory(parent.parent, "profile-state")
+    with lock(state):
+        require(not child(state, "pending.json").exists(), "pending transaction")
+        existing = regular(target).read_text(encoding="ascii").encode() if target.exists() else None
+        require(freeze or existing, "freeze the installed RC2 first")
+        source = child(inputs(parent), EDIT_NAME)
+        raw = regular(source).read_bytes() if freeze else locked_input(parent, existing)
+        first = products(parent, args.data, args.archive, args.tar, exe, corrections=raw)
+        fingerprint = identity(first)
+        require(not target.exists() or existing == fingerprint, "RC2 lock mismatch")
+        if freeze:
+            check_installed(parent, args.data, first)
+        # Reload all inputs and invoke Archive2 again in a new temporary directory.
+        again = regular(source).read_bytes() if freeze else locked_input(parent, existing)
+        second = products(parent, args.data, args.archive, args.tar, exe, corrections=again)
+        require(first == second and raw == again, "independent RC2 builds differ")
+        if freeze:
+            check_installed(parent, args.data, second)
+            keep(child(inputs(parent), sha(raw) + ".json"), raw)
+            if existing is None:
+                keep(target, fingerprint)
+        require(regular(target).read_text(encoding="ascii").encode() == fingerprint
+                and locked_input(parent, fingerprint) == raw, "RC2 lock readback failed")
+        print("Two independent builds match. RC2 lock verified.")
+        print(fingerprint.decode("ascii"), end="")
+
+
 def run(args):
     build = directory(pkg.ROOT, "build")
     parent = directory(build, "artifacts")
@@ -216,8 +291,19 @@ def run(args):
         print(ww.pilot.json_bytes(module(args.data, args.archive, args.tar)[1]).decode("ascii"))
         return
     exe = args.archive2 or args.data.parent / "Tools/Archive2/Archive2.exe"
-    files = products(parent, args.data, args.archive, args.tar, exe,
-                     corrections=regular(edits).read_bytes() if edits is not None else None)
+    target = child(directory(pkg.ROOT, "reports"), LOCK_NAME)
+    if args.action in ("freeze", "reproduce"):
+        return reproduce(parent, args, exe, target)
+    raw = regular(edits).read_bytes() if edits is not None else None
+    fingerprint = None
+    if target.exists():
+        fingerprint = regular(target).read_text(encoding="ascii").encode()
+        pinned = locked_input(parent, fingerprint)
+        require(raw is None or raw == pinned, "different corrections supplied for locked RC2")
+        raw = pinned
+    files = products(parent, args.data, args.archive, args.tar, exe, corrections=raw)
+    if fingerprint is not None:
+        require(identity(files) == fingerprint, "RC2 lock mismatch")
     ps4_diagnostics.finish_control(parent, child(parent, ww.LABEL), files, args.action)
     meta, active = current.read_current(directory(build, "current"))
     require(meta["package"] == ww.LABEL and meta["previous"] == json.loads(files["manifest.json"])["source_sha256"]
@@ -226,7 +312,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("pin", "review", "export", "check", "build", "verify"))
+    parser.add_argument("action", choices=("freeze", "reproduce", "pin", "review", "export", "check", "build", "verify"))
     parser.add_argument("--data", type=Path, default=Path(os.environ.get("F4UA_DATA", pkg.DEFAULT_DATA)))
     parser.add_argument("--archive", type=Path, default=Path(os.environ.get("F4UA_ARCHIVE", pkg.ROOT.parent / "F4UA.7z")))
     parser.add_argument("--tar", default=os.environ.get("F4UA_TAR", "tar"))
