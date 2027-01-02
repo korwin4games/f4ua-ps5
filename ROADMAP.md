@@ -51,6 +51,8 @@ Updated / Оновлено 2027-01-02. [0.7.1 · Wasteland Workshop](releases/0.
 | --- | --- |
 | 0.7.0 · Vault 111 | Owner confirmed the descent from a save on PS4 edition on PS5, separately confirmed a new game and physical PS4. / Власник підтвердив спуск зі збереження у PS4-версії на PS5, окремо підтвердив нову гру й фізичну PS4. |
 | 0.7.0 · Wasteland Workshop | All 619 IDs verified in the package. Gameplay coverage is partial. / У пакеті перевірено всі 619 ID. У грі перевірено частково. |
+| 0.8.0 · Contraptions Workshop | RC2 [29d94c9](https://github.com/korwin4games/f4ua-ps5/commit/29d94c9c150d444f8cc766b07cdefb1054291545) · [7 file hashes / 7 контрольних сум](reports/contraptions080.lock.json) · [Reproduce](docs/contraptions080-lock.md) / [Відтворення](docs/contraptions080-lock.uk.md) |
+| 0.8.0 · QA | GO for tested scope. RC1 passed three Steam scenarios. RC2 passed four identical builds with 79 corrections and owner console testing. Console model unspecified. Seven English fallbacks retained. / GO у перевіреному обсязі. RC1 пройшла три сценарії Steam. Власник підтвердив RC2 на консолі, модель не вказано. Чотири збірки з 79 правками ідентичні. Збережено сім англійських значень. |
 | [0.7.1](releases/0.7.1.md) · Wasteland Workshop | Released, 30 text corrections. Two settler cues still lack runtime confirmation. / Опубліковано, виправлено 30 рядків. Дві звукові позначки поселенців ще не підтверджено у грі. |
 | 0.7.1 · Dialogue subtitles / Субтитри діалогів | [RC4](docs/rc4.md) passed Steam and owner console checks. Console model unspecified. / [RC4](docs/rc4.uk.md) пройшла перевірки у Steam і на консолі власника. Модель консолі не уточнено. |
 | Far Harbor | During DLC localization verify PS4 L1/R1 navigation, purchase of an eligible rank and persistence after restart. / Під час перекладу DLC перевірити L1/R1 на PS4, придбання доступного рангу та збереження після перезапуску. |
@@ -70,7 +72,7 @@ Each accepted DLC gets bilingual notes and individual platform evidence. Nuka-Wo
 | DLC | Planned release / План |
 | --- | --- |
 | Wasteland Workshop | 0.7.0 |
-| Contraptions Workshop | 0.8.0 · [RC1](docs/contraptions080.md) · [Steam PASS](docs/contraptions080.uk.md) · [RC2 editorial QA / Редактура](docs/contraptions080-rc2.uk.md) |
+| Contraptions Workshop | [0.8.0](releases/0.8.0.md) · Ready for publication / Готово до публікації · [RC1 Steam](docs/contraptions080.uk.md) · [RC2](docs/contraptions080-rc2.uk.md) |
 | Vault-Tec Workshop | 0.9.0 |
 | Automatron | 0.10.0 |
 | Far Harbor | 0.11.0 |

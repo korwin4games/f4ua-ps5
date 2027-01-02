@@ -22,6 +22,6 @@ If the item names are Ukrainian but the main menu is still in English on Steam, 
 
 [Updating an existing installation](releases/README.md)
 
-**[0.7.0](releases/0.7.0.md#english) is available.** The same Creation includes Ukrainian text for Wasteland Workshop. The base game still works without DLC.
+**[0.7.1](releases/0.7.1.md#english) is available.** The same Creation includes Wasteland Workshop. No DLC is required for the base game translation. [0.8.0 — Contraptions Workshop](releases/0.8.0.md#english) is ready for publication.
 
 ![Fallout 4 power armor helmet painted blue and yellow](F4UA.png)
